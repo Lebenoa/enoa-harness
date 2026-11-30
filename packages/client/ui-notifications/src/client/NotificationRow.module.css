@@ -61,3 +61,29 @@
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
+
+/* Chime volume: a compact range with a percent readout that never reflows the row. */
+.volume {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.volumeValue {
+  min-width: 40px;
+  text-align: right;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.range {
+  width: 140px;
+  accent-color: var(--dsw-alias-state-business-primary);
+}
+
+.range:disabled {
+  opacity: 0.4;
+}

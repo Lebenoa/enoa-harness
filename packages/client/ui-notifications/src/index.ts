@@ -11,6 +11,8 @@ export interface Config {
   desktop: Volatile<boolean>
   /** Play the chime for an allowed event. */
   sound: Volatile<boolean>
+  /** Chime loudness as a percent from 0 to 100. */
+  volume: Volatile<number>
   /** Suppress every channel while this window is visible and focused. */
   backgroundOnly: Volatile<boolean>
   /** Notify when a turn finishes. */
@@ -23,6 +25,7 @@ export interface Config {
 export const Config = z.object({
   desktop: z.boolean().default(NOTIFICATION_DEFAULTS.desktop).volatile(),
   sound: z.boolean().default(NOTIFICATION_DEFAULTS.sound).volatile(),
+  volume: z.number().min(0).max(100).step(1).default(NOTIFICATION_DEFAULTS.volume).volatile(),
   backgroundOnly: z.boolean().default(NOTIFICATION_DEFAULTS.backgroundOnly).volatile(),
   onComplete: z.boolean().default(NOTIFICATION_DEFAULTS.onComplete).volatile(),
   onAttention: z.boolean().default(NOTIFICATION_DEFAULTS.onAttention).volatile(),

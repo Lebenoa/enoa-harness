@@ -62,8 +62,11 @@ export type AudioContextFactory = () => ChimeAudioContext | undefined
 
 /** A playable chime; calls after the first reuse one audio context. */
 export interface Chime {
-  /** Play the chime; a blocked or unsupported browser stays silent. */
-  play(): void
+  /**
+   * Play the chime; a blocked or unsupported browser stays silent.
+   * @param volume - loudness multiplier from 0 (silent) to 1 (full); the default plays at full volume.
+   */
+  play(volume?: number): void
 }
 
 /**
@@ -89,20 +92,21 @@ export function createChime(createContext: AudioContextFactory = browserAudioCon
   let context: ChimeAudioContext | undefined
   let failed = false
   return {
-    play() {
+    play(volume = 1) {
       if (failed) return
       try {
         context ??= createContext()
         if (context === undefined) { failed = true; return }
         if (context.state === 'suspended') void context.resume().catch(() => {})
         const start = context.currentTime
+        const peak = PEAK_GAIN * Math.min(Math.max(volume, 0), 1)
         for (const tone of TONES) {
           const oscillator = context.createOscillator()
           const gain = context.createGain()
           oscillator.type = 'sine'
           oscillator.frequency.value = tone.frequency
           gain.gain.setValueAtTime(0, start + tone.start)
-          gain.gain.linearRampToValueAtTime(PEAK_GAIN, start + tone.start + 0.02)
+          gain.gain.linearRampToValueAtTime(peak, start + tone.start + 0.02)
           gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.start + tone.duration)
           oscillator.connect(gain)
           gain.connect(context.destination)

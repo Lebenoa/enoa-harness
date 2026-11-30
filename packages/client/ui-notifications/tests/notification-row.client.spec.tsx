@@ -25,6 +25,8 @@ const COPY: Record<string, string> = {
   'notifications.backgroundOnly.title': 'Only in the background',
   'notifications.complete.title': 'When a reply finishes',
   'notifications.attention.title': 'When the agent needs you',
+  'notifications.volume.title': 'Chime volume',
+  'notifications.volume.percent': '40%',
   'notifications.desktop.allow': 'Allow notifications',
   'notifications.desktop.denied': 'Blocked in site settings',
   'notifications.desktop.unsupported': 'No desktop notifications',
@@ -98,6 +100,19 @@ describe('NotificationRow', () => {
     cleanup()
     mount({ writable: false })
     expect(screen.getAllByRole('switch').every(button => button.hasAttribute('disabled'))).toBe(true)
+  })
+
+  it('edits the chime volume through the range input, only while sound is on', () => {
+    const b = mount({ settings: { ...NOTIFICATION_DEFAULTS, sound: true, volume: 40 } })
+    const range = screen.getByRole('slider', { name: 'Chime volume' }) as HTMLInputElement
+    expect(range.value).toBe('40')
+    fireEvent.change(range, { target: { value: '70' } })
+    expect(b.setField).toHaveBeenCalledWith('volume', 70)
+    cleanup()
+
+    // A switched-off chime locks the slider.
+    mount({ settings: { ...NOTIFICATION_DEFAULTS, sound: false, volume: 40 } })
+    expect(screen.getByRole('slider', { name: 'Chime volume' })).toHaveProperty('disabled', true)
   })
 
   it('offers the permission request only while the browser has not decided', () => {

@@ -8,15 +8,16 @@ import { apply, Config } from '@deepseek-ai/dsh-client-ui-notifications'
 import { NOTIFICATION_DEFAULTS } from '../src/settings.ts'
 
 describe('ui-notifications host', () => {
-  it('registers the five volatile fields, persists edits, and rejects other values', async () => {
+  it('registers the six volatile fields, persists edits, and rejects other values', async () => {
     const ctx = new Context()
     const configuration = await liveConfig(ctx, { Config, apply })
     const { fiber } = configuration
     expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({ ...NOTIFICATION_DEFAULTS })
-    await configuration.update({ desktop: true, sound: true, backgroundOnly: false })
+    await configuration.update({ desktop: true, sound: true, volume: 40, backgroundOnly: false })
     expect(plainConfig(configuration.fiber.effectiveConfig))
-      .toEqual({ ...NOTIFICATION_DEFAULTS, desktop: true, sound: true, backgroundOnly: false })
+      .toEqual({ ...NOTIFICATION_DEFAULTS, desktop: true, sound: true, volume: 40, backgroundOnly: false })
     await expect(configuration.update({ desktop: 'yes' })).rejects.toThrow()
+    await expect(configuration.update({ volume: 101 })).rejects.toThrow()
     await fiber.dispose()
   })
 })

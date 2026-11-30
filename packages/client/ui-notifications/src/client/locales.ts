@@ -16,7 +16,11 @@ export const zh = {
   'notifications.attention.title': '需要你操作时',
   'notifications.attention.description': '等待批准、回答问题或确认计划时提醒',
   'notifications.preview': '试听',
-  'notifications.saveFailed': '无法保存此设置',
+  'notifications.volume.title': '提示音音量',
+
+  'notifications.volume.description': '调整提示音的响度',
+
+  'notifications.volume.percent': '{value}%',  'notifications.saveFailed': '无法保存此设置',
   'notification.appName': 'Enoa Harness',
   'notification.complete': '回复已完成',
   'notification.failed': '回复出错结束',
@@ -42,7 +46,11 @@ export const en = {
   'notifications.attention.title': 'When the agent needs you',
   'notifications.attention.description': 'Notify when an approval, a question, or a plan review is waiting',
   'notifications.preview': 'Preview',
-  'notifications.saveFailed': 'Could not save this preference',
+  'notifications.volume.title': 'Chime volume',
+
+  'notifications.volume.description': 'Adjust how loud the chime plays',
+
+  'notifications.volume.percent': '{value}%',  'notifications.saveFailed': 'Could not save this preference',
   'notification.appName': 'Enoa Harness',
   'notification.complete': 'Reply ready',
   'notification.failed': 'The reply ended with an error',
@@ -65,7 +73,11 @@ export const ja = {
   'notifications.attention.title': '操作が必要なとき',
   'notifications.attention.description': '承認・質問への回答・計画の確認を待つときに通知します',
   'notifications.preview': '試聴',
-  'notifications.saveFailed': 'この設定を保存できませんでした',
+  'notifications.volume.title': '通知音の音量',
+
+  'notifications.volume.description': '通知音の大きさを調整します',
+
+  'notifications.volume.percent': '{value}%',  'notifications.saveFailed': 'この設定を保存できませんでした',
   'notification.appName': 'Enoa Harness',
   'notification.complete': '返信が完了しました',
   'notification.failed': '返信がエラーで終了しました',
@@ -88,7 +100,11 @@ export const es = {
   'notifications.attention.title': 'Cuando se necesita tu intervención',
   'notifications.attention.description': 'Avisar cuando se espera una aprobación, una respuesta o la revisión de un plan',
   'notifications.preview': 'Escuchar',
-  'notifications.saveFailed': 'No se pudo guardar esta preferencia',
+  'notifications.volume.title': 'Volumen del tono',
+
+  'notifications.volume.description': 'Ajusta el volumen del tono',
+
+  'notifications.volume.percent': '{value} %',  'notifications.saveFailed': 'No se pudo guardar esta preferencia',
   'notification.appName': 'Enoa Harness',
   'notification.complete': 'Respuesta lista',
   'notification.failed': 'La respuesta terminó con un error',
@@ -111,7 +127,11 @@ export const fr = {
   'notifications.attention.title': 'Lorsqu’une action est attendue',
   'notifications.attention.description': 'Notifier lorsqu’une approbation, une réponse ou une révision de plan est attendue',
   'notifications.preview': 'Écouter',
-  'notifications.saveFailed': 'Impossible d’enregistrer cette préférence',
+  'notifications.volume.title': 'Volume du carillon',
+
+  'notifications.volume.description': 'Règle le volume du carillon',
+
+  'notifications.volume.percent': '{value} %',  'notifications.saveFailed': 'Impossible d’enregistrer cette préférence',
   'notification.appName': 'Enoa Harness',
   'notification.complete': 'Réponse prête',
   'notification.failed': 'La réponse s’est terminée par une erreur',
@@ -134,7 +154,11 @@ export const de = {
   'notifications.attention.title': 'Wenn deine Eingabe nötig ist',
   'notifications.attention.description': 'Benachrichtigen, wenn eine Freigabe, eine Antwort oder eine Planprüfung aussteht',
   'notifications.preview': 'Anhören',
-  'notifications.saveFailed': 'Diese Einstellung konnte nicht gespeichert werden',
+  'notifications.volume.title': 'Klanglautstärke',
+
+  'notifications.volume.description': 'Stellt die Lautstärke des Klangs ein',
+
+  'notifications.volume.percent': '{value} %',  'notifications.saveFailed': 'Diese Einstellung konnte nicht gespeichert werden',
   'notification.appName': 'Enoa Harness',
   'notification.complete': 'Antwort bereit',
   'notification.failed': 'Die Antwort endete mit einem Fehler',
@@ -157,7 +181,11 @@ export const ru = {
   'notifications.attention.title': 'Когда нужно ваше действие',
   'notifications.attention.description': 'Уведомлять, когда ожидается подтверждение, ответ или проверка плана',
   'notifications.preview': 'Прослушать',
-  'notifications.saveFailed': 'Не удалось сохранить эту настройку',
+  'notifications.volume.title': 'Громкость сигнала',
+
+  'notifications.volume.description': 'Регулирует громкость сигнала',
+
+  'notifications.volume.percent': '{value} %',  'notifications.saveFailed': 'Не удалось сохранить эту настройку',
   'notification.appName': 'Enoa Harness',
   'notification.complete': 'Ответ готов',
   'notification.failed': 'Ответ завершился ошибкой',
@@ -180,7 +208,11 @@ export const pt = {
   'notifications.attention.title': 'Quando precisa da sua ação',
   'notifications.attention.description': 'Notificar quando aguarda aprovação, resposta ou revisão de plano',
   'notifications.preview': 'Ouvir',
-  'notifications.saveFailed': 'Não foi possível salvar esta preferência',
+  'notifications.volume.title': 'Volume do sinal',
+
+  'notifications.volume.description': 'Ajusta o volume do sinal',
+
+  'notifications.volume.percent': '{value} %',  'notifications.saveFailed': 'Não foi possível salvar esta preferência',
   'notification.appName': 'Enoa Harness',
   'notification.complete': 'Resposta pronta',
   'notification.failed': 'A resposta terminou com erro',

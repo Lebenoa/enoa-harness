@@ -37,7 +37,8 @@ The entry id is also the settings namespace. A patch that changes a default must
 | Field | Default | Meaning |
 |---|---|---|
 | `desktop` | `false` | Show a native browser notification |
-| `sound` | `false` | Play the chime |
+| sound | alse | Play the chime |
+| olume | 100 | Chime loudness as a percent from 0 to 100 |
 | `backgroundOnly` | `true` | Stay quiet while this window is visible and focused |
 | `onComplete` | `true` | Notify when a reply turn ends |
 | `onAttention` | `true` | Notify when an approval, question, or plan review waits for the user |
@@ -85,7 +86,7 @@ None; the plugin changes no request.
 - Permission belongs to the origin, so an HTTPS proxy and a plain-HTTP LAN address keep separate grants.
 - Clicking a notification focuses this window; it does not select the Session that raised it.
 - A notification is raised per status change, not per message, so a queued turn that continues immediately does not raise a second one.
-- The chime has no volume control; the browser's own volume applies.
+- The volume control scales the synthesized chime only; a desktop notification's own loudness follows the operating system.
 - Completion reminders share the Host reading records with the sidebar, so a completion the user already acknowledged elsewhere may not raise a notification.
 
 <a id="dev-note"></a>

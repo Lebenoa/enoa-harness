@@ -48,7 +48,7 @@ describe('installNotifier', () => {
     expect(b.desktop).not.toHaveBeenCalled()
     b.publish([[USER, FINISHED]])
     expect(b.desktop).toHaveBeenCalledExactlyOnceWith({ title: USER, body: 'complete' })
-    expect(b.sound).toHaveBeenCalledOnce()
+    expect(b.sound).toHaveBeenCalledExactlyOnceWith(1)
   })
 
   it('stays quiet while this window is focused and background-only is on', () => {
@@ -85,6 +85,13 @@ describe('installNotifier', () => {
     silent.publish([[USER, FINISHED]])
     expect(silent.desktop).not.toHaveBeenCalled()
     expect(silent.sound).not.toHaveBeenCalled()
+  })
+
+  it('scales the chime with the configured percent', () => {
+    const b = bench({ volume: 40 })
+    b.publish([[USER, RUNNING]])
+    b.publish([[USER, FINISHED]])
+    expect(b.sound).toHaveBeenCalledExactlyOnceWith(0.4)
   })
 
   it('keeps subagent runs silent and stops observing after disposal', () => {

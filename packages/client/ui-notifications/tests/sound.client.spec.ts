@@ -82,4 +82,16 @@ describe('createChime', () => {
     expect(() => { chime.play() }).not.toThrow()
     expect(broken).toHaveBeenCalledOnce()
   })
+
+  it('scales the envelope peak with the requested volume and clamps it', () => {
+    const audio = fakeContext()
+    const chime = createChime(() => audio)
+    chime.play(0.5)
+    // Each tone rises to half the full peak (0.06 * 0.5) after the attack ramp.
+    for (const tone of audio.tones) expect(tone.envelope).toContain(0.03)
+    chime.play(2)
+    expect(audio.tones[2]?.envelope).toContain(0.06)
+    chime.play(-1)
+    expect(audio.tones[4]?.envelope).toContain(0)
+  })
 })

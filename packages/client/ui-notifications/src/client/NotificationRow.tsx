@@ -12,9 +12,9 @@ export interface NotificationRowInjected {
   /**
    * Persist one preference field.
    * @param field - preference to write.
-   * @param value - next value.
+   * @param value - next value; booleans for the switches, a percent for the chime volume.
    */
-  setField: (field: keyof NotificationSettings, value: boolean) => void
+  setField: (field: keyof NotificationSettings, value: boolean | number) => void
   /** Play the chime and show a system notification the browser allows. */
   preview: () => void
   /** Ask the browser for notification permission from this user gesture. */
@@ -29,7 +29,7 @@ export type NotificationRowProps = PropsRuntime<'settings.general.group.notifica
 
 /** One boolean preference rendered as a switch row. */
 interface ToggleSpec {
-  readonly field: keyof NotificationSettings
+  readonly field: Exclude<keyof NotificationSettings, 'volume'>
   readonly titleKey: NotificationKey
   readonly descriptionKey: NotificationKey
 }
@@ -42,6 +42,10 @@ const TOGGLES: readonly ToggleSpec[] = [
   { field: 'onAttention', titleKey: 'notifications.attention.title', descriptionKey: 'notifications.attention.description' },
 ]
 
+/** Rounding keeps the dragged range value at integer percents like the persisted schema. */
+const VOLUME_STEP = 1
+const VOLUME_MAX = 100
+
 /**
  * Render the notification preferences.
  * @param props - composed slot props.
@@ -53,6 +57,7 @@ export function NotificationRow({ t, useStore, setField, preview, requestPermiss
   const writable = useStore(s => s.writable)
   const saving = useStore(s => s.saving)
   const failed = useStore(s => s.failed)
+  const locked = !writable || saving !== undefined
   return (
     <div className={css.group}>
       {TOGGLES.map(({ field, titleKey, descriptionKey }) => (
@@ -63,12 +68,33 @@ export function NotificationRow({ t, useStore, setField, preview, requestPermiss
           </div>
           <Switch
             checked={settings[field]}
-            disabled={!writable || saving !== undefined}
+            disabled={locked}
             label={t(titleKey)}
             onChange={(next) => { setField(field, next) }}
           />
         </div>
       ))}
+      <div className={css.row}>
+        <div className={css.copy}>
+          <div className={css.title}>{t('notifications.volume.title')}</div>
+          <div className={css.description}>{t('notifications.volume.description')}</div>
+        </div>
+        <div className={css.volume}>
+          <input
+            type="range"
+            className={css.range}
+            min={0}
+            max={VOLUME_MAX}
+            step={VOLUME_STEP}
+            value={settings.volume}
+            aria-label={t('notifications.volume.title')}
+            aria-valuetext={t('notifications.volume.percent', { value: String(settings.volume) })}
+            disabled={locked || !settings.sound}
+            onChange={(event) => { setField('volume', Number(event.target.value)) }}
+          />
+          <span className={css.volumeValue}>{t('notifications.volume.percent', { value: String(settings.volume) })}</span>
+        </div>
+      </div>
       <div className={css.row}>
         <div className={css.copy}>
           {permission === 'default' && (

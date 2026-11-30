@@ -38,7 +38,7 @@ export interface NotifierDeps {
    */
   readonly desktop: (copy: NotificationCopy) => void
   /** Play the chime. */
-  readonly sound: () => void
+  readonly sound: (volume: number) => void
   /**
    * Whether one Session is a subagent run, whose turns the user did not start.
    * @param sessionId - Session to classify.
@@ -68,7 +68,7 @@ export function installNotifier(deps: NotifierDeps): () => void {
       const wanted = event.kind === 'attention' ? settings.onAttention : settings.onComplete
       if (!wanted) continue
       if (settings.desktop) deps.desktop(deps.describe(event))
-      if (settings.sound) deps.sound()
+      if (settings.sound) deps.sound(settings.volume / 100)
     }
   }
   const unsubscribe = deps.subscribe(onChange)

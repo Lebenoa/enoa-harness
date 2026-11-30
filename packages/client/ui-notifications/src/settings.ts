@@ -14,6 +14,8 @@ export interface NotificationSettings {
   desktop: boolean
   /** Play the chime for an allowed event. */
   sound: boolean
+  /** Chime loudness as a percent from 0 to 100. */
+  volume: number
   /** Suppress every channel while this window is visible and focused. */
   backgroundOnly: boolean
   /** Notify when a turn finishes. */
@@ -26,6 +28,7 @@ export interface NotificationSettings {
 export const NOTIFICATION_DEFAULTS: Readonly<NotificationSettings> = Object.freeze({
   desktop: false,
   sound: false,
+  volume: 100,
   backgroundOnly: true,
   onComplete: true,
   onAttention: true,
@@ -35,6 +38,7 @@ export const NOTIFICATION_DEFAULTS: Readonly<NotificationSettings> = Object.free
 export const NotificationSettingsSchema: z<NotificationSettings> = z.object({
   desktop: z.boolean().default(NOTIFICATION_DEFAULTS.desktop),
   sound: z.boolean().default(NOTIFICATION_DEFAULTS.sound),
+  volume: z.number().min(0).max(100).step(1).default(NOTIFICATION_DEFAULTS.volume),
   backgroundOnly: z.boolean().default(NOTIFICATION_DEFAULTS.backgroundOnly),
   onComplete: z.boolean().default(NOTIFICATION_DEFAULTS.onComplete),
   onAttention: z.boolean().default(NOTIFICATION_DEFAULTS.onAttention),
