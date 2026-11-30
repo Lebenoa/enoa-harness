@@ -148,12 +148,12 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
                 class="copyVersion"
                 data-copy-version="true"
               >
-                <svg
+                <img
+                  alt=""
                   aria-hidden="true"
-                  data-content="965fe321"
-                  fill="none"
-                  height="17.6580310880829"
-                  viewBox="0 0 23.16 17.04"
+                  draggable="false"
+                  height="24"
+                  src="/packages/client/ui-primitives/src/client/assets/enoa-mark.png"
                   width="24"
                 />
               </span>
@@ -315,12 +315,12 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
             data-slot="sidebar.brand.mark"
             style="display: contents;"
           >
-            <svg
+            <img
+              alt=""
               aria-hidden="true"
-              data-content="965fe321"
-              fill="none"
-              height="17.6580310880829"
-              viewBox="0 0 23.16 17.04"
+              draggable="false"
+              height="24"
+              src="/packages/client/ui-primitives/src/client/assets/enoa-mark.png"
               width="24"
             />
           </div>
@@ -453,12 +453,12 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
                 class="copyVersion"
                 data-copy-version="true"
               >
-                <svg
+                <img
+                  alt=""
                   aria-hidden="true"
-                  data-content="965fe321"
-                  fill="none"
-                  height="17.6580310880829"
-                  viewBox="0 0 23.16 17.04"
+                  draggable="false"
+                  height="24"
+                  src="/packages/client/ui-primitives/src/client/assets/enoa-mark.png"
                   width="24"
                 />
               </span>
@@ -626,12 +626,12 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
                 class="copyVersion"
                 data-copy-version="true"
               >
-                <svg
+                <img
+                  alt=""
                   aria-hidden="true"
-                  data-content="965fe321"
-                  fill="none"
-                  height="17.6580310880829"
-                  viewBox="0 0 23.16 17.04"
+                  draggable="false"
+                  height="24"
+                  src="/packages/client/ui-primitives/src/client/assets/enoa-mark.png"
                   width="24"
                 />
               </span>
