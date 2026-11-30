@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-11-29-generic-tool-loading.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/feature/2026-11-29-generic-tool-loading.md
+/agent-note-zero-catalog-tool-search-for-token-lean-presets:
+  en: 9ca2a5b1b313d616
+  zh: e7d47109b3dc9e2b
+/agent-note-zero-catalog-tool-search-for-token-lean-presets/problem:
+  en: faaa1d170feeb2eb
+  zh: 64ecc47e3f14c148
+/agent-note-zero-catalog-tool-search-for-token-lean-presets/proposal:
+  en: df5c7525757b5735
+  zh: ae2018abab4769bc
+/agent-note-zero-catalog-tool-search-for-token-lean-presets/alternatives-considered:
+  en: 213e9907d18d26e7
+  zh: eb94b24265e0e2a0
+/agent-note-zero-catalog-tool-search-for-token-lean-presets/consequences:
+  en: 144ee96f251eae43
+  zh: caf17cc3adf1a12a
+/agent-note-zero-catalog-tool-search-for-token-lean-presets/acceptance-criteria:
+  en: f2f8c3a3afabbdda
+  zh: 522cbb9e1cc0d6e0
+/agent-note-zero-catalog-tool-search-for-token-lean-presets/risks:
+  en: 24ffe1ce17821533
+  zh: 99c3c9e339de47f6

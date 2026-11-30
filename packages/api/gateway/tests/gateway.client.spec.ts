@@ -42,7 +42,10 @@ const fixtureContextTag = Symbol('fixture-context-tag')
 /** Connection's synced Config with fixed recovery timing; omission models a value the Host did not send. */
 type ConnectionSyncedConfig = Parameters<typeof applyConnection>[1]
 function connectionConfig(recovery?: ReturnType<ConnectionSyncedConfig['recovery']['get']>): ConnectionSyncedConfig {
-  return { recovery: { get: () => recovery, getSnapshot: () => recovery, subscribe: () => () => {} } }
+  return {
+    recovery: { get: () => recovery, getSnapshot: () => recovery, subscribe: () => () => {} },
+    trustedHosts: { get: () => undefined, getSnapshot: () => undefined, subscribe: () => () => {} },
+  }
 }
 type AgentWireId = TypertContextWire<TypertContextMap['agent']>
 const agentId = (value: string): AgentWireId => value as AgentWireId
