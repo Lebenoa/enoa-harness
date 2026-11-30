@@ -29,8 +29,9 @@ Six packages play the web roles; the subsystem reference owns the exhaustive voc
 | [`web/`](web/README.md) | Search/fetch service: search and fetch URLs through interchangeable backends, one selection and error policy | `ctx.web` |
 | [`web-search-deepseek/`](web-search-deepseek/README.md) | Searches through DeepSeek Messages | registers on `ctx.web` |
 | [`web-deepseek-api/`](web-deepseek-api/README.md) | Searches and fetches pages through the DeepSeek Search and Fetch APIs | registers on `ctx.web` |
-| [web-fetch-http/](web-fetch-http/README.md) | Fetches HTTP(S) pages anonymously | registers on ctx.web |
-| [web-search-parallel/](web-search-parallel/README.md) | Searches through the Parallel Search API, billed by its own API key | registers on ctx.web |
+| [`web-fetch-http/`](web-fetch-http/README.md) | Fetches HTTP(S) pages anonymously | registers on `ctx.web` |
+| [web-search-parallel/](web-search-parallel/README.md) | Searches through Parallel's public Search MCP endpoint, keyless | registers on ctx.web |
+| [web-search-exa/](web-search-exa/README.md) | Searches through Exa's public MCP endpoint, keyless | registers on ctx.web |
 | [`tool-web/`](tool-web/README.md) | Exposes `web_search` and `web_fetch` to the model | registers on `ctx.tools` |
 
 -----

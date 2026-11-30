@@ -44,6 +44,7 @@ describe('dsh-base bundle', () => {
     expect(rows.find(row => row.id === 'web')?.config).toEqual({ searchProvider: 'parallel', fetchProvider: 'http' })
     expect(rows.find(row => row.id === 'web-fetch-http')).toBeDefined()
     expect(rows.find(row => row.id === 'web-search-parallel')).toBeDefined()
+    expect(rows.find(row => row.id === 'web-search-exa')).toBeDefined()
     expect(rows.find(row => row.id === 'tool-web')?.config).toMatchObject({ fetch: true })
     // Enoa ships no vendor integration: no DeepSeek account, adapter, search,
     // fetch, session-log, inventory, or CLI account row mounts, and the default
