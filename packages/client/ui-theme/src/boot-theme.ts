@@ -14,6 +14,7 @@ import {
 
 const LIGHT_BACKGROUND = '#fff'
 const DARK_BACKGROUND = '#151517'
+const OLED_BACKGROUND = '#000000'
 
 /** CSS that colors the document canvas before any script executes. */
 function bootThemeStyle(preference: ThemePreference): string {
@@ -21,6 +22,7 @@ function bootThemeStyle(preference: ThemePreference): string {
   const dark = `:root{color-scheme:dark}body{background-color:${DARK_BACKGROUND};--dsh-boot-bg:${DARK_BACKGROUND}}`
   if (preference === 'light') return light
   if (preference === 'dark') return dark
+  if (preference === 'oled-dark') return `:root{color-scheme:dark}body{background-color:${OLED_BACKGROUND};--dsh-boot-bg:${OLED_BACKGROUND}}`
   return `${light}@media(prefers-color-scheme:dark){${dark}}`
 }
 
@@ -37,7 +39,7 @@ function bootThemeBodyScript(preference: ThemePreference, fontSizes: FontSizes, 
   const systemDark = preference === 'system'
     && typeof matchMedia !== 'undefined'
     && matchMedia('(prefers-color-scheme: dark)').matches
-  const dark = preference === 'dark' || systemDark
+  const dark = preference === 'dark' || preference === 'oled-dark' || systemDark
   document.documentElement.dataset.dsThemeSource = preference
   document.body.toggleAttribute('data-ds-dark-theme', dark)${sizes}${families}
 })()`

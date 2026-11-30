@@ -165,6 +165,31 @@ declare module '@deepseek-ai/cordis' {
 const BUILTIN_THEMES: readonly ThemeDefinition[] = Object.freeze([
   Object.freeze({ id: 'light', colorScheme: 'light' as const, tokens: Object.freeze({}) }),
   Object.freeze({ id: 'dark', colorScheme: 'dark' as const, tokens: Object.freeze({}) }),
+  Object.freeze({
+    id: 'oled-dark',
+    colorScheme: 'dark' as const,
+    tokens: Object.freeze({
+      '--dsw-alias-bg-base': '#000000',
+      '--dsw-alias-bg-layer-1': '#050505',
+      '--dsw-alias-bg-layer-2': '#0a0a0a',
+      '--dsw-alias-bg-layer-3': '#101010',
+      '--dsw-alias-bg-overlay': '#0c0c0c',
+      '--dsw-alias-bg-module-platform': '#070707',
+      '--dsw-specific-sidebar-fill': '#000000',
+      '--dsw-specific-input-major': '#050505',
+      '--dsw-specific-selector': '#0c0c0c',
+      '--dsw-alias-card-fill': '#080808',
+      '--dsw-alias-hovercard-bg': '#0a0a0a',
+      '--dsw-alias-button-elevated-fill': '#0c0c0c',
+      '--dsw-alias-button-floating-fill': '#080808',
+      '--dsw-alias-button-floating-hover': '#141414',
+      '--dsw-alias-button-ghost-active-fill': '#121212',
+      '--dsw-alias-button-ghost-active-hover': '#181818',
+      '--dsw-alias-interactive-bg-hover': 'rgba(255, 255, 255, 0.05)',
+      '--dsw-alias-interactive-bg-hover-solid': '#141414',
+      '--dsw-alias-border-l2': 'rgba(255, 255, 255, 0.10)',
+    }),
+  }),
 ])
 
 const BUILTIN_INSPECT_TOKENS: readonly ThemeTokenInspection[] = Object.freeze([

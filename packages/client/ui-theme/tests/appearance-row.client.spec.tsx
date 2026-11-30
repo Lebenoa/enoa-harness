@@ -22,6 +22,7 @@ const COPY: Record<string, string> = {
   'appearance.title': 'Appearance',
   'appearance.light': 'Light',
   'appearance.dark': 'Dark',
+  'appearance.oledDark': 'OLED Dark',
   'appearance.system': 'System',
 }
 
@@ -67,12 +68,14 @@ const pressed = (name: RegExp): string | null =>
   screen.getByRole('button', { name }).getAttribute('aria-pressed')
 
 describe('AppearanceRow', () => {
-  it('renders the title and three cubes with the preference cube selected', () => {
+  it('renders the title and four cubes with the preference cube selected', () => {
     mount('dark')
     expect(screen.getByText('Appearance')).toBeDefined()
-    expect(pressed(/Dark/)).toBe('true')
-    expect(pressed(/Light/)).toBe('false')
-    expect(pressed(/System/)).toBe('false')
+    expect(screen.getAllByRole('button')).toHaveLength(4)
+    expect(pressed(/^Dark$/)).toBe('true')
+    expect(pressed(/^OLED Dark$/)).toBe('false')
+    expect(pressed(/^Light$/)).toBe('false')
+    expect(pressed(/^System$/)).toBe('false')
   })
 
   it('click drives setTheme; selection follows the store mirror, not the click echo', () => {
@@ -80,9 +83,9 @@ describe('AppearanceRow', () => {
     fireEvent.click(screen.getByRole('button', { name: /Light/ }))
     expect(b.setTheme).toHaveBeenCalledWith('light')
     // No store write yet: selection is unchanged.
-    expect(pressed(/Dark/)).toBe('true')
+    expect(pressed(/^Dark$/)).toBe('true')
     act(() => { b.store.actions.sync('light', 1) })
     expect(pressed(/Light/)).toBe('true')
-    expect(pressed(/Dark/)).toBe('false')
+    expect(pressed(/^Dark$/)).toBe('false')
   })
 })

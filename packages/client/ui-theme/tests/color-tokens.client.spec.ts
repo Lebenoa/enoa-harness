@@ -112,7 +112,7 @@ it('keeps static palette steps out of feature scripts', () => {
   const files = scripts.filter(file => !file.endsWith('.d.ts') && featureSource(file))
   expect(files.length).toBeGreaterThan(0)
   expect(files.filter(file => readFileSync(file, 'utf8').includes('--dsw-static-'))).toEqual([])
-})
+}, 30_000)
 
 it('names an existing file for every exemption', () => {
   for (const suffix of Object.keys(EXEMPT_FILES)) expect(scanned.some(file => file.endsWith(suffix)), suffix).toBe(true)

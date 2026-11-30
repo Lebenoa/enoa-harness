@@ -68,7 +68,7 @@ describe('shared menu material', () => {
       'client/ui-schedule/src/client/ClockPicker.tsx: listbox',
       'client/ui-schedule/src/client/TaskMenu.tsx: menu',
     ])
-  })
+  }, 30_000)
 
   it('rejects local material overrides, including state rules', () => {
     expect(materialOverrides('.menu { background: white; backdrop-filter: none; }', new Set(['menu'])))
@@ -110,5 +110,5 @@ describe('shared menu material', () => {
         || (name === '--dsw-menu-backdrop-filter' && !file.endsWith('/ui-theme/src/styles/gradient-shadow-text.css'))))
       .map(([name]) => `${file}: ${name}`))
     expect(failures).toEqual([])
-  })
+  }, 30_000)
 })

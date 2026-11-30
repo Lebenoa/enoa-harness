@@ -14,6 +14,13 @@ exports[`ThemeRuntime > preserves boot preference light until Host settings arri
 }
 `;
 
+exports[`ThemeRuntime > preserves boot preference oled-dark until Host settings arrive 1`] = `
+{
+  "palette": "dark",
+  "preference": "oled-dark",
+}
+`;
+
 exports[`ThemeRuntime > preserves boot preference system until Host settings arrive 1`] = `
 {
   "palette": "light",
