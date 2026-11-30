@@ -1,8 +1,8 @@
 /** The server form's draft, and its conversion from and to an entry, a server row's config, with credential references. */
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import type { DraftEntry, DraftProblem, DraftRow, ServerDraft } from './types.ts'
+import type { DraftEntry, DraftProblem, DraftRow, ServerDraft, ToolLoading } from './types.ts'
 
-export type { AuthKind, DraftEntry, DraftProblem, DraftRow, ServerDraft, Transport } from './types.ts'
+export type { AuthKind, DraftEntry, DraftProblem, DraftRow, ServerDraft, ToolLoading, Transport } from './types.ts'
 
 const SERVER_NAME = /^[A-Za-z0-9_-]{1,32}$/
 // The OAuth grant's credential key `mcp-client/<name>` accepts only this segment form.
@@ -13,7 +13,7 @@ const CREDENTIAL_TOKEN = /\$\{credential:([A-Za-z_][A-Za-z0-9_]*)\}/g
 // The Loader evaluates a map that carries this key as a `!!js` expression.
 const EXPRESSION_KEY = '__jsExpr'
 // A save writes these fields again, except `enabled`, which a server row refuses and a save therefore drops.
-const FORM_FIELDS = ['serverName', 'transport', 'url', 'headers', 'command', 'args', 'env', 'cwd', 'enabled', 'oauth']
+const FORM_FIELDS = ['serverName', 'transport', 'url', 'headers', 'command', 'args', 'env', 'cwd', 'enabled', 'oauth', 'toolLoading']
 // A save writes these `oauth` fields again and keeps the others, such as the credential key of the grant.
 const OAUTH_FORM_FIELDS = ['clientId', 'scope']
 
@@ -24,7 +24,7 @@ const OAUTH_FORM_FIELDS = ['clientId', 'scope']
 export function emptyDraft(): ServerDraft {
   return {
     name: '', transport: 'streamable-http', url: '', headers: [], command: '', args: [], env: [], cwd: '',
-    auth: 'none', token: '', clientId: '', scope: '',
+    auth: 'none', token: '', clientId: '', scope: '', toolLoading: 'eager',
   }
 }
 
@@ -70,6 +70,11 @@ function rows(values: Readonly<Record<string, JsonValue>>): DraftRow[] {
   })
 }
 
+/** The loading mode an entry names; an absent or unknown value reads as the schema default. */
+function loadingOf(value: JsonValue | undefined): ToolLoading {
+  return value === 'on-demand' || value === 'search' ? value : 'eager'
+}
+
 /**
  * Read an entry into a draft; an `Authorization: Bearer ${credential:REF}` header becomes the header token.
  * @param name - the server name.
@@ -96,6 +101,7 @@ export function draftFromEntry(name: string, raw: Readonly<Record<string, JsonVa
     tokenRef: bearer?.[1],
     clientId: text(oauth.clientId),
     scope: text(oauth.scope),
+    toolLoading: loadingOf(raw.toolLoading),
   }
 }
 
@@ -163,7 +169,7 @@ function rowValues(
  * @returns the entry, which names the server in `serverName`, and the secret values entered in the form.
  */
 export function entryFromDraft(draft: ServerDraft, raw: Readonly<Record<string, JsonValue>> = {}): DraftEntry {
-  const kept = { serverName: draft.name, ...unedited(raw, FORM_FIELDS) }
+  const kept = { serverName: draft.name, toolLoading: draft.toolLoading, ...unedited(raw, FORM_FIELDS) }
   const secrets: { ref: string; value: string }[] = []
   if (draft.transport === 'stdio') {
     const args = draft.args.map(arg => arg.trim()).filter(arg => arg !== '')

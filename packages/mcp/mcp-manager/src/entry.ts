@@ -43,8 +43,8 @@ export interface McpManagedServerEntry {
   closeTimeoutMs?: number
   /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` keeps the server's tools out of every tool list until an agent loads them; default `eager`. */
-  toolLoading: 'eager' | 'on-demand'
+  /** `on-demand` defers a server's tools to the loader; `search` omits their names too; default `eager`. */
+  toolLoading: 'eager' | 'on-demand' | 'search'
 }
 
 /** Entry fields the schema defaults. */

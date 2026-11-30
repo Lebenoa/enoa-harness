@@ -5,6 +5,11 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 export type Transport = 'streamable-http' | 'stdio'
 /** How a remote server authenticates. */
 export type AuthKind = 'none' | 'token' | 'oauth'
+/**
+ * How the manager hands the server's tools to agents: `eager` registers them in every tool list, `on-demand` lists
+ * them in the prompt for an agent to load, and `search` hides even their names behind a capability search.
+ */
+export type ToolLoading = 'eager' | 'on-demand' | 'search'
 
 /** One header or environment row; a secret row keeps its stored reference until a new value replaces it. */
 export interface DraftRow {
@@ -29,6 +34,7 @@ export interface ServerDraft {
   readonly tokenRef?: string | undefined
   readonly clientId: string
   readonly scope: string
+  readonly toolLoading: ToolLoading
 }
 
 /** A reason the form refuses to save; each has a `problem.<kind>` dictionary entry. */

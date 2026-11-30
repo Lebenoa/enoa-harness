@@ -115,6 +115,21 @@ describe('CustomServersSection', () => {
     expect(actions.setEnabled).toHaveBeenCalledWith('mcp-server-docs', false)
   })
 
+  it('marks a server that defers its tool loading, and not one the schema defaults', () => {
+    renderSection({ servers: [
+      server('tools', { ...FILES, toolLoading: 'on-demand' }),
+      server('search', { ...FILES, serverName: 'search', toolLoading: 'search' }),
+      server('plain', FILES),
+      server('unreadable', undefined),
+    ] })
+    expect(within(item('tools')).getByText(en['form.toolLoadingOnDemand'])).toBeTruthy()
+    expect(within(item('search')).getByText(en['form.toolLoadingSearch'])).toBeTruthy()
+    // The default and an unreadable entry stay unmarked.
+    expect(item('plain').textContent).not.toContain(en['form.toolLoadingOnDemand'])
+    expect(within(item('plain')).queryByText(en['form.toolLoadingEager'])).toBeNull()
+    expect(within(item('unreadable')).queryByText(en['form.toolLoadingOnDemand'])).toBeNull()
+  })
+
   it('switches a remote server on and any server off at once, and a local command on only after its risk confirmation', () => {
     const { actions } = renderSection({
       servers: [server('files', FILES, OFF), server('wiki', WIKI, OFF), server('tools', { ...FILES, serverName: 'tools' })],
@@ -378,6 +393,26 @@ describe('ServerDetail', () => {
     }))
     fireEvent.click(within(headers).getAllByRole('button', { name: en['form.removeRow'] })[0]!)
     expect(within(headers).getAllByRole('textbox', { name: en['form.rowKey'] })).toHaveLength(1)
+  })
+
+  it('edits the loading mode and shows the hint of the chosen one, for either transport', () => {
+    const form = renderPage(REMOTE)
+    const tab = (label: string): HTMLElement => within(form.root).getByRole('tab', { name: label })
+    expect(tab(en['form.toolLoadingEager']).getAttribute('aria-selected')).toBe('true')
+    expect(within(form.root).getByText(en['form.toolLoadingHintEager'])).toBeTruthy()
+    fireEvent.click(tab(en['form.toolLoadingOnDemand']))
+    expect(within(form.root).getByText(en['form.toolLoadingHintOnDemand'])).toBeTruthy()
+    fireEvent.click(tab(en['form.toolLoadingSearch']))
+    expect(within(form.root).getByText(en['form.toolLoadingHintSearch'])).toBeTruthy()
+    form.save()
+    expect(form.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'search' }))
+    cleanup()
+
+    // The control applies to a local command too; the switched-off row saves without the run confirmation.
+    const local = renderPage(LOCAL, { status: OFF })
+    fireEvent.click(within(local.root).getByRole('tab', { name: en['form.toolLoadingOnDemand'] }))
+    local.save()
+    expect(local.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'on-demand' }))
   })
 
   it('keeps the inputs of the rows below a removed header or argument row', () => {

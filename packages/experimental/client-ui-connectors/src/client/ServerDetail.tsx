@@ -8,11 +8,29 @@ import type { Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { ProbeState } from './custom-servers-store.ts'
 import type { ConnectorsLocaleKey } from './locales.ts'
-import { validateDraft, type AuthKind, type DraftRow, type ServerDraft, type Transport } from '../server-form.ts'
+import { validateDraft, type AuthKind, type DraftRow, type ServerDraft, type ToolLoading, type Transport } from '../server-form.ts'
 import type { CustomServerStatus } from '../types.ts'
 import css from './CustomServers.module.css'
 
 type T = Translate<ConnectorsLocaleKey>
+
+/** The dictionary key that explains one loading mode. */
+function loadingHint(mode: ToolLoading): ConnectorsLocaleKey {
+  switch (mode) {
+    case 'eager': return 'form.toolLoadingHintEager'
+    case 'on-demand': return 'form.toolLoadingHintOnDemand'
+    case 'search': return 'form.toolLoadingHintSearch'
+  }
+}
+
+/** The dictionary key that names one loading mode. */
+export function loadingLabel(mode: ToolLoading): ConnectorsLocaleKey {
+  switch (mode) {
+    case 'eager': return 'form.toolLoadingEager'
+    case 'on-demand': return 'form.toolLoadingOnDemand'
+    case 'search': return 'form.toolLoadingSearch'
+  }
+}
 
 function probeText(probe: ProbeState, t: T): string {
   switch (probe.status) {
@@ -197,6 +215,18 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
               <Rows label={t('form.headers')} addLabel={t('form.addHeader')} rows={draft.headers} t={t} onChange={(headers) => { set({ headers }) }} />
             </>
           )}
+        <div className={css.field}>
+          <span className={css.label}>{t('form.toolLoading')}</span>
+          <SegmentedControl<ToolLoading> id="connectors-server-tool-loading" className={css.segments} label={t('form.toolLoading')}
+            value={draft.toolLoading}
+            options={[
+              { value: 'eager', label: t('form.toolLoadingEager') },
+              { value: 'on-demand', label: t('form.toolLoadingOnDemand') },
+              { value: 'search', label: t('form.toolLoadingSearch') },
+            ]}
+            onChange={(toolLoading) => { set({ toolLoading }) }} />
+          <span className={css.hint}>{t(loadingHint(draft.toolLoading))}</span>
+        </div>
         {submitted && problems.length > 0
           ? <ul className={css.problems} role="alert">{problems.map(problem => <li key={problem}>{t(`problem.${problem}`)}</li>)}</ul>
           : null}

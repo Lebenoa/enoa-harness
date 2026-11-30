@@ -5,7 +5,7 @@ import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, Trans
 import type {} from '@deepseek-ai/dsh-client-ui-connector-account/client'
 import type { CustomServer, CustomServersFace } from './custom-servers-store.ts'
 import type { ConnectorsLocaleKey } from './locales.ts'
-import { ServerDetail } from './ServerDetail.tsx'
+import { loadingLabel, ServerDetail } from './ServerDetail.tsx'
 import { draftFromEntry, emptyDraft, type ServerDraft } from '../server-form.ts'
 import css from './CustomServers.module.css'
 
@@ -123,6 +123,9 @@ export function CustomServersSection(props: CustomServersSectionProps): ReactNod
               <div className={css.main}>
                 <span className={css.name}>{server.name}</span>
                 <span className={css.summary}>{summary(server, t)}</span>
+                {(raw?.toolLoading === 'on-demand' || raw?.toolLoading === 'search')
+                  ? <span className={css.loading}>{t(loadingLabel(raw.toolLoading))}</span>
+                  : null}
                 {server.state === 'failed' ? <span className={css.reason}>{t('custom.failed', { message: server.error })}</span> : null}
               </div>
               <div className={css.actions}>

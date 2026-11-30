@@ -112,6 +112,17 @@
   overflow-wrap: anywhere;
 }
 
+/* A server that defers tool loading says so under its target; the default needs no mark. */
+.loading {
+  align-self: flex-start;
+  padding: 0 6px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .probe {
   overflow: hidden;
   font-size: 12px;
@@ -187,6 +198,12 @@
   font-size: 13px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
+}
+
+.hint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 .rows {
