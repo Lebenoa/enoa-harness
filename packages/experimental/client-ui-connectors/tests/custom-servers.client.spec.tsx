@@ -117,17 +117,17 @@ describe('CustomServersSection', () => {
 
   it('marks a server that defers its tool loading, and not one the schema defaults', () => {
     renderSection({ servers: [
-      server('tools', { ...FILES, toolLoading: 'on-demand' }),
+      server('tools', { ...FILES, toolLoading: 'search' }),
       server('search', { ...FILES, serverName: 'search', toolLoading: 'search' }),
       server('plain', FILES),
       server('unreadable', undefined),
     ] })
-    expect(within(item('tools')).getByText(en['form.toolLoadingOnDemand'])).toBeTruthy()
+    expect(within(item('tools')).getByText(en['form.toolLoadingSearch'])).toBeTruthy()
     expect(within(item('search')).getByText(en['form.toolLoadingSearch'])).toBeTruthy()
     // The default and an unreadable entry stay unmarked.
-    expect(item('plain').textContent).not.toContain(en['form.toolLoadingOnDemand'])
+    expect(item('plain').textContent).not.toContain(en['form.toolLoadingSearch'])
     expect(within(item('plain')).queryByText(en['form.toolLoadingEager'])).toBeNull()
-    expect(within(item('unreadable')).queryByText(en['form.toolLoadingOnDemand'])).toBeNull()
+    expect(within(item('unreadable')).queryByText(en['form.toolLoadingSearch'])).toBeNull()
   })
 
   it('switches a remote server on and any server off at once, and a local command on only after its risk confirmation', () => {
@@ -400,8 +400,6 @@ describe('ServerDetail', () => {
     const tab = (label: string): HTMLElement => within(form.root).getByRole('tab', { name: label })
     expect(tab(en['form.toolLoadingEager']).getAttribute('aria-selected')).toBe('true')
     expect(within(form.root).getByText(en['form.toolLoadingHintEager'])).toBeTruthy()
-    fireEvent.click(tab(en['form.toolLoadingOnDemand']))
-    expect(within(form.root).getByText(en['form.toolLoadingHintOnDemand'])).toBeTruthy()
     fireEvent.click(tab(en['form.toolLoadingSearch']))
     expect(within(form.root).getByText(en['form.toolLoadingHintSearch'])).toBeTruthy()
     form.save()
@@ -410,9 +408,9 @@ describe('ServerDetail', () => {
 
     // The control applies to a local command too; the switched-off row saves without the run confirmation.
     const local = renderPage(LOCAL, { status: OFF })
-    fireEvent.click(within(local.root).getByRole('tab', { name: en['form.toolLoadingOnDemand'] }))
+    fireEvent.click(within(local.root).getByRole('tab', { name: en['form.toolLoadingSearch'] }))
     local.save()
-    expect(local.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'on-demand' }))
+    expect(local.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'search' }))
   })
 
   it('keeps the inputs of the rows below a removed header or argument row', () => {

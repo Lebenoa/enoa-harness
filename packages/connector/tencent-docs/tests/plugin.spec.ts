@@ -52,7 +52,7 @@ async function fixture(servers: Record<string, unknown> = {}) {
 }
 
 it('defaults to the hosted Tencent Docs endpoint', () => {
-  expect(TencentDocs.Config({})).toEqual({ url: 'https://docs.qq.com/openapi/mcp', toolLoading: 'on-demand' })
+  expect(TencentDocs.Config({})).toEqual({ url: 'https://docs.qq.com/openapi/mcp', toolLoading: 'search' })
 })
 
 it('registers Tencent Docs for the plugin lifetime and reuses the saved grant after reloading', async () => {
@@ -83,25 +83,29 @@ it('registers Tencent Docs for the plugin lifetime and reuses the saved grant af
   expect(b.registrations()).toBe(1)
 })
 
-it('keeps Tencent Docs tools hidden from an agent until it loads them, unless loading is eager', async () => {
+it('keeps Tencent Docs tools deferred from the request but callable, unless loading is eager', async () => {
   const b = await fixture()
   const agent = await b.agent()
-  const onDemand = b.mount()
-  await onDemand.await()
+  const deferred = b.mount()
+  await deferred.await()
   await b.authorize()
-  expect(b.ctx.tools.get('mcp__tencent-docs__ping', agent)).toBeUndefined()
-  expect(b.ctx.tools.get('mcp__tencent-docs__load_tools', agent)).toBeDefined()
+  // The deferred tool keeps its schema out of the request but stays callable.
+  expect(b.ctx.tools.get('mcp__tencent-docs__ping', agent)?.deferLoading).toBe(true)
+  expect(b.ctx.tools.get('mcp__tencent-docs__search_tools', agent)?.deferLoading).toBeUndefined()
   expect(await executeToolFixture(b.ctx, {
-    callId: ToolCallId('tencent-docs-load'), name: 'mcp__tencent-docs__load_tools', arguments: { tools: ['ping'] },
+    callId: ToolCallId('tencent-docs-search'), name: 'mcp__tencent-docs__search_tools', arguments: { query: 'ping' },
     signal: new AbortController().signal, agent,
-  })).toMatchObject({ isError: false, value: 'Loaded: mcp__tencent-docs__ping.' })
-  expect(b.ctx.tools.get('mcp__tencent-docs__ping', agent)).toBeDefined()
+  })).toMatchObject({ isError: false })
+  expect(await executeToolFixture(b.ctx, {
+    callId: ToolCallId('tencent-docs-ping'), name: 'mcp__tencent-docs__ping', arguments: {},
+    signal: new AbortController().signal, agent,
+  })).toMatchObject({ isError: false })
 
-  await onDemand.dispose()
+  await deferred.dispose()
   const other = await b.agent()
   await b.mount({ toolLoading: 'eager' }).await()
   await b.state('connected')
-  expect(b.ctx.tools.get('mcp__tencent-docs__ping', other)).toBeDefined()
+  expect(b.ctx.tools.get('mcp__tencent-docs__ping', other)?.deferLoading).toBeUndefined()
 })
 
 /** Read the account stream until a view satisfies the predicate. */

@@ -52,7 +52,7 @@ async function fixture(servers: Record<string, unknown> = {}) {
 }
 
 it('defaults to the hosted Notion endpoint', () => {
-  expect(Notion.Config({})).toEqual({ url: 'https://mcp.notion.com/mcp', toolLoading: 'on-demand' })
+  expect(Notion.Config({})).toEqual({ url: 'https://mcp.notion.com/mcp', toolLoading: 'search' })
 })
 
 it('registers Notion for the plugin lifetime and reuses the saved grant after reloading', async () => {
@@ -83,25 +83,29 @@ it('registers Notion for the plugin lifetime and reuses the saved grant after re
   expect(b.registrations()).toBe(1)
 })
 
-it('keeps Notion tools hidden from an agent until it loads them, unless loading is eager', async () => {
+it('keeps Notion tools deferred from the request but callable, unless loading is eager', async () => {
   const b = await fixture()
   const agent = await b.agent()
-  const onDemand = b.mount()
-  await onDemand.await()
+  const deferred = b.mount()
+  await deferred.await()
   await b.authorize()
-  expect(b.ctx.tools.get('mcp__notion__ping', agent)).toBeUndefined()
-  expect(b.ctx.tools.get('mcp__notion__load_tools', agent)).toBeDefined()
+  // The deferred tool keeps its schema out of the request but stays callable.
+  expect(b.ctx.tools.get('mcp__notion__ping', agent)?.deferLoading).toBe(true)
+  expect(b.ctx.tools.get('mcp__notion__search_tools', agent)?.deferLoading).toBeUndefined()
   expect(await executeToolFixture(b.ctx, {
-    callId: ToolCallId('notion-load'), name: 'mcp__notion__load_tools', arguments: { tools: ['ping'] },
+    callId: ToolCallId('notion-search'), name: 'mcp__notion__search_tools', arguments: { query: 'ping' },
     signal: new AbortController().signal, agent,
-  })).toMatchObject({ isError: false, value: 'Loaded: mcp__notion__ping.' })
-  expect(b.ctx.tools.get('mcp__notion__ping', agent)).toBeDefined()
+  })).toMatchObject({ isError: false })
+  expect(await executeToolFixture(b.ctx, {
+    callId: ToolCallId('notion-ping'), name: 'mcp__notion__ping', arguments: {},
+    signal: new AbortController().signal, agent,
+  })).toMatchObject({ isError: false })
 
-  await onDemand.dispose()
+  await deferred.dispose()
   const other = await b.agent()
   await b.mount({ toolLoading: 'eager' }).await()
   await b.state('connected')
-  expect(b.ctx.tools.get('mcp__notion__ping', other)).toBeDefined()
+  expect(b.ctx.tools.get('mcp__notion__ping', other)?.deferLoading).toBeUndefined()
 })
 
 /** Read the account stream until a view satisfies the predicate. */

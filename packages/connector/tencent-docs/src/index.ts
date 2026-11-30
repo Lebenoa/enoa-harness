@@ -31,14 +31,14 @@ export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Tencent Docs' hosted server. */
   url: string
   /** `on-demand` (default) keeps Tencent Docs' tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'on-demand'
+  toolLoading: 'eager' | 'search'
 }
 
 /* jscpd:ignore-start -- deliberate twin of dsh-notion and dsh-linear: the same MCP server and guidance registrations. */
 /** Runtime configuration schema for the Tencent Docs plugin. */
 export const Config: z<Partial<Config>, Config> = z.object({
   url: z.string().default('https://docs.qq.com/openapi/mcp'),
-  toolLoading: z.union(['eager', 'on-demand']).default('on-demand'),
+  toolLoading: z.union(['eager', 'search']).default('search'),
 })
 
 /**

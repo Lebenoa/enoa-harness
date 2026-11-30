@@ -123,7 +123,7 @@ export function CustomServersSection(props: CustomServersSectionProps): ReactNod
               <div className={css.main}>
                 <span className={css.name}>{server.name}</span>
                 <span className={css.summary}>{summary(server, t)}</span>
-                {(raw?.toolLoading === 'on-demand' || raw?.toolLoading === 'search')
+                {raw?.toolLoading === 'search'
                   ? <span className={css.loading}>{t(loadingLabel(raw.toolLoading))}</span>
                   : null}
                 {server.state === 'failed' ? <span className={css.reason}>{t('custom.failed', { message: server.error })}</span> : null}

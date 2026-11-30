@@ -16,20 +16,12 @@ type T = Translate<ConnectorsLocaleKey>
 
 /** The dictionary key that explains one loading mode. */
 function loadingHint(mode: ToolLoading): ConnectorsLocaleKey {
-  switch (mode) {
-    case 'eager': return 'form.toolLoadingHintEager'
-    case 'on-demand': return 'form.toolLoadingHintOnDemand'
-    case 'search': return 'form.toolLoadingHintSearch'
-  }
+  return mode === 'eager' ? 'form.toolLoadingHintEager' : 'form.toolLoadingHintSearch'
 }
 
 /** The dictionary key that names one loading mode. */
 export function loadingLabel(mode: ToolLoading): ConnectorsLocaleKey {
-  switch (mode) {
-    case 'eager': return 'form.toolLoadingEager'
-    case 'on-demand': return 'form.toolLoadingOnDemand'
-    case 'search': return 'form.toolLoadingSearch'
-  }
+  return mode === 'eager' ? 'form.toolLoadingEager' : 'form.toolLoadingSearch'
 }
 
 function probeText(probe: ProbeState, t: T): string {
@@ -221,7 +213,6 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
             value={draft.toolLoading}
             options={[
               { value: 'eager', label: t('form.toolLoadingEager') },
-              { value: 'on-demand', label: t('form.toolLoadingOnDemand') },
               { value: 'search', label: t('form.toolLoadingSearch') },
             ]}
             onChange={(toolLoading) => { set({ toolLoading }) }} />

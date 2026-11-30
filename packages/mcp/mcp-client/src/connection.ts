@@ -149,7 +149,7 @@ export function startConnection(
   const readiness = Promise.withResolvers<ConnectionOutcome>()
   const loader = config.toolLoading === 'eager'
     ? undefined
-    : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, status, config.toolLoading)
+    : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, status)
   type Generation = {
     wire: McpGeneration
     connectedAt?: number

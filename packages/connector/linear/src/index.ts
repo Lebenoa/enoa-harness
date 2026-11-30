@@ -30,14 +30,14 @@ export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Linear's hosted server. */
   url: string
   /** `on-demand` (default) keeps Linear's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'on-demand'
+  toolLoading: 'eager' | 'search'
 }
 
 /* jscpd:ignore-start -- deliberate twin of dsh-notion and dsh-tencent-docs: the same MCP server and guidance registrations. */
 /** Runtime configuration schema for the Linear plugin. */
 export const Config: z<Partial<Config>, Config> = z.object({
   url: z.string().default('https://mcp.linear.app/mcp'),
-  toolLoading: z.union(['eager', 'on-demand']).default('on-demand'),
+  toolLoading: z.union(['eager', 'search']).default('search'),
 })
 
 /**

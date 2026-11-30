@@ -37,7 +37,7 @@ bundle patch 在 profile 其他层之后插入 `tencent-docs` 行。插件需要
 
 ### 授权与退出登录
 
-插件以固定的 OAuth 凭据 key `mcp-client/tencent-docs` 注册服务器 `tencent-docs`。没有已保存的 grant 时，服务器等待授权，不提供腾讯文档工具。有已保存的 grant 时，管理器在启动时连接，并按需刷新 token。腾讯文档的工具默认[按需加载](../../mcp/mcp-client/README.zh.md#on-demand-tool-loading)：系统提示词列出这些工具，每个 agent 用 `mcp__tencent-docs__load_tools` 加载需要的工具。
+插件以固定的 OAuth 凭据 key `mcp-client/tencent-docs` 注册服务器 `tencent-docs`。没有已保存的 grant 时，服务器等待授权，不提供腾讯文档工具。有已保存的 grant 时，管理器在启动时连接，并按需刷新 token。腾讯文档的工具默认[延迟加载](../../mcp/mcp-client/README.zh.md#deferred-tool-loading)：schema 不进入请求，模型通过 `mcp__tencent-docs__search_tools` 发现它们并直接调用。
 
 插件开启期间，它在**插件**页面的详情页显示 **腾讯文档账号**区块，标题旁的标签显示未连接、连接中、已连接、需要重新连接或暂时无法连接。在列表中开启插件而尚未连接账号时，页面提示**连接腾讯文档**，点击后打开插件详情页并发起授权。
 
@@ -61,7 +61,7 @@ bundle patch 在 profile 其他层之后插入 `tencent-docs` 行。插件需要
 | 字段 | 默认值 | 含义 |
 |---|---|---|
 | `url` | `https://docs.qq.com/openapi/mcp` | 腾讯文档服务器的 Streamable HTTP MCP 端点 |
-| `toolLoading` | `on-demand` | `on-demand` 让腾讯文档的工具在 agent 加载前对其隐藏；`eager` 在每次请求中发送全部工具定义 |
+| `toolLoading` | `search` | `search` 让腾讯文档的工具不进入请求且省略其 schema；模型通过服务器的搜索工具发现它们并直接调用 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tencent-docs)是受支持字段的完整来源。连接与授权的预算使用管理器和 mcp-client 的默认值。已保存的 grant 与 `url` 绑定，修改后需要重新连接账号。
 
@@ -122,15 +122,15 @@ Tools named `mcp__tencent-docs__*` come from the Tencent Docs plugin. In user-fa
 
 #### 模型看到什么
 
-授权之后，模型会在 `### MCP server: tencent-docs` 之下看到腾讯文档的服务器说明；在默认的 `toolLoading: on-demand` 下，还会看到加载器 `mcp__tencent-docs__load_tools`，以及系统提示词中的[腾讯文档工具目录](../../mcp/mcp-client/README.zh.md#model-experience)，加载的每个工具随后以 `mcp__tencent-docs__<tool>` 命名，带有腾讯文档提供的描述和输入 schema。腾讯文档的许多工具名包含点号，例如 `doc.create_with_markdown`；目录按原样列出这些名称，加载后的名称把点号替换掉并加上哈希后缀，例如 `mcp__tencent-docs__doc_create_with_markdown_ff0986999909`，详见 [MCP 客户端](../../mcp/mcp-client/README.zh.md#model-experience)。设为 `eager` 时，所有工具从一开始就出现，详见 [MCP 客户端](../../mcp/mcp-client/README.zh.md#model-experience)。设为 `on-demand` 时，加载器和目录只在腾讯文档连接后出现。插件加载期间（包括授权之前），[共用的资源工具](../../mcp/mcp-resources/README.zh.md#model-experience)及其服务器名提示词都会列出 `tencent-docs`。
+授权之后，模型会在 `### MCP server: tencent-docs` 之下看到腾讯文档的服务器说明；在默认的 `toolLoading: search` 下，还会看到发现者 `mcp__tencent-docs__search_tools`；搜索返回匹配项及其参数 schema，模型随后按名称直接调用，以 `mcp__tencent-docs__<tool>` 命名，点号名称按 [MCP 客户端](../../mcp/mcp-client/README.zh.md#model-experience) 的规则归一化。设为 `eager` 时，所有工具连同完整 schema 从一开始就出现。搜索工具只在腾讯文档连接后出现。插件加载期间（包括授权之前），[共用的资源工具](../../mcp/mcp-resources/README.zh.md#model-experience)及其服务器名提示词都会列出 `tencent-docs`。
 
 #### Token 影响
 
-工具集与服务器说明由腾讯文档服务器定义，其大小可能在 DSH 不更新的情况下变化。设为 `on-demand` 时，已连接的腾讯文档的开销是约 3,000 字符的服务器说明、加载工具、225 个工具约 37,900 字符的目录，以及 agent 已加载的定义；设为 `eager` 时，全部 225 个定义在每次请求中重复出现。
+工具集与服务器说明由腾讯文档服务器定义，其大小可能在 DSH 不更新的情况下变化。设为 `search` 时，已连接的腾讯文档的开销是约 3,000 字符的服务器说明和搜索工具；工具 schema 从不发送。设为 `eager` 时，全部 225 个定义在每次请求中重复出现。
 
 #### KV Cache 影响
 
-腾讯文档的服务器说明（设为 `eager` 时则是其工具）在连接成功时出现，在授权被撤回或插件卸载时消失；每次变化都可能使从第一个变化 token 起的复用失效。设为 `on-demand` 时，目录只在腾讯文档的工具列表变化时变化，每次加载都会改变该 agent 下一次请求的工具列表，详见 [MCP 客户端](../../mcp/mcp-client/README.zh.md#model-experience)。共用的资源工具在连接变化前后保持不变。
+腾讯文档的服务器说明（设为 `eager` 时则是其工具）在连接成功时出现，在授权被撤回或插件卸载时消失；每次变化都可能使从第一个变化 token 起的复用失效。设为 `search` 时，延迟声明只在腾讯文档的工具列表变化时变化，详见 [MCP 客户端](../../mcp/mcp-client/README.zh.md#model-experience)。共用的资源工具在连接变化前后保持不变。
 
 ## 已知限制与延期工作
 

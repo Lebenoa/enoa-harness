@@ -90,8 +90,8 @@ export interface StdioConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` defers a server's tools to the loader; `search` omits the name catalog too (default `eager`). */
-  toolLoading: 'eager' | 'on-demand' | 'search'
+  /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
+  toolLoading: 'eager' | 'search'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }
@@ -126,8 +126,8 @@ export interface StreamableHttpConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` defers a server's tools to the loader; `search` omits the name catalog too (default `eager`). */
-  toolLoading: 'eager' | 'on-demand' | 'search'
+  /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
+  toolLoading: 'eager' | 'search'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }

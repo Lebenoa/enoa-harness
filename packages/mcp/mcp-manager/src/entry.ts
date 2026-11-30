@@ -43,8 +43,8 @@ export interface McpManagedServerEntry {
   closeTimeoutMs?: number
   /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` defers a server's tools to the loader; `search` omits their names too; default `eager`. */
-  toolLoading: 'eager' | 'on-demand' | 'search'
+  /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
+  toolLoading: 'eager' | 'search'
 }
 
 /** Entry fields the schema defaults. */
@@ -73,5 +73,5 @@ export const ServerEntrySchema = z.object({
   startupTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(30_000),
   closeTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS),
   reconnect: z.any(),
-  toolLoading: z.union(['eager', 'on-demand', 'search']).default('eager'),
+  toolLoading: z.union(['eager', 'search']).default('eager'),
 }) as z<EntryInput, McpManagedServerEntry>

@@ -28,6 +28,9 @@ import { describeError, McpLocalError, mcpRequestError, McpToolError } from './d
 import type { McpToolRegistrar } from './status.ts'
 import type { McpToolLoader } from './tool-loading.ts'
 
+/** Raw name of the search tool the model discovers deferred tools through. */
+export const SEARCH_RAW_NAME = 'search_tools'
+
 /** Resolved options relevant to tool bridging. */
 export interface ToolBridgeOptions {
   serverName: string
@@ -210,10 +213,6 @@ export async function syncTools(
       throw new Error(
         `mcp-client(${opts.serverName}): server listed tool "${tool.name}" more than once — invalid tool list`,
       )
-    }
-    if (publicName === opts.loader?.name) {
-      ctx.logger.warn(`mcp-client(${opts.serverName}): server tool "${tool.name}" is not offered because its name is the on-demand loader's`)
-      continue
     }
     // The bridge checks structured output itself: the SDK reports its local check as a
     // ProtocolError indistinguishable from a server's JSON-RPC error.

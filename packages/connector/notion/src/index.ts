@@ -30,13 +30,13 @@ export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Notion's hosted server. */
   url: string
   /** `on-demand` (default) keeps Notion's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'on-demand'
+  toolLoading: 'eager' | 'search'
 }
 
 /** Runtime configuration schema for the Notion plugin. */
 export const Config: z<Partial<Config>, Config> = z.object({
   url: z.string().default('https://mcp.notion.com/mcp'),
-  toolLoading: z.union(['eager', 'on-demand']).default('on-demand'),
+  toolLoading: z.union(['eager', 'search']).default('search'),
 })
 
 /**

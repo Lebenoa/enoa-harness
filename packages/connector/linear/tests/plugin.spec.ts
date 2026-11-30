@@ -52,7 +52,7 @@ async function fixture(servers: Record<string, unknown> = {}) {
 }
 
 it('defaults to the hosted Linear endpoint', () => {
-  expect(Linear.Config({})).toEqual({ url: 'https://mcp.linear.app/mcp', toolLoading: 'on-demand' })
+  expect(Linear.Config({})).toEqual({ url: 'https://mcp.linear.app/mcp', toolLoading: 'search' })
 })
 
 it('registers Linear for the plugin lifetime and reuses the saved grant after reloading', async () => {
@@ -83,25 +83,29 @@ it('registers Linear for the plugin lifetime and reuses the saved grant after re
   expect(b.registrations()).toBe(1)
 })
 
-it('keeps Linear tools hidden from an agent until it loads them, unless loading is eager', async () => {
+it('keeps Linear tools deferred from the request but callable, unless loading is eager', async () => {
   const b = await fixture()
   const agent = await b.agent()
-  const onDemand = b.mount()
-  await onDemand.await()
+  const deferred = b.mount()
+  await deferred.await()
   await b.authorize()
-  expect(b.ctx.tools.get('mcp__linear__ping', agent)).toBeUndefined()
-  expect(b.ctx.tools.get('mcp__linear__load_tools', agent)).toBeDefined()
+  // The deferred tool keeps its schema out of the request but stays callable.
+  expect(b.ctx.tools.get('mcp__linear__ping', agent)?.deferLoading).toBe(true)
+  expect(b.ctx.tools.get('mcp__linear__search_tools', agent)?.deferLoading).toBeUndefined()
   expect(await executeToolFixture(b.ctx, {
-    callId: ToolCallId('linear-load'), name: 'mcp__linear__load_tools', arguments: { tools: ['ping'] },
+    callId: ToolCallId('linear-search'), name: 'mcp__linear__search_tools', arguments: { query: 'ping' },
     signal: new AbortController().signal, agent,
-  })).toMatchObject({ isError: false, value: 'Loaded: mcp__linear__ping.' })
-  expect(b.ctx.tools.get('mcp__linear__ping', agent)).toBeDefined()
+  })).toMatchObject({ isError: false })
+  expect(await executeToolFixture(b.ctx, {
+    callId: ToolCallId('linear-ping'), name: 'mcp__linear__ping', arguments: {},
+    signal: new AbortController().signal, agent,
+  })).toMatchObject({ isError: false })
 
-  await onDemand.dispose()
+  await deferred.dispose()
   const other = await b.agent()
   await b.mount({ toolLoading: 'eager' }).await()
   await b.state('connected')
-  expect(b.ctx.tools.get('mcp__linear__ping', other)).toBeDefined()
+  expect(b.ctx.tools.get('mcp__linear__ping', other)?.deferLoading).toBeUndefined()
 })
 
 /** Read the account stream until a view satisfies the predicate. */

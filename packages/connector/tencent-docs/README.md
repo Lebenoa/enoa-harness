@@ -37,7 +37,7 @@ The bundle patch inserts the `tencent-docs` row after the profile's other layers
 
 ### Authorize and sign out
 
-The plugin registers the server `tencent-docs` with the fixed OAuth credential key `mcp-client/tencent-docs`. Without a saved grant the server waits for authorization and exposes no Tencent Docs tools. With a saved grant the manager connects at startup and refreshes tokens as needed. Tencent Docs' tools load [on demand](../../mcp/mcp-client/README.md#on-demand-tool-loading) by default: the system prompt lists them, and each agent loads the ones it needs with `mcp__tencent-docs__load_tools`.
+The plugin registers the server `tencent-docs` with the fixed OAuth credential key `mcp-client/tencent-docs`. Without a saved grant the server waits for authorization and exposes no Tencent Docs tools. With a saved grant the manager connects at startup and refreshes tokens as needed. Tencent Docs' tools are [deferred](../../mcp/mcp-client/README.md#deferred-tool-loading) by default: their schemas stay out of the request, and the model discovers them through `mcp__tencent-docs__search_tools` and calls them directly.
 
 While the plugin is on, its page on the **Plugins** page shows a **Tencent Docs account** section, and a tag beside the title reads Not connected, Connecting, Connected, Reconnect, or Unavailable. Switching the plugin on from the list while no account is connected offers **Connect Tencent Docs**, which opens the plugin's page and starts authorization.
 
@@ -61,7 +61,7 @@ Turning the row off in Plugin Manager, or uninstalling the package, ends the reg
 | Field | Default | Meaning |
 |---|---|---|
 | `url` | `https://docs.qq.com/openapi/mcp` | Streamable HTTP MCP endpoint of the Tencent Docs server |
-| `toolLoading` | `on-demand` | `on-demand` keeps Tencent Docs' tools hidden from each agent until it loads them; `eager` sends every tool definition with every request |
+| `toolLoading` | `search` | `search` keeps Tencent Docs' tools out of the request with their schemas elided; the model discovers them through the server's search tool and calls them directly |
 
 The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-tencent-docs) is the exhaustive source of supported fields. Connection and authorization budgets use the manager and mcp-client defaults. The saved grant is bound to `url`; changing it requires connecting the account again.
 
@@ -122,15 +122,15 @@ The guidance is prefix-stable: it changes only when the plugin loads or unloads,
 
 #### What the model sees
 
-After authorization, the model sees Tencent Docs' server instructions under `### MCP server: tencent-docs` and, with the default `toolLoading: on-demand`, the loader `mcp__tencent-docs__load_tools` and a [catalog of Tencent Docs' tools](../../mcp/mcp-client/README.md#model-experience) in the system prompt; each tool it loads then appears as `mcp__tencent-docs__<tool>` with Tencent Docs' description and input schema. Many Tencent Docs tool names contain a dot, such as `doc.create_with_markdown`; the catalog lists them unchanged, and their loaded names replace the dot and add a hash suffix, such as `mcp__tencent-docs__doc_create_with_markdown_ff0986999909`, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. With `eager`, every tool appears from the start, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. With `on-demand`, the loader and the catalog appear only once Tencent Docs is connected. While the plugin is loaded, including before authorization, the [shared resource tools](../../mcp/mcp-resources/README.md#model-experience) and their server-name prompt list `tencent-docs`.
+After authorization, the model sees Tencent Docs' server instructions under `### MCP server: tencent-docs` and, with the default `toolLoading: search`, the discoverer `mcp__tencent-docs__search_tools`; a search returns matches with their parameter schemas, and the model calls each returned tool directly as `mcp__tencent-docs__<tool>`, with dotted names normalized by the [MCP client](../../mcp/mcp-client/README.md#model-experience). With `eager`, every tool with its full schema appears from the start. The search tool appears only once Tencent Docs is connected. While the plugin is loaded, including before authorization, the [shared resource tools](../../mcp/mcp-resources/README.md#model-experience) and their server-name prompt list `tencent-docs`.
 
 #### Token effect
 
-Tencent Docs' server defines the tool set and instructions, and their size can change without a DSH update. With `on-demand`, a connected Tencent Docs costs about 3,000 characters of instructions, the loader, and a catalog of about 37,900 characters for its 225 tools, plus the definitions an agent has loaded; with `eager`, all 225 definitions repeat on every request.
+Tencent Docs' server defines the tool set and instructions, and their size can change without a DSH update. With `search`, a connected Tencent Docs costs about 3,000 characters of instructions, the loader, and a catalog of about 37,900 characters for its 225 tools, plus the definitions an agent has loaded; with `eager`, all 225 definitions repeat on every request.
 
 #### KV Cache effect
 
-Tencent Docs' instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `on-demand`, the catalog changes only when Tencent Docs' tool list does, and each load changes the agent's next tool list, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
+Tencent Docs' instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `search`, deferred declarations change only when Tencent Docs' tool list does, and each load changes the agent's next tool list, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
 
 ## Known Limitations and Deferred Work
 

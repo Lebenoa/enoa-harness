@@ -37,7 +37,7 @@ The bundle patch inserts the `notion` row after the profile's other layers. The 
 
 ### Authorize and sign out
 
-The plugin registers the server `notion` with the fixed OAuth credential key `mcp-client/notion`. Without a saved grant the server waits for authorization and exposes no Notion tools. With a saved grant the manager connects at startup and refreshes tokens as needed. Notion's tools load [on demand](../../mcp/mcp-client/README.md#on-demand-tool-loading) by default: the system prompt lists them, and each agent loads the ones it needs with `mcp__notion__load_tools`.
+The plugin registers the server `notion` with the fixed OAuth credential key `mcp-client/notion`. Without a saved grant the server waits for authorization and exposes no Notion tools. With a saved grant the manager connects at startup and refreshes tokens as needed. Notion's tools are [deferred](../../mcp/mcp-client/README.md#deferred-tool-loading) by default: their schemas stay out of the request, and the model discovers them through `mcp__notion__search_tools` and calls them directly.
 
 While the plugin is on, its page on the **Plugins** page shows a **Notion account** section, and a tag beside the title reads Not connected, Connecting, Connected, Reconnect, or Unavailable. Switching the plugin on from the list while no account is connected offers **Connect Notion**, which opens the plugin's page and starts authorization.
 
@@ -61,7 +61,7 @@ Turning the row off in Plugin Manager, or uninstalling the package, ends the reg
 | Field | Default | Meaning |
 |---|---|---|
 | `url` | `https://mcp.notion.com/mcp` | Streamable HTTP MCP endpoint of the Notion server |
-| `toolLoading` | `on-demand` | `on-demand` keeps Notion's tools hidden from each agent until it loads them; `eager` sends every tool definition with every request |
+| `toolLoading` | `search` | `search` keeps Notion's tools out of the request with their schemas elided; the model discovers them through the server's search tool and calls them directly |
 
 The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-notion) is the exhaustive source of supported fields. Connection and authorization budgets use the manager and mcp-client defaults. The saved grant is bound to `url`; changing it requires connecting the account again.
 
@@ -122,15 +122,15 @@ The sentence is prefix-stable: it changes only when the plugin loads or unloads,
 
 #### What the model sees
 
-After authorization, the model sees Notion's server instructions under `### MCP server: notion` and, with the default `toolLoading: on-demand`, the loader `mcp__notion__load_tools` and a [catalog of Notion's tools](../../mcp/mcp-client/README.md#model-experience) in the system prompt; each tool it loads then appears as `mcp__notion__<tool>` with Notion's description and input schema. With `eager`, every tool appears from the start, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. With `on-demand`, the loader and the catalog appear only once Notion is connected. While the plugin is loaded, including before authorization, the [shared resource tools](../../mcp/mcp-resources/README.md#model-experience) and their server-name prompt list `notion`.
+After authorization, the model sees Notion's server instructions under `### MCP server: notion` and, with the default `toolLoading: search`, the discoverer `mcp__notion__search_tools`; a search returns matches with their parameter schemas, and the model calls each returned tool directly as `mcp__notion__<tool>`. With `eager`, every tool with its full schema appears from the start, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The search tool appears only once Notion is connected. While the plugin is loaded, including before authorization, the [shared resource tools](../../mcp/mcp-resources/README.md#model-experience) and their server-name prompt list `notion`.
 
 #### Token effect
 
-Notion's server defines the tool set and instructions, and their size can change without a DSH update. With `on-demand`, a connected Notion costs its instructions, the loader, and a catalog of about 6,400 characters for its 46 tools, plus the definitions an agent has loaded; with `eager`, all definitions, about 214,500 characters, repeat on every request.
+Notion's server defines the tool set and instructions, and their size can change without a DSH update. With `search`, a connected Notion costs its instructions, the loader, and a catalog of about 6,400 characters for its 46 tools, plus the definitions an agent has loaded; with `eager`, all definitions, about 214,500 characters, repeat on every request.
 
 #### KV Cache effect
 
-Notion's instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `on-demand`, the catalog changes only when Notion's tool list does, and each load changes the agent's next tool list, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
+Notion's instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `search`, deferred declarations change only when Notion's tool list does, and each load changes the agent's next tool list, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
 
 ## Known Limitations and Deferred Work
 
