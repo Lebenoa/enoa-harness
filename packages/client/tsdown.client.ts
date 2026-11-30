@@ -102,6 +102,15 @@ function compiledClientStyle(
 }
 
 /**
+ * Whether client bundles carry source maps. They are emitted by default;
+ * `DSH_SOURCEMAP=0` drops them, because an embedded map is several times its
+ * bundle's size and every published `lib/` tree is also served to browsers.
+ * The preset never cleans `lib/`, so switching the setting needs
+ * `pnpm run clean` first or the previous maps stay behind.
+ */
+const CLIENT_SOURCEMAP = process.env.DSH_SOURCEMAP !== '0'
+
+/**
  * Contract layers and pure folds a client bundle may inline: browser-safe
  * values with no runtime identity to share (no Symbol/instanceof/singleton state).
  * Everything else under @deepseek-ai/* is either a module-table entry
@@ -344,7 +353,7 @@ function staticLinkedConfig(
     clean: false,
     // The shell compiles this artifact, so its map is the only path from a
     // browser stack frame back to the TSX (tsc emits the lib/types half).
-    sourcemap: true,
+    sourcemap: CLIENT_SOURCEMAP,
     outputOptions: {
       sourcemapExcludeSources: false,
       sourcemapPathTransform: isolation.sourcePath,
@@ -1127,7 +1136,7 @@ function nodeClientConfig(manifest: PackageManifest, entry: string): UserConfig 
   return clientLibraryConfig(manifest, [entry], {
     name: `${manifest.name}/client-node`,
     entry: { 'client.node': entry },
-    sourcemap: true,
+    sourcemap: CLIENT_SOURCEMAP,
     inputOptions: { resolve: { conditionNames: ['node', 'import', 'module', 'default'] } },
     plugins: [browserOnlyAssets(manifest.name), tscSourceMapPlugin(), isolation.plugin],
     outputOptions: {
@@ -1191,7 +1200,7 @@ function clientConfig(
     dts: false,
     // Plugin code is fetched outside Vite's module graph, so its own bundle
     // must carry the TS/TSX mapping consumed by browser profiling tools.
-    sourcemap: true,
+    sourcemap: CLIENT_SOURCEMAP,
     // Compress the browser bundle's text while identifier names stay readable
     // and the source map still resolves through the published `src`. The
     // compressor stays off: the browser worker image lowers `yield*` only as a
