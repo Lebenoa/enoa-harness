@@ -93,6 +93,7 @@ async function loadComposition(
   gzip = false,
   host = '127.0.0.1',
   tls?: Partial<TlsConfig> | null,
+  compression: 'gzip' | 'br' = 'gzip',
 ): Promise<Context> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-webserver-loader-'))
   const configPath = join(root, 'cordis.yml')
@@ -112,9 +113,10 @@ async function loadComposition(
         ]),
     ...(gzip
       ? [
-        '    compression: gzip',
+        `    compression: ${compression}`,
         '    compressionLevel: 1',
         '    compressionThresholdBytes: 16',
+        ...compression === 'br' ? ['    brotliQuality: 4'] : [],
       ]
       : []),
     '',
@@ -611,10 +613,14 @@ describe('real Loader composition', () => {
       port: 0,
       compression: 'none',
       compressionLevel: 1,
+      brotliQuality: 4,
       compressionThresholdBytes: 1024,
     })
     expect(() => HttpServer.Config({
       host: '127.0.0.1', port: 0, compressionLevel: 10,
+    })).toThrow()
+    expect(() => HttpServer.Config({
+      host: '127.0.0.1', port: 0, compression: 'br', brotliQuality: 12,
     })).toThrow()
 
     const loaded = await loadComposition(0, true)
@@ -734,6 +740,32 @@ describe('real Loader composition', () => {
     } finally {
       process.off('warning', onWarning)
     }
+  })
+
+  it('prefers brotli when configured and keeps gzip for clients without it', { timeout: 60_000 }, async () => {
+    const loaded = await loadComposition(0, true, '127.0.0.1', undefined, 'br')
+    const server = loaded.webServer
+    const body = 'compressible response '.repeat(8)
+    server.register({ auth: 'anonymous',
+      kind: 'exact',
+      path: '/text',
+      handler: (_req, res) => {
+        res.writeHead(200, {
+          'content-type': 'text/plain; charset=utf-8',
+          'content-length': String(Buffer.byteLength(body)),
+        })
+        res.end(body)
+      },
+    })
+
+    const brotli = await request(server.port, '/text', { headers: { 'accept-encoding': 'br, gzip' } })
+    expect(brotli).toMatchObject({ status: 200, body: body.slice(0, 80) })
+    expect(brotli.headers.get('content-encoding')).toBe('br')
+    expect(brotli.headers.get('vary')).toBe('Accept-Encoding')
+
+    const fallback = await request(server.port, '/text', { headers: { 'accept-encoding': 'gzip' } })
+    expect(fallback).toMatchObject({ body: body.slice(0, 80) })
+    expect(fallback.headers.get('content-encoding')).toBe('gzip')
   })
 
   // Real-Loader composition resolves workspace packages through tsx at test
@@ -1164,6 +1196,7 @@ describe('real Loader composition', () => {
       tls,
       compression: 'none',
       compressionLevel: 1,
+      brotliQuality: 4,
       compressionThresholdBytes: 1024,
     })
 

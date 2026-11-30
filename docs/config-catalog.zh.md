@@ -2378,7 +2378,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-host-webserver`
 
-- `source`: [`packages/host/webserver/src/index.ts:171`](../packages/host/webserver/src/index.ts)
+- `source`: [`packages/host/webserver/src/index.ts:172`](../packages/host/webserver/src/index.ts)
 
 ```ts config-catalog
 /** Web server listen, TLS, and response-compression config. */
@@ -2404,10 +2404,15 @@ export interface Config {
    * over plain HTTP.
    */
   tls?: TlsConfig
-  /** Response compression for socket-backed HTTP requests. @default 'none' */
-  compression?: 'none' | 'gzip'
-  /** Gzip DEFLATE level from 0 through 9. @default 1 */
+  /**
+   * Response compression for socket-backed HTTP requests. `br` serves Brotli to
+   * clients that accept it and Gzip to those that do not. @default 'none'
+   */
+  compression?: 'none' | 'gzip' | 'br'
+  /** Gzip DEFLATE level from 0 through 9; `br` uses it for its Gzip fallback. @default 1 */
   compressionLevel?: number
+  /** Brotli quality from 0 through 11; higher values cost more CPU per response. @default 4 */
+  brotliQuality?: number
   /** Minimum known response length eligible for gzip; unknown-length streams are eligible. @default 1024 */
   compressionThresholdBytes?: number
 }
@@ -2657,7 +2662,7 @@ export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Linear's hosted server. */
   url: string
   /** `on-demand` (default) keeps Linear's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'on-demand'
+  toolLoading: 'eager' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-linear -->
@@ -3191,8 +3196,8 @@ export interface StdioConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` defers a server's tools to the loader; `search` omits the name catalog too (default `eager`). */
-  toolLoading: 'eager' | 'on-demand' | 'search'
+  /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
+  toolLoading: 'eager' | 'search'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }
@@ -3227,8 +3232,8 @@ export interface StreamableHttpConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` defers a server's tools to the loader; `search` omits the name catalog too (default `eager`). */
-  toolLoading: 'eager' | 'on-demand' | 'search'
+  /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
+  toolLoading: 'eager' | 'search'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }
@@ -3310,8 +3315,8 @@ export interface McpManagedServerEntry {
   closeTimeoutMs?: number
   /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` defers a server's tools to the loader; `search` omits their names too; default `eager`. */
-  toolLoading: 'eager' | 'on-demand' | 'search'
+  /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
+  toolLoading: 'eager' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-mcp-manager -->
@@ -3347,7 +3352,7 @@ export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Notion's hosted server. */
   url: string
   /** `on-demand` (default) keeps Notion's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'on-demand'
+  toolLoading: 'eager' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-notion -->
@@ -4861,7 +4866,7 @@ export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Tencent Docs' hosted server. */
   url: string
   /** `on-demand` (default) keeps Tencent Docs' tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'on-demand'
+  toolLoading: 'eager' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tencent-docs -->
@@ -6027,6 +6032,28 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-fetch-http -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-auto -->
+<a id="deepseek-aidsh-web-search-auto"></a>
+
+## `@deepseek-ai/dsh-web-search-auto`
+
+- `inject`: `web`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/web/web-search-auto/src/index.ts:23`](../packages/web/web-search-auto/src/index.ts)
+
+```ts config-catalog
+/** Settings read by the next search without re-registering the provider. */
+export interface Config {
+  /**
+   * Comma-separated ids of the registered search providers to try in order.
+   * Defaults to the bundled keyless pair; a provider installed later joins by
+   * adding its id here.
+   */
+  chain: Volatile<string>
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-search-auto -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-deepseek -->
 <a id="deepseek-aidsh-web-search-deepseek"></a>
 
@@ -6057,6 +6084,24 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-search-deepseek -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-exa -->
+<a id="deepseek-aidsh-web-search-exa"></a>
+
+## `@deepseek-ai/dsh-web-search-exa`
+
+- `inject`: `web`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/web/web-search-exa/src/index.ts:26`](../packages/web/web-search-exa/src/index.ts)
+
+```ts config-catalog
+/** Settings read by the next search without re-registering the provider. */
+export interface Config {
+  /** Credential reference of the optional Exa API key. Defaults to `EXA_API_KEY`. */
+  apiKeyEnv: Volatile<string>
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-search-exa -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-parallel -->
 <a id="deepseek-aidsh-web-search-parallel"></a>
 
@@ -6064,7 +6109,7 @@ export interface Config {
 
 - `inject`: `web`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/web/web-search-parallel/src/index.ts:27`](../packages/web/web-search-parallel/src/index.ts)
+- `source`: [`packages/web/web-search-parallel/src/index.ts:28`](../packages/web/web-search-parallel/src/index.ts)
 
 ```ts config-catalog
 /** Settings read by the next search without re-registering the provider. */

@@ -18,6 +18,7 @@ import { createServer as createSecureServer } from 'node:https'
 import { isIP, type AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
 import type { Duplex } from 'node:stream'
+import { constants as zlibConstants } from 'node:zlib'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { PeerScope } from '@deepseek-ai/dsh-typert-protocol'
@@ -190,21 +191,28 @@ export interface Config {
    * over plain HTTP.
    */
   tls?: TlsConfig
-  /** Response compression for socket-backed HTTP requests. @default 'none' */
-  compression?: 'none' | 'gzip'
-  /** Gzip DEFLATE level from 0 through 9. @default 1 */
+  /**
+   * Response compression for socket-backed HTTP requests. `br` serves Brotli to
+   * clients that accept it and Gzip to those that do not. @default 'none'
+   */
+  compression?: 'none' | 'gzip' | 'br'
+  /** Gzip DEFLATE level from 0 through 9; `br` uses it for its Gzip fallback. @default 1 */
   compressionLevel?: number
+  /** Brotli quality from 0 through 11; higher values cost more CPU per response. @default 4 */
+  brotliQuality?: number
   /** Minimum known response length eligible for gzip; unknown-length streams are eligible. @default 1024 */
   compressionThresholdBytes?: number
 }
 
 const DEFAULT_COMPRESSION = 'none' as const
 const DEFAULT_COMPRESSION_LEVEL = 1
+const DEFAULT_BROTLI_QUALITY = 4
 const DEFAULT_COMPRESSION_THRESHOLD_BYTES = 1024
 
 interface ResolvedConfig extends Config {
-  compression: 'none' | 'gzip'
+  compression: 'none' | 'gzip' | 'br'
   compressionLevel: number
+  brotliQuality: number
   compressionThresholdBytes: number
 }
 
@@ -310,12 +318,15 @@ export function bindUrlHost(host: string): string | undefined {
   return isIP(text) === 6 ? `[${text}]` : text
 }
 
-function createGzipMiddleware(config: ResolvedConfig): NodeMiddleware {
+function createCompressionMiddleware(config: ResolvedConfig): NodeMiddleware {
   // `compression` is typed for Express, but its runtime uses only the
   // node:http request and response members supplied here.
   const middleware = compressionMiddleware({
     level: config.compressionLevel,
     threshold: config.compressionThresholdBytes,
+    ...config.compression === 'br'
+      ? { brotli: { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: config.brotliQuality } } }
+      : {},
     filter(request, response) {
       if (response.getHeader('content-range') !== undefined) return false
       const contentType = response.getHeader('content-type')
@@ -331,12 +342,14 @@ function createGzipMiddleware(config: ResolvedConfig): NodeMiddleware {
       next()
       return
     }
-    const encoding = new Negotiator(req).encoding(['gzip', 'identity'])
-    const gzipRequest = Object.create(req) as IncomingMessage
-    Object.defineProperty(gzipRequest, 'headers', {
-      value: { ...req.headers, 'accept-encoding': encoding === 'gzip' ? 'gzip' : 'identity' },
+    // Brotli is offered only when configured; Gzip stays the fallback for clients without it.
+    const offered = config.compression === 'br' ? ['br', 'gzip', 'identity'] : ['gzip', 'identity']
+    const encoding = new Negotiator(req).encoding(offered)
+    const encodedRequest = Object.create(req) as IncomingMessage
+    Object.defineProperty(encodedRequest, 'headers', {
+      value: { ...req.headers, 'accept-encoding': encoding },
     })
-    middleware(gzipRequest, res, next)
+    middleware(encodedRequest, res, next)
   }
 }
 
@@ -445,8 +458,9 @@ export class WebServer extends Service {
       certFile: z.string().required(),
       keyFile: z.string().required(),
     }).default(undefined as never),
-    compression: z.union([z.const('none'), z.const('gzip')]).default(DEFAULT_COMPRESSION),
+    compression: z.union([z.const('none'), z.const('gzip'), z.const('br')]).default(DEFAULT_COMPRESSION),
     compressionLevel: z.number().step(1).min(0).max(9).default(DEFAULT_COMPRESSION_LEVEL),
+    brotliQuality: z.number().step(1).min(0).max(11).default(DEFAULT_BROTLI_QUALITY),
     compressionThresholdBytes: z.natural().default(DEFAULT_COMPRESSION_THRESHOLD_BYTES),
   })
 
@@ -466,7 +480,7 @@ export class WebServer extends Service {
   private fallback: WebFallback | undefined
   private server!: Server
   private listenedPort: number | undefined
-  private readonly gzip: NodeMiddleware | undefined
+  private readonly compression: NodeMiddleware | undefined
   private readonly tlsConfig: TlsConfig | undefined
 
   constructor(ctx: Context, private config: Config) {
@@ -474,7 +488,7 @@ export class WebServer extends Service {
     const resolved = config as ResolvedConfig
     // Schemastery passes an explicit `tls: null` through; only a real object serves TLS.
     this.tlsConfig = resolved.tls ?? undefined
-    this.gzip = resolved.compression === 'gzip' ? createGzipMiddleware(resolved) : undefined
+    this.compression = resolved.compression === 'none' ? undefined : createCompressionMiddleware(resolved)
   }
 
   /** The listening port (the OS-assigned value when config.port is 0), or `undefined` before `listen` binds. */
@@ -662,8 +676,8 @@ export class WebServer extends Service {
           res.end()
         })
       }
-      if (this.gzip === undefined) next()
-      else this.gzip(req, res, next)
+      if (this.compression === undefined) next()
+      else this.compression(req, res, next)
     }
     const tls = this.tlsConfig
     // Disposal waits for in-flight acquisition and closes any listener it produces.
