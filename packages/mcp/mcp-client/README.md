@@ -68,7 +68,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.initialDelayMs` | `500` | First reconnect delay; doubles per consecutive failed attempt |
 | `reconnect.maxDelayMs` | `30,000` | Backoff ceiling; also the uptime after which the attempt budget resets |
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
-| `toolLoading` | `eager` | `on-demand` keeps the server's tools out of every tool list until an agent loads them with `mcp__<serverName>__load_tools` |
+| `toolLoading` | `eager` | `on-demand` keeps the server's tools out of every tool list until an agent loads them with `mcp__<serverName>__load_tools`; `search` also hides their names behind `mcp__<serverName>__search_tools` |
 | `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in an on-demand server's prompt catalog |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-client) is the exhaustive source for every accepted field.
@@ -106,7 +106,7 @@ When a server connection drops â€” for example a local server process crashes â€
 <a id="on-demand-tool-loading"></a>
 ### On-demand tool loading
 
-Set `toolLoading: on-demand` for a server whose tool definitions are too large to send with every request. Its tools then stay out of the tool list: the system prompt lists each tool's raw name with the first line of its description, and the model loads the tools it needs with `mcp__<serverName>__load_tools`. A loaded tool joins only the calling agent's tool list; subagents, forks, and resumed sessions start without loaded tools. Each later sync, including one after a reconnect, re-registers the loaded tools the server still offers and removes the rest. A server tool named `load_tools` is left out of the catalog with a logged warning. Any agent that sees the loader can load every listed tool; see [Known Limitations](#known-limitations-and-deferred-work) for tool restrictions.
+Set `toolLoading: on-demand` for a server whose tool definitions are too large to send with every request. Its tools then stay out of the tool list: the system prompt lists each tool's raw name with the first line of its description, and the model loads the tools it needs with `mcp__<serverName>__load_tools`. A loaded tool joins only the calling agent's tool list; subagents, forks, and resumed sessions start without loaded tools. Each later sync, including one after a reconnect, re-registers the loaded tools the server still offers and removes the rest. A server tool named `load_tools` is left out of the catalog with a logged warning. With `toolLoading: search`, the prompt carries only the tool count: `mcp__<serverName>__search_tools` returns at most three names and summaries for a capability query, and `mcp__<serverName>__load_tools` loads the chosen one. A server tool named `search_tools` is likewise left out with a warning. Any agent that sees the loader can load every listed tool; see [Known Limitations](#known-limitations-and-deferred-work) for tool restrictions.
 
 <a id="runtime-templates-and-credentials"></a>
 ### Runtime templates and credentials

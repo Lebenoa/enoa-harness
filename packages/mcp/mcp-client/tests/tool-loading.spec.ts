@@ -57,11 +57,11 @@ function createMockClient(tools: MockTool[]) {
 const object = { type: 'object' }
 
 /** One on-demand server in its own plugin context: a loader plus the generation each sync publishes to it. */
-async function onDemand(ctx: Context, maxLength = 160) {
+async function onDemand(ctx: Context, maxLength = 160, mode: 'on-demand' | 'search' = 'on-demand') {
   let owner!: Context
   await ctx.plugin({ inject: ['tools'], apply(inner: Context) { owner = inner } })
   const status = new McpStatusCell(() => {})
-  const loader = new McpToolLoader(owner, 'srv', maxLength, status)
+  const loader = new McpToolLoader(owner, 'srv', maxLength, status, mode)
   const opts: ToolBridgeOptions = { signal: new AbortController().signal, serverName: 'srv', toolCallTimeoutMs: 60_000, loader, registrar: status }
   let disposers: ToolDisposers = new Map()
   return {
@@ -107,6 +107,32 @@ it('registers only the loader for an on-demand generation and lists its tools in
   ].join('\n\n'))
 })
 
+it('hides names and descriptions in search mode and returns at most three matches', async () => {
+  const ctx = await host()
+  const server = await onDemand(ctx, 160, 'search')
+  await server.sync([
+    { name: 'create_issue', description: 'Create a GitHub issue.', inputSchema: object },
+    { name: 'list_issues', description: 'List repository issues.', inputSchema: object },
+    { name: 'fetch_page', description: 'Fetch one web page.', inputSchema: object },
+    { name: 'create_pr', description: 'Create a pull request.', inputSchema: object },
+  ])
+  expect(ctx.tools.get('mcp__srv__create_issue')).toBeUndefined()
+  expect(server.loader.catalog()).toBe([
+    '### Tools from MCP server srv',
+    'You have 4 tools available, but their names, descriptions, and schemas are not sent to you. Call mcp__srv__search_tools with a description of the capability you need, then load a result with mcp__srv__load_tools.',
+  ].join('\n\n'))
+  expect(ctx.tools.get('mcp__srv__search_tools')).toBeDefined()
+
+  const result = await executeToolFixture(ctx, {
+    name: 'mcp__srv__search_tools', arguments: { query: 'issue' }, callId: ToolCallId('search'),
+    signal: new AbortController().signal,
+  }) as { content: { text: string }[] }
+  const text = result.content[0]!.text
+  expect(text).toContain('create_issue')
+  expect(text).toContain('list_issues')
+  expect(text.split('\n')).toHaveLength(3)
+  expect(text).not.toContain('fetch_page')
+})
 it('omits the catalog while no generation is published', async () => {
   const ctx = await host()
   const server = await onDemand(ctx)
