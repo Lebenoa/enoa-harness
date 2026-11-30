@@ -12,11 +12,12 @@ This fork exists to run one personal deployment with its own identity, provider 
 - **No DeepSeek defaults** — shipped profiles drop the DeepSeek account and model rows, and no default model is selected until one is configured, so the harness runs against any provider from the first boot.
 - **Telemetry is opt-in** — session upload defaults to off and needs explicit consent in Settings; nothing phones home without a choice.
 - **Host restart from Settings** — a confirmed restart of the running Host lives in Settings → General, so client-bundle and plugin changes reach a running deployment without touching the terminal.
+- **Notifications** — desktop notifications and a synthesized sound on turn completion or attention, each configurable per event in Settings.
 - **MCP servers through Connectors** — custom MCP servers are manager rows that the Plugins → Connectors tab lists, edits, and switches; each server's tool loading mode (up front, on demand, or search first) is editable there.
 - **OLED dark theme** — a pure-black theme preference for OLED displays, alongside the standard light and dark themes.
 - **Windows-first validation** — the repository's verification scripts (Cordis config, NodeNext types, client consumer types, vendor rescoping) run on Windows, where upstream ran them on POSIX shells.
 
-The fork publishes no npm package and keeps no DeepSeek community channels; general bug reports and features belong upstream.
+The fork publishes no npm package and keeps no DeepSeek community channels. Upstream has disabled GitHub Issues; general bug reports and feature requests belong in [upstream's GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
 
 <a id="run"></a>
 

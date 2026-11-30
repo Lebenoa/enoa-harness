@@ -12,11 +12,12 @@ Enoa Harness 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harn
 - **无 DeepSeek 默认项** — 随附 profile 移除了 DeepSeek 账号与模型行，未配置前不选择默认模型，因此第一次启动就可以对接任何模型提供方。
 - **遥测需显式同意** — 会话上报默认关闭，需要在设置中显式开启；未经选择不会有数据外发。
 - **设置中重启 Host** — 设置 → 通用提供确认后的 Host 重启，客户端 bundle 与插件变更无需接触终端即可到达运行中的部署。
+- **通知** — 回合完成或需要关注时发出桌面通知和合成的提示音，每个事件都可在设置中单独配置。
 - **MCP 服务器交给 Connectors** — 自定义 MCP 服务器是插件页 → Connectors 标签列出、编辑和开关的管理器行；每个服务器的工具加载方式（预先加载、按需加载、搜索后加载）也在那里编辑。
 - **OLED 纯黑主题** — 在标准浅色与深色之外，为 OLED 屏幕提供纯黑主题偏好。
 - **Windows 优先的校验** — 仓库的校验脚本（Cordis 配置、NodeNext 类型、client 消费方类型、vendor 重定向）可在 Windows 上运行，上游则在 POSIX shell 中运行。
 
-这个 fork 不发布 npm 包，也不保留 DeepSeek 社区渠道；一般的 bug 反馈和功能请求应提交给上游。
+这个 fork 不发布 npm 包，也不保留 DeepSeek 社区渠道。上游已停用 GitHub Issues；一般的 bug 反馈和功能请求请提交到[上游的 GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions)。
 
 <a id="run"></a>
 
