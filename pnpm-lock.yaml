@@ -3404,6 +3404,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-settings-web-access':
         specifier: workspace:*
         version: link:../../client/ui-settings-web-access
+      '@deepseek-ai/dsh-client-ui-settings-web-search':
+        specifier: workspace:*
+        version: link:../../client/ui-settings-web-search
       '@deepseek-ai/dsh-client-ui-shortcuts':
         specifier: workspace:*
         version: link:../../client/ui-shortcuts

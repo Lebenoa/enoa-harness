@@ -12,10 +12,6 @@ import { credentialRef, normalizeApiKey, resolveCredentialRef } from '@deepseek-
 import type {} from '@deepseek-ai/dsh-web'
 import { ExaSearchProvider } from './provider.ts'
 
-export {
-  EXA_SEARCH_MCP_URL, EXA_SEARCH_PROVIDER_ID, ExaSearchProvider, mapExaText, mapSearchResponse,
-} from './provider.ts'
-
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'web-search-exa'
 

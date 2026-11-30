@@ -11,8 +11,6 @@ import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-web'
 import { AutoSearchProvider, parseChain } from './chain.ts'
 
-export { AUTO_SEARCH_PROVIDER_ID, AutoSearchProvider, parseChain } from './chain.ts'
-
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'web-search-auto'
 

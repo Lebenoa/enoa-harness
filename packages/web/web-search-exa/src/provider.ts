@@ -245,14 +245,11 @@ function requestFailed(error: unknown, signal?: AbortSignal): WebError {
 
 /** Append the parsed upstream failure detail to `message` when the body names one. */
 async function withFailureDetail(response: Response, message: string): Promise<string> {
-  try {
-    const parsed: unknown = await response.json()
-    if (isRecord(parsed) && isRecord(parsed.error) && typeof parsed.error.message === 'string' && parsed.error.message.length > 0) {
-      return `${message}: ${parsed.error.message}`
-    }
-  } catch (_unreadableBody) {
-    // The HTTP status is already in the message; a non-JSON error body can
-    // only have cost a richer provider message.
+  // The HTTP status is already in the message; a non-JSON error body can only
+  // have cost a richer provider message.
+  const parsed: unknown = await response.json().catch(() => undefined)
+  if (isRecord(parsed) && isRecord(parsed.error) && typeof parsed.error.message === 'string' && parsed.error.message.length > 0) {
+    return `${message}: ${parsed.error.message}`
   }
   return message
 }

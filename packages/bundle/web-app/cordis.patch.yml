@@ -369,6 +369,12 @@
     - id: ui-settings-web-access
       name: '@deepseek-ai/dsh-client-ui-settings-web-access'
 
+    # Web search and fetch settings: one provider menu per capability, writing
+    # the `web` runtime's volatile provider selection. The page mounts only
+    # while the Host serves `web`.
+    - id: ui-settings-web-search
+      name: '@deepseek-ai/dsh-client-ui-settings-web-search'
+
     - id: ui-settings-models
       name: '@deepseek-ai/dsh-client-ui-settings-models'
 

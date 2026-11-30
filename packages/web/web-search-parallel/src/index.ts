@@ -12,10 +12,6 @@ import z from '@deepseek-ai/schemastery'
 import { credentialRef, normalizeApiKey, resolveCredentialRef } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-web'
 import { ParallelSearchProvider } from './provider.ts'
-
-export {
-  PARALLEL_SEARCH_PROVIDER_ID, PARALLEL_SEARCH_URL, ParallelSearchProvider, mapSearchResponse,
-} from './provider.ts'
 export type { ParallelSearchMode, ParallelSearchOptions } from './provider.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
