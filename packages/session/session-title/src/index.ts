@@ -216,6 +216,25 @@ function titleSnapshotFromState(state: TitleProjection): SessionTitleSnapshot {
 
 const EMPTY_TITLE_INPUT: TitleInputState = { first: null, count: 0, lastSeq: null }
 
+/**
+ * Characters of the first human message retained by the `titleInput`
+ * projection. The fallback title reads at most `fallbackMaxBytes` of its first
+ * words and the model-driven path rescans the log, so keeping more only
+ * inflates a checkpoint that every listing read mirrors in memory.
+ */
+const TITLE_INPUT_TEXT_MAX_CHARS = 1024
+
+/**
+ * Retain the title-input prefix without splitting a surrogate pair.
+ * @param text - the first eligible human message.
+ * @returns the text, or its leading {@link TITLE_INPUT_TEXT_MAX_CHARS} characters.
+ */
+function retainedTitleText(text: string): string {
+  if (text.length <= TITLE_INPUT_TEXT_MAX_CHARS) return text
+  const capped = text.slice(0, TITLE_INPUT_TEXT_MAX_CHARS)
+  return /[\uD800-\uDBFF]$/u.test(capped) ? capped.slice(0, -1) : capped
+}
+
 const sessionTitleUserMessageSchema: ZodType<SessionTitleUserMessage> = zod.object({
   seq: zod.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).transform(SessionSeq),
   text: zod.string(),
@@ -377,7 +396,7 @@ export class SessionTitleService extends Service {
         const message = sessionTitleUserMessageOf(event)
         if (message === undefined) return state
         return {
-          first: state.first ?? message,
+          first: state.first ?? { seq: message.seq, text: retainedTitleText(message.text) },
           count: state.count + 1,
           lastSeq: message.seq,
         }

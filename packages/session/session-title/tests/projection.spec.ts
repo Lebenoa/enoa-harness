@@ -98,6 +98,37 @@ describe('title projection unit', () => {
     expect(ctx.sessionProjections.checkpoint(session).titleInput).toBeDefined()
   })
 
+  it('retains only a title-input prefix of a very long first message', async () => {
+    const { ctx, session } = await harness(false)
+    session.append('turn/start', { turn: 1 })
+    const text = 'pasted document '.repeat(20_000)
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text }],
+      source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    await ctx.plugin(SessionTitleService, CONFIG)
+
+    expect(ctx.sessionProjections.checkpoint(session).titleInput?.val).toMatchObject({
+      first: { text: text.slice(0, 1024) },
+      count: 1,
+    })
+  })
+
+  it('keeps a first message shorter than the retention bound verbatim', async () => {
+    const { ctx, session } = await harness(false)
+    session.append('turn/start', { turn: 1 })
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'short prompt' }],
+      source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    await ctx.plugin(SessionTitleService, CONFIG)
+
+    expect(ctx.sessionProjections.checkpoint(session).titleInput?.val).toMatchObject({
+      first: { text: 'short prompt' },
+      count: 1,
+    })
+  })
+
   it('rejects a version-matching checkpoint with inconsistent title input counters', async () => {
     const { ctx, session } = await harness(true)
     const checkpoint = ctx.sessionProjections.checkpoint(session)
