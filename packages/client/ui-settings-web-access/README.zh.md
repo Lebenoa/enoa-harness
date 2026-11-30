@@ -27,7 +27,7 @@ kind: "package-reference"
 - **对外地址** 写入 `web-runtime.publicUrl`：GUI 打印、打开、导出为 `DSH_WEB_URL`、作为 agent 运行时上下文中的 Web GUI 地址，以及二维码登录使用的公开 HTTP(S) 根。留空即清除覆盖，GUI 重新公告监听地址。取值必须是绝对 `http` 或 `https` URL，Host 会拒绝其他形式。
 - **可信主机** 写入 `connection.trustedHosts`：除回环地址和监听器自身绑定地址之外，`/api` 栅栏接受的浏览器请求 authority，形如 `host` 或 `host:port`。多个条目用逗号分隔；留空保存空列表，会移除所有额外授权。回环地址与绑定地址始终被接受。
 
-受管 MCP 服务器请使用实验性 [Connectors](../../experimental/client-ui-connectors/README.zh.md) 标签页。该页面负责服务器清单、状态、重启／探测、OAuth 状态和凭据感知编辑。
+受管 MCP 服务器请启用实验性 [Connectors](../../experimental/client-ui-connectors/README.zh.md) 组合包。它会在 Plugins 页面添加 Connectors 标签页，用于服务器清单、状态、重启／探测、OAuth 状态和凭据感知编辑。
 
 字段显示生效值，标记 profile 中存在的覆盖，并可通过重置控件恢复继承值。保存只写入发生变化的字段；无效草稿会阻止保存。页面说明启动时打印的 URL 不会变化，因为那行在写入之前已经输出。
 

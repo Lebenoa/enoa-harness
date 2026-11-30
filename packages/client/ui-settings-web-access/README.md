@@ -27,7 +27,7 @@ The shipped `dsh-web-app` bundle mounts this package as `ui-settings-web-access`
 - **Advertised URL** writes `web-runtime.publicUrl`: the public HTTP(S) root the GUI prints, opens, exports as `DSH_WEB_URL`, reports as the agent's Web GUI URL, and uses for QR login. Leaving the field empty clears the override, so the GUI advertises the listener address again. The value must be an absolute `http` or `https` URL; the Host refuses anything else.
 - **Trusted hosts** writes `connection.trustedHosts`: the `host` or `host:port` authorities whose browser requests the `/api` fence accepts beyond loopback and the listener's own bind address. Entries are comma-separated; an empty field stores an empty list, which removes every extra authority. Loopback and the bind address stay accepted regardless.
 
-For managed MCP servers, use the experimental [Connectors](../../experimental/client-ui-connectors/README.md) tab. It handles their inventory, status, restart/probe, OAuth visibility, and credential-aware editing.
+For managed MCP servers, enable the experimental [Connectors](../../experimental/client-ui-connectors/README.md) bundle. It contributes a Connectors tab on the Plugins page for server inventory, status, restart/probe, OAuth visibility, and credential-aware editing.
 
 A field shows its effective value, marks an override the profile stores, and resets to the inherited value from the field's reset control. A save writes only the fields that changed; an invalid draft blocks it. The page states that the startup URL line does not change, because it was printed before the write.
 
