@@ -63,7 +63,11 @@ if (import.meta.main) {
   const files = cordisConfigFiles(root)
 
   for (const file of files) {
-    const document = loadCordisYaml(readFileSync(resolve(root, file), 'utf8'))
+    const text = readFileSync(resolve(root, file), 'utf8')
+    // Git symlink stubs on Windows contain only their relative target path; a Loader
+    // array is never a single path scalar.
+    if (/^\s*(?:\.\.\/)+[^\r\n]+\.ya?ml\s*$/.test(text)) continue
+    const document = loadCordisYaml(text)
     if (!isUnknownArray(document)) {
       errors.push(`${file}: root must be a Loader entry array`)
       continue

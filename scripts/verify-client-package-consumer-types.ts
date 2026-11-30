@@ -78,7 +78,7 @@ function workspacePackages(): WorkspacePackage[] {
 
 function link(target: string, path: string): void {
   mkdirSync(dirname(path), { recursive: true })
-  symlinkSync(target, path, 'dir')
+  symlinkSync(target, path, process.platform === 'win32' ? 'junction' : 'dir')
 }
 
 /**
