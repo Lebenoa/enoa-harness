@@ -22,7 +22,13 @@ import type { AccountPlatformHostInjected } from '../src/client/AccountPlatformH
 import { AccountQuotaNotice } from '../src/client/AccountQuotaNotice.tsx'
 import type { AccountQuotaNoticeInjected } from '../src/client/AccountQuotaNotice.tsx'
 
-const it = createClientTest({ roster: webApp })
+import { inject as accountInject } from '../src/client/index.ts'
+import { ClientRoster } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
+import { inject as notificationsInject } from '../../ui-account-notifications/src/client/index.ts'
+const ROSTER = ClientRoster.of([...webApp.rows, { name: '@deepseek-ai/dsh-client-ui-settings-account', inject: accountInject, immediately: false },
+  { name: '@deepseek-ai/dsh-client-ui-account-notifications', inject: notificationsInject, immediately: false },
+])
+const it = createClientTest({ roster: ROSTER })
 const withoutAccountAccess = createClientTest({ roster: webApp }, { access: action => action !== 'account/watch' })
 const SELF = '@deepseek-ai/dsh-client-ui-settings-account'
 const view: AccountView = {
@@ -61,7 +67,6 @@ it('registers account sign-in in a plain browser without the Desktop-only surfac
     if (reload) await c.reload(SELF)
     await c.mock.streams.opened('account/watch', reload ? 2 : 1)
     expect(c.ctx.slots.entries('settings.launcher')).toHaveLength(1)
-    expect(c.ctx.slots.entries('settings.models.sign-in')).toHaveLength(1)
     expect(quotaNoticeEntry(c)).toBeDefined()
     expect(platformHostEntry(c)).toBeUndefined()
     expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-onboarding')).toBe(false)
@@ -74,7 +79,6 @@ withoutAccountAccess('opens no account stream and registers no account surface w
   expect(c.mock.streams.end('account/watch')).toBe(0)
   expect(c.ctx.slots.entries('settings.launcher')).toHaveLength(0)
   expect(quotaNoticeEntry(c)).toBeUndefined()
-  expect(c.ctx.slots.entries('settings.models.sign-in')).toHaveLength(0)
   expect(c.ctx.slots.entries('settings.section').some(entry => entry.options.id === 'account')).toBe(false)
   expect(c.ctx.get('accountSignIn')).toBeUndefined()
 }, 60_000)
@@ -111,7 +115,6 @@ it('shares account actions across seats, publishes dialog ownership, and opens c
   vi.stubGlobal('dshDesktop', {})
   const c = await start()
   const actions = operations(c)
-  expect(c.ctx.slots.entries('settings.models.sign-in')[0]!.inject!()).toBe(actions)
   // The account UI reads the theme through the global `useTheme` standard prop, not an injected source.
   expect(actions.hooks).not.toHaveProperty('theme')
   await actions.refreshAccount()

@@ -11,7 +11,7 @@ English | [中文](guide.zh.md)
 
 In 0.2.3-alpha.2, `tool-fs.applyPatch` defaulted to `false`, the shipped `tool-fs` rows that set it stated `applyPatch: false`, and the [PTC overlay](../../../../apps/cli/config/examples/ptc.yml) set the same, so no default composition offered `apply_patch`. An unset `applyPatch` now takes the resolved `edit` value, and the shipped rows state no `applyPatch`: the model sees `apply_patch` and its guidance beside `edit`, as a JSON tool under native execution and as a `run_code` binding under PTC.
 
-Affected: the `headless`, `sdk`, and `acp` profiles with or without the PTC overlay, Web and Desktop sessions under the `standard`, `ptc`, or `cordis` preset, any profile patch, preset, or plugin that mounts `tool-fs` with `edit` enabled and no `applyPatch`, and recorded expectations that capture those tool sets. The Web `minimal` preset and `sdk-minimal` set `edit: false` and keep the tool off.
+Affected: the `headless`, `sdk`, and `acp` profiles with or without the PTC overlay, Web and Desktop sessions under the `standard`, `ptc`, or cordis preset, any profile patch, preset, or plugin that mounts `tool-fs` with `edit` enabled and no `applyPatch`, and recorded expectations that capture those tool sets. The Web `minimal` preset and `sdk-minimal` set `edit: false` and keep the tool off.
 
 ## Migration
 

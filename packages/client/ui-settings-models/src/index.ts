@@ -1,20 +1,10 @@
-/** Host Loader entry declaring the Models credential-onboarding choice; onboarding belongs to the Client. */
-import type { Context } from '@deepseek-ai/cordis'
-import z from '@deepseek-ai/schemastery'
-import type { ModelsConfig } from './types.ts'
-
-/** Credential-onboarding choice synced to the browser. */
-export type Config = ModelsConfig
-
-/** Credential-onboarding choice synced to the browser. */
-export const Config = z.object({
-  credentialOnboarding: z.boolean().default(true).volatile(),
-})
-
 /**
- * Register the browser plugin without Host behavior; the Loader validates the entry's Config, and the browser face
- * receives its volatile fields.
- * @param _ctx - Host context; unused.
- * @param _config - validated Config; unused on the Host.
+ * Models settings page, node half. The empty apply exists so the plugin appears
+ * in the host Loader; the browser half owns the page through
+ * exports["./client"]. The page edits provider, credential, and default-model
+ * settings through their existing services and registers no Host namespace of
+ * its own.
  */
-export function apply(_ctx: Context, _config: Config): void {}
+
+/** Host plugin body — no host-side behavior for this surface plugin. */
+export function apply(): void {}

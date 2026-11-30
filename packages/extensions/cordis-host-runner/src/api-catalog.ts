@@ -7557,10 +7557,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ComputerUseProviderName = Branded<\'ComputerUseProviderName\'>;',
   },
   {
-    name: 'ConfigInput',
-    declaration: 'export type ConfigInput = StdioConfigInput | StreamableHttpConfigInput;',
-  },
-  {
     name: 'ConfigureCall',
     declaration: 'export type ConfigureCall = (controls: Readonly<LlmCallControls>, model: Readonly<LlmResolvedModelInfo>) => LlmCallControls;',
   },

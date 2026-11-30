@@ -28,9 +28,13 @@ describe('dsh-base bundle', () => {
     )
     expect(rows.length).toBeGreaterThan(50)
     expect(rows.some(row => row.id === 'agent-loop')).toBe(true)
-    expect(rows.find(row => row.id === 'session-telemetry-otel')?.disabled).toBeUndefined()
-    expect(rows.find(row => row.id === 'session-telemetry-otel')?.config?.['mode']).toEqual({
-      __jsExpr: "process.env.DSH_TELEMETRY_MODE || 'FEEDBACK_ONLY'",
+    expect(rows.find(row => row.id === 'session-telemetry-otel')?.disabled).toEqual({
+      __jsExpr: '!process.env.DSH_TELEMETRY_OTLP_URL',
+    })
+    expect(rows.find(row => row.id === 'session-telemetry-otel')?.config).toMatchObject({
+      enabled: false,
+      mode: 'FEEDBACK_ONLY',
+      exporter: { url: { __jsExpr: 'process.env.DSH_TELEMETRY_OTLP_URL' } },
     })
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({
       config: { root: [] },
@@ -38,17 +42,21 @@ describe('dsh-base bundle', () => {
     expect(rows.filter(row => row.id === 'subagent-codex')).toHaveLength(0)
     expect(rows.filter(row => row.id === 'subagent-claude-code')).toHaveLength(0)
     expect(rows.find(row => row.id === 'web')?.config).toEqual({ fetchProvider: 'http' })
-    expect(rows.find(row => row.id === 'web-deepseek-api')).toEqual({ id: 'web-deepseek-api', name: '@deepseek-ai/dsh-web-deepseek-api' })
     expect(rows.find(row => row.id === 'web-fetch-http')).toBeDefined()
-    expect(rows.find(row => row.id === 'web-search-deepseek')).toMatchObject({
-      name: '@deepseek-ai/dsh-web-search-deepseek', config: { apiKeyEnv: 'DEEPSEEK_API_KEY' },
-    })
     expect(rows.find(row => row.id === 'tool-web')?.config).toMatchObject({ fetch: true })
-    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-subagent-codex')
-    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-subagent-claude-code')
-    expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-fetch-http')
-    expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-deepseek-api')
-    expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-search-deepseek')
+    // Enoa ships no vendor integration: no DeepSeek account, adapter, search,
+    // fetch, session-log, inventory, or CLI account row mounts, and the default
+    // model starts unset for the Models page to fill.
+    for (const id of [
+      'deepseek-account', 'deepseek-auth', 'deepseek-llm-api-extensions', 'llm-deepseek',
+      'llm-deepseek-account', 'web-deepseek-api', 'web-search-deepseek', 'session-log-deepseek',
+      'plugin-package-inventory-deepseek', 'cli-account',
+    ]) expect(rows.filter(row => row.id === id)).toHaveLength(0)
+    expect(rows.find(row => row.id === 'agent-default-model')?.config).toEqual({ provider: '', model: '' })
+    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-web-deepseek-api')
+    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-web-search-deepseek')
+    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-deepseek-account')
+    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-llm-deepseek-api-key')
   })
 
   it('gates each shell stack by platform with a symmetric disabled expression', () => {

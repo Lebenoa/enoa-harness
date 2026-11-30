@@ -63,6 +63,8 @@ export type WelcomeApi = DesktopLocale & WelcomeOperations & {
 export interface WelcomeAuthentication {
   readonly loggedIn: boolean
   readonly hasApiKey: boolean
+  /** Whether the official provider this welcome configures is composed; absent means legacy callers treat it as available. */
+  readonly officialProviderAvailable?: boolean
 }
 
 /**
@@ -71,5 +73,5 @@ export interface WelcomeAuthentication {
  * @returns true only when neither authentication route is configured.
  */
 export function needsWelcome(authentication: WelcomeAuthentication): boolean {
-  return !authentication.loggedIn && !authentication.hasApiKey
+  return authentication.officialProviderAvailable !== false && !authentication.loggedIn && !authentication.hasApiKey
 }

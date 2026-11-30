@@ -24,10 +24,7 @@
       "path": "../ui-slots"
     },
     {
-      "path": "../ui-conversation/tsconfig.client.json"
-    },
-    {
-      "path": "../ui-theme/tsconfig.client.json"
+      "path": "../locale/tsconfig.client.json"
     }
   ]
 }

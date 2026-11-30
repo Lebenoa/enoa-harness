@@ -1,6 +1,6 @@
 {
-  "name": "DeepSeek Harness",
-  "short_name": "DSH",
+  "name": "Enoa Harness",
+  "short_name": "Enoa",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

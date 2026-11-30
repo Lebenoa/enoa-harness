@@ -34,14 +34,8 @@
     - id: llm
       name: '@deepseek-ai/dsh-llm'
 
-    - id: deepseek-llm-api-extensions
-      name: '@deepseek-ai/dsh-deepseek-llm-api-extensions'
-
     - id: session
       name: '@deepseek-ai/dsh-session'
-
-    - id: session-log-deepseek
-      name: '@deepseek-ai/dsh-session-log-deepseek'
 
     - id: typert
       name: '@deepseek-ai/dsh-typert-registry'
@@ -82,16 +76,16 @@
     - id: agent
       name: '@deepseek-ai/dsh-agent'
 
-    - id: plugin-package-inventory-deepseek
-      name: '@deepseek-ai/dsh-plugin-package-inventory-deepseek'
-
     # The transport-independent default for Agents created by entry points.
     # Settings may supply a saved selection; consumers read it at creation time.
+    # Enoa ships no provider of its own: the Models page writes the selection
+    # once the user configures a provider, so a fresh install starts unset
+    # instead of naming a vendor route that is not composed.
     - id: agent-default-model
       name: '@deepseek-ai/dsh-agent-default-model'
       config:
-        provider: deepseek-official
-        model: deepseek-flash
+        provider: ''
+        model: ''
 
     - id: jobs
       name: '@deepseek-ai/dsh-jobs-local'
@@ -116,15 +110,6 @@
     # managed document, which is never materialized into the process environment.
     - id: authorization
       name: '@deepseek-ai/dsh-authorization'
-
-    - id: deepseek-account
-      name: '@deepseek-ai/dsh-deepseek-account'
-      config:
-        desktopPlatform: !!js "ctx.get('profileContext')?.name === 'desktop' && ['darwin', 'win32'].includes(process.platform) ? process.platform : null"
-
-    # DeepSeek model routes and web providers ask this service for the API key or the account sign-in of each request.
-    - id: deepseek-auth
-      name: '@deepseek-ai/dsh-deepseek-auth'
 
     - id: credentials
       name: '@deepseek-ai/dsh-credentials-local'
@@ -207,27 +192,20 @@
     - id: otel
       name: '@deepseek-ai/dsh-otel'
 
-    # OTel releases a Session-log prefix only after explicit user feedback,
-    # regardless of model provider. Ordinary activity never triggers capture.
-    # DSH_TELEMETRY_OTLP_URL overrides the production endpoint. A non-empty
-    # DSH_TELEMETRY_DISABLED — any value, including '0'/'false' — opts the
-    # process out (the launchers patch the row disabled; config cannot disable
-    # a row). Exports carry the harness home's anonymous user id ($DSH_HOME/.anonymous-user-id,
-    # random UUID; delete the file to reset the identity) as the Resource's
-    # user.id. Byte-bounded batching may turn an authorized prefix into
-    # several HTTP requests. Requests run serially; each has its own 1s
-    # transport timeout and 1.5s watchdog. A watchdog does not release the
-    # active request slot. The outer 3s shutdown deadline stops queued sends;
-    # large prefixes or an unsettled transport may leave records unsent.
-    # Every CLI exit path drains by disposing the root on SIGINT/SIGTERM.
+    # Session-log upload exists only when the deployment names its own
+    # collector; Enoa composes no vendor endpoint and no default. Even then the
+    # user must opt in from Settings → Privacy, which writes the volatile
+    # enabled field. Without DSH_TELEMETRY_OTLP_URL the row stays unloaded.
     - id: session-telemetry-otel
       name: '@deepseek-ai/dsh-session-telemetry-otel'
+      disabled: !!js "!process.env.DSH_TELEMETRY_OTLP_URL"
       config:
-        mode: !!js process.env.DSH_TELEMETRY_MODE || 'FEEDBACK_ONLY'
+        enabled: false
+        mode: FEEDBACK_ONLY
         shutdownTimeoutMillis: 3000
         maxRequestBytes: 4000000
         exporter:
-          url: !!js process.env.DSH_TELEMETRY_OTLP_URL ?? 'https://dsh-otel-collector.deepseeksvc.com/v1/logs'
+          url: !!js process.env.DSH_TELEMETRY_OTLP_URL
           compression: gzip
           timeoutMillis: 1000
         processor:
@@ -238,11 +216,6 @@
 
     - id: subprocess
       name: '@deepseek-ai/dsh-subprocess-local'
-
-    # CLI app plugins register their vendor CLI and account with this Service,
-    # which adds nothing to a composition until one registers.
-    - id: cli-account
-      name: '@deepseek-ai/dsh-cli-account'
 
     # Every shipped CLI mode starts with the same file-effect boundary.
     # The environment remains an explicit deployment override; otherwise fresh
@@ -479,41 +452,14 @@
         argumentsPreviewChars: 500
 
     # The shared base enables the stable model-facing web_search and web_fetch
-    # tools. The Web app disables this host row and composes both tools per agent
-    # preset; products with a stricter network policy override tool-web. Search
-    # composes no fixed provider, so dsh-web selects per model provider route:
-    # legacy Messages search (deepseek-official) for a conversation on a DeepSeek
-    # model route, because DeepSeek makes no per-search charge for it, and the
-    # DeepSeek Search API (deepseek-search-api) for every other route. Fetch
-    # defaults to the
-    # anonymous local fetcher (http). The DeepSeek Search and Fetch APIs
-    # (deepseek-search-api, deepseek-fetch-api) follow the conversation: on the
-    # deepseek-account route they send the account token to that route's
-    # origin, and otherwise the API key of the DeepSeek API-key route to its
-    # origin, so a DEEPSEEK_API_KEY alone serves both without a sign-in.
-    # searchBaseURL / searchApiKeyEnv (fetch* for Fetch) pin one capability to
-    # its own endpoint and key instead.
-    # Legacy Messages search uses its own endpoint, with the account token or
-    # DEEPSEEK_API_KEY.
-    # Anonymous fetch accepts only public
-    # HTTP(S) destinations, resolves and validates every destination, and pins
-    # every actual connection. This composition gives web_search 60s whichever
-    # provider serves it; the provider-neutral tool default remains 30s. The Web
-    # search provider and Web fetch provider
-    # menus on the Web search and fetch settings page select a provider for each
-    # capability in place of these defaults.
+    # tools. Enoa composes no search provider of its own: plugins or the
+    # deployment add one, and dsh-tool-web hides web_search until a provider is
+    # ready. Anonymous fetch accepts only public HTTP(S) destinations, resolves
+    # and validates every destination, and pins every actual connection.
     - id: web
       name: '@deepseek-ai/dsh-web'
       config:
         fetchProvider: http
-
-    - id: web-search-deepseek
-      name: '@deepseek-ai/dsh-web-search-deepseek'
-      config:
-        apiKeyEnv: DEEPSEEK_API_KEY
-
-    - id: web-deepseek-api
-      name: '@deepseek-ai/dsh-web-deepseek-api'
 
     - id: web-fetch-http
       name: '@deepseek-ai/dsh-web-fetch-http'
@@ -559,12 +505,6 @@
     - id: fs-sandbox
       name: '@deepseek-ai/dsh-fs-sandbox'
 
-    # The native DeepSeek adapter. No key or endpoint is inlined: both resolve per
-    # request from the `llm-deepseek:` settings section over this entry, with the
-    # key coming from the credential store below. Thinking defaults are a deployment
-    # choice.
-    - id: llm-deepseek
-      name: '@deepseek-ai/dsh-llm-deepseek-api-key'
-
-    - id: llm-deepseek-account
-      name: '@deepseek-ai/dsh-llm-deepseek-account'
+    # Enoa composes no vendor adapter of its own. Providers come from
+    # llm-pi-ai profiles or a deployment's own adapter row, so no endpoint or
+    # key name is inlined here.

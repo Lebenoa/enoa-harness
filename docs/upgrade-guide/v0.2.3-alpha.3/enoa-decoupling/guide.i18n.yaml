@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.3/enoa-decoupling/guide.md
+/:
+  en: b66cb73f7d0415cf
+  zh: ca8d1f3178f12269
+/deepseek-rows-are-no-longer-composed:
+  en: 5eb0dd2d60aad802
+  zh: f89a615a9f8af853
+/deepseek-rows-are-no-longer-composed/change:
+  en: d3823189c98ad955
+  zh: 175481d40d7e8148
+/deepseek-rows-are-no-longer-composed/migration:
+  en: 91e4d613482e0d6c
+  zh: 723009db790b1a1c

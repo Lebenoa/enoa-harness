@@ -1,6 +1,6 @@
-DeepSeek Harness
-DeepSeek Harness
-Welcome to DeepSeek Harness
+Enoa Harness
+Enoa Harness
+Welcome to Enoa Harness
 Build potential. Explore intelligence.
 Sign in
 Add API Key

@@ -8,6 +8,8 @@ import { desktopAccountBackend, type DesktopAccountBackend } from './account-bac
 export interface WelcomeState {
   readonly loggedIn: boolean
   readonly hasApiKey: boolean
+  /** Whether the official provider this welcome configures is composed. */
+  readonly officialProviderAvailable: boolean
   readonly writable: boolean
   readonly localePreference: string | null
   /** Effective Host theme preference; absent or invalid optional theme settings use system appearance. */
@@ -121,9 +123,13 @@ export function connectDesktopWelcome(
       Object.assign(states, batch)
     }
     if (ref !== undefined && !record(states[ref])) throw new Error('desktop welcome: missing credential metadata')
+    // A composition without the account service must still open the workspace;
+    // the account stream is optional and its absence only means no sign-in.
+    const accountState = await account.state().catch(() => undefined)
     return {
-      loggedIn: (await account.state()).status === 'credential-stored',
+      loggedIn: accountState?.status === 'credential-stored',
       hasApiKey: Object.values(states).some(value => record(value) && value.configured === true),
+      officialProviderAvailable: ref !== undefined,
       writable: ref !== undefined && record(states[ref]) && states[ref].writable === true,
       localePreference: localePreference(namespaces),
       themePreference: themePreference(namespaces),

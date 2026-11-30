@@ -13,9 +13,16 @@ import { apply as notificationsApply, inject as notificationsInject } from '../s
 import type { AccountNotificationsConfig } from '../src/types.ts'
 import { notification } from './notification-fixture.ts'
 
-const it = createClientTest({ roster: webApp })
+import { inject as accountInject } from '../../ui-settings-account/src/client/index.ts'
+import { ClientRoster } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
+const ROSTER = ClientRoster.of([
+  ...webApp.rows,
+  { name: '@deepseek-ai/dsh-client-ui-settings-account', inject: accountInject, immediately: false },
+  { name: '@deepseek-ai/dsh-client-ui-account-notifications', inject: notificationsInject, immediately: false },
+])
+const it = createClientTest({ roster: ROSTER })
 /** The same composition with a one-second initial polling delay synced from the Host. */
-const itWithInterval = createClientTest({ roster: webApp, provide: {
+const itWithInterval = createClientTest({ roster: ROSTER, provide: {
   '@deepseek-ai/dsh-client-ui-account-notifications': { inject: notificationsInject, apply: (ctx: Context) => {
     notificationsApply(ctx, syncedConfig<AccountNotificationsConfig>({ notificationPollIntervalMs: 1_000 }))
   } },

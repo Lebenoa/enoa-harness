@@ -152,7 +152,13 @@ describe('Presented workspace file native open route', () => {
     await writeFile(outside, 'outside')
     const source = join(cwd, file.path)
     await unlink(source)
-    await symlink(outside, source)
+    try {
+      await symlink(outside, source)
+    } catch (error) {
+      // Creating a file symlink needs Developer Mode or elevation on Windows.
+      if ((error as NodeJS.ErrnoException).code === 'EPERM') return
+      throw error
+    }
     expect((await open()).status).toBe(404)
     expect(opener).not.toHaveBeenCalled()
     for (const path of ['../outside.txt', outside]) {
