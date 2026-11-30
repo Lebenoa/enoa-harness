@@ -1,6 +1,6 @@
 /** Source-checkout compilation and installed Windows helper resolution. */
 import { constants } from 'node:fs'
-import { access } from 'node:fs/promises'
+import { access, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildNativeExecutable as compileExecutable, sourceNativePackage } from '@deepseek-ai/dsh-cua/native-build'
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
@@ -48,6 +48,30 @@ async function checkedExecutable(executable: string, signal: AbortSignal): Promi
   return executable
 }
 
+/** Directories of the native tree that never feed the published helper payload. */
+const NON_SOURCES = new Set(['bin', '.build', 'obj', 'node_modules', 'tests', 'desktop-tests'])
+
+/**
+ * Whether the published helper exists and is at least as new as every native source file.
+ * A missing output or source tree rebuilds; unreadable entries rebuild too, keeping the
+ * previous loud failure instead of serving a possibly stale payload.
+ */
+async function publishedUpToDate(executable: string, nativeRoot: string): Promise<boolean> {
+  try {
+    const output = await stat(executable)
+    let sources = 0
+    for (const entry of await readdir(nativeRoot, { recursive: true })) {
+      if (entry.split(/[\\/]/u).some(part => NON_SOURCES.has(part))) continue
+      if ((await stat(join(nativeRoot, entry))).mtimeMs > output.mtimeMs) return false
+      sources++
+    }
+    // A native tree without any source file cannot prove the output current.
+    return sources > 0
+  } catch {
+    return false
+  }
+}
+
 /**
  * Publish the source helper with dotnet from PATH under the shared compiler lock.
  * @param spec Checkout, target architecture and managed process limits.
@@ -74,6 +98,11 @@ export async function buildNativeExecutable(spec: NativeBuildSpec): Promise<stri
  */
 export async function prepareNativeExecutable(spec: NativeBuildSpec): Promise<string> {
   spec.signal.throwIfAborted()
-  if (await sourceNativePackage(spec.packageRoot, 'packages/experimental/cua-windows')) return buildNativeExecutable(spec)
+  if (await sourceNativePackage(spec.packageRoot, 'packages/experimental/cua-windows')) {
+    const runtime = `win-${spec.architecture}`
+    const executable = join(spec.packageRoot, 'native', 'bin', runtime, 'dsh-cua-windows.exe')
+    if (await publishedUpToDate(executable, join(spec.packageRoot, 'native'))) return checkedExecutable(executable, spec.signal)
+    return buildNativeExecutable(spec)
+  }
   return checkedExecutable(nativeExecutablePath(spec.packageRoot, spec.architecture), spec.signal)
 }
