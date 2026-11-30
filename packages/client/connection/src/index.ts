@@ -1,5 +1,5 @@
 /** Host HTTP bridge for browser-client RPC. */
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context, Volatile } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-attachment'
@@ -11,7 +11,7 @@ import { assertTrustedAuthority } from './api-request-trust.ts'
 import { HostConnectionService } from './rpc-host.ts'
 import { ConnectionAuthentication } from './authentication.ts'
 import { ConnectionRecoveryConfigSchema, resolveConnectionConfig, type ConnectionRecoveryConfig } from './recovery-config.ts'
-import type { ConnectionConfig } from './types.ts'
+import type { ConnectionConfig, ConnectionConfigInput } from './types.ts'
 
 export type {
   AuthenticationProvider,
@@ -72,6 +72,17 @@ declare module '@deepseek-ai/cordis' {
 /** Headroom for RPC JSON fields around aggregate base64 image payloads. */
 const REQUEST_ENVELOPE_HEADROOM_BYTES = 1024 * 1024
 
+/**
+ * Read a configuration value that may be a live volatile reference.
+ * @param value - a resolved volatile reference, a plain value, or undefined.
+ * @returns the current value.
+ */
+function readVolatile<T>(value: Volatile<T> | T): T {
+  return typeof value === 'object' && value !== null && 'get' in value
+    ? value.get() as T
+    : value
+}
+
 function assertImageBodyCapacity(ctx: Context, maxRequestBodyBytes: number): void {
   const attachments = ctx.get('attachments')
   if (attachments === undefined) return
@@ -89,14 +100,19 @@ function assertImageBodyCapacity(ctx: Context, maxRequestBodyBytes: number): voi
 /** Services required before providing Connection. */
 export const inject: string[] = []
 
-export type { ConnectionConfig } from './types.ts'
+export type { ConnectionConfig, ConnectionConfigInput } from './types.ts'
 
 /** Host request limits and trusted authorities; `recovery` is synced to the browser. */
-export const Config: z<Omit<ConnectionConfig, 'recovery'> & { recovery?: ConnectionRecoveryConfig }, ConnectionConfig> = z.object({
+export const Config: z<ConnectionConfigInput, ConnectionConfig> = z.object({
   recovery: ConnectionRecoveryConfigSchema.default({}).volatile(),
-  trustedHosts: z.array(String).default([]),
+  // Validated in the schema so a Settings write that is not a bare authority is
+  // refused before it persists, and a live update keeps the previous list.
+  trustedHosts: z.transform(z.array(String).default([]), (entries: string[]) => {
+    for (const entry of entries) assertTrustedAuthority(entry)
+    return entries
+  }).volatile(),
   maxRequestBodyBytes: z.natural().min(1).default(DEFAULT_MAX_REQUEST_BODY_BYTES),
-})
+}) as z<ConnectionConfigInput, ConnectionConfig>
 
 /**
  * Provides carrier-neutral RPC and Fetch registries. When `webServer` is
@@ -105,16 +121,18 @@ export const Config: z<Omit<ConnectionConfig, 'recovery'> & { recovery?: Connect
  * @param ctx - Host plugin context.
  * @param config - resolved plugin config (schema defaults applied).
  */
-export function apply(ctx: Context, config?: ConnectionConfig): void {
+export function apply(ctx: Context, config?: ConnectionConfigInput): void {
   // Config boundary: the schema admits a NaN backoff factor, which the synced Config projection cannot carry as lossless
   // JSON; rejecting it at load keeps a row with an unprojectable recovery value off the graph.
-  resolveConnectionConfig(config?.recovery?.get())
+  resolveConnectionConfig(readVolatile<ConnectionRecoveryConfig | undefined>(config?.recovery))
   // The Loader resolves schema defaults; hand-built test contexts may pass none.
-  const trustedHosts = config?.trustedHosts ?? []
+  const trustedHosts = (): readonly string[] => config?.trustedHosts === null
+    ? []
+    : readVolatile<readonly string[] | undefined>(config?.trustedHosts ?? undefined) ?? []
   const maxRequestBodyBytes = config?.maxRequestBodyBytes ?? DEFAULT_MAX_REQUEST_BODY_BYTES
   // Config boundary: a malformed entry fails the load loudly here rather than
   // silently authorizing its hostname prefix at request time.
-  for (const entry of trustedHosts) assertTrustedAuthority(entry)
+  for (const entry of trustedHosts()) assertTrustedAuthority(entry)
   assertImageBodyCapacity(ctx, maxRequestBodyBytes)
   new ConnectionAuthentication(ctx)
   ctx.inject(['connection.authentication'], (connectionCtx) => {

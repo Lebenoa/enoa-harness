@@ -69,6 +69,24 @@ function shellContributions(ctx: Context): BashContribution[] {
 }
 
 describe('web-app runtime glue', () => {
+  it('normalizes the advertised root and refuses a non-HTTP(S) value', () => {
+    expect(new Config({ publicUrl: 'HTTPS://app.example/ui' }).publicUrl.get()).toBe('https://app.example/ui/')
+    expect(() => new Config({ publicUrl: '/relative' })).toThrow(/absolute http or https/)
+  })
+
+  it('reads the advertised root from a live volatile reference on every use', () => {
+    const ctx = context()
+    let root: string | undefined = 'https://first.example/'
+    const config = new Config({ printUrl: false, openBrowser: false, surfaceContext: false })
+    apply(ctx, {
+      openBrowser: config.openBrowser, printUrl: config.printUrl, surfaceContext: config.surfaceContext,
+      publicUrl: { get: () => root },
+    })
+    expect(ctx.webApp.getAdvertisedUrl()).toBe('https://first.example/')
+    root = 'https://second.example/'
+    expect(ctx.webApp.getAdvertisedUrl()).toBe('https://second.example/')
+  })
+
   it.each([
     { mode: 'omitted', enabled: true },
     { mode: 'disabled', enabled: false },

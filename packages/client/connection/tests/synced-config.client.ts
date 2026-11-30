@@ -9,5 +9,8 @@ import type { ConnectionConfig } from '../src/types.ts'
  * @returns the object a Client activation receives as its `apply` config.
  */
 export function syncedConnectionConfig(recovery?: ConnectionRecoveryConfig): SyncedConfig<ConnectionConfig> {
-  return { recovery: { get: () => recovery, getSnapshot: () => recovery, subscribe: () => () => {} } }
+  return {
+    recovery: { get: () => recovery, getSnapshot: () => recovery, subscribe: () => () => {} },
+    trustedHosts: { get: () => undefined, getSnapshot: () => undefined, subscribe: () => () => {} },
+  }
 }

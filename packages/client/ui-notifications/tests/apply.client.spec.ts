@@ -1,0 +1,120 @@
+/**
+ * Plugin wiring: dictionaries, the declared Settings item, notification copy
+ * resolved from the Session catalog, the status subscription, and the subagent
+ * filter. Row writes and browser actions live in their own spec.
+ */
+import { Context } from '@deepseek-ai/cordis'
+import { describe, expect, it, vi } from 'vitest'
+import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
+import type { SessionId, SessionOrigin } from '@deepseek-ai/dsh-session/types'
+import { NOTIFICATION_DEFAULTS, type NotificationSettings } from '../src/settings.ts'
+import type { SessionStatusFacts } from '../src/client/events.ts'
+import { apply, inject, SETTINGS_NS } from '../src/client/index.ts'
+import { NotificationRow } from '../src/client/NotificationRow.tsx'
+
+vi.mock('../src/client/desktop.ts', () => ({
+  notificationPermission: () => 'granted',
+  requestNotificationPermission: async () => 'granted',
+  showNotification: vi.fn(() => true),
+}))
+
+const { showNotification } = await import('../src/client/desktop.ts')
+
+const SLOT = 'settings.general.group.notifications.item'
+const SESSION = 'session-a' as SessionId
+
+interface BenchOptions {
+  readonly settings?: Partial<NotificationSettings>
+  readonly origin?: SessionOrigin
+}
+
+async function bench({ settings = {}, origin }: BenchOptions = {}) {
+  const ctx = new Context()
+  await ctx.plugin(SlotRegistry).await()
+  const locale = new LocaleRuntime(ctx)
+  ctx.provide('locale', locale)
+  const form = stubConfigForm<NotificationSettings>()
+  form.publish({
+    status: 'ready',
+    value: { ...NOTIFICATION_DEFAULTS, ...settings },
+    writable: true,
+    revision: 0,
+  })
+  ctx.provide('configForms', { get: () => form.scope })
+  const status = createSnapshotStore<ReadonlyMap<SessionId, SessionStatusFacts>>(new Map())
+  const sessions = createSnapshotStore({
+    ids: [SESSION] as SessionId[],
+    byId: {
+      [SESSION]: {
+        id: SESSION, displayTitle: 'Alpha', running: true,
+        ...origin === undefined ? {} : { origin },
+        retainedBy: {}, blank: false, updatedAt: 0,
+      },
+    },
+    phase: 'ready' as const,
+    projectionsBySession: {},
+  })
+  ctx.provide('sessions', { list: sessions })
+  ctx.provide('uiSession', { sessionStatus: status })
+  ctx.provide('uiSession.sessionStatus', status)
+  const fiber = ctx.plugin({ inject, apply })
+  await fiber.await()
+  const slots = ctx.get('slots') as SlotRegistry
+  const declare = slots.register(
+    { name: 'root', children: { [SLOT]: { kind: 'list', scope: 'root' } } } as never,
+    () => null,
+  )
+  const publish = (sessionId: SessionId, facts: SessionStatusFacts): void => {
+    status.set(new Map([[sessionId, facts]]))
+  }
+  return { ctx, fiber, locale, form, publish, slots, declare }
+}
+
+describe('ui-notifications apply', () => {
+  it('registers the row and its dictionaries', async () => {
+    const b = await bench()
+    const entries = b.slots.entries(SLOT)
+    expect(entries.map(entry => entry.component)).toEqual([NotificationRow])
+    expect(entries[0]?.options.id).toBe('browser-notifications')
+    expect(b.locale.bind(SETTINGS_NS)('notifications.preview')).toBe('Preview')
+    expect(b.form.listenerCount()).toBe(1)
+    b.declare()
+    await b.fiber.dispose()
+  })
+
+  it('announces a finished reply with the Session title and localized copy', async () => {
+    const b = await bench({ settings: { desktop: true, backgroundOnly: false } })
+    b.publish(SESSION, { running: true, pendingInteraction: undefined, completionFailed: false })
+    b.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: false })
+    expect(showNotification).toHaveBeenCalledExactlyOnceWith({ title: 'Alpha', body: 'Reply ready' })
+    await b.fiber.dispose()
+  })
+
+  it('announces a pending interaction and a failed reply', async () => {
+    const b = await bench({ settings: { desktop: true, backgroundOnly: false } })
+    b.publish(SESSION, { running: true, pendingInteraction: undefined, completionFailed: false })
+    b.publish(SESSION, { running: true, pendingInteraction: { kind: 'approval' }, completionFailed: false })
+    expect(showNotification).toHaveBeenLastCalledWith({ title: 'Alpha', body: 'Your agent needs your answer' })
+    b.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: true })
+    expect(showNotification).toHaveBeenLastCalledWith({ title: 'Alpha', body: 'The reply ended with an error' })
+    await b.fiber.dispose()
+  })
+
+  it('falls back to the product name without a titled Session and stays silent for subagents', async () => {
+    const b = await bench({ settings: { desktop: true, backgroundOnly: false } })
+    const orphan = 'session-orphan' as SessionId
+    b.publish(orphan, { running: true, pendingInteraction: undefined, completionFailed: false })
+    b.publish(orphan, { running: false, pendingInteraction: undefined, completionFailed: false })
+    expect(showNotification).toHaveBeenLastCalledWith({ title: 'Enoa Harness', body: 'Reply ready' })
+    vi.mocked(showNotification).mockClear()
+    const sub = await bench({ settings: { desktop: true, backgroundOnly: false }, origin: 'subagent' })
+    sub.publish(SESSION, { running: true, pendingInteraction: undefined, completionFailed: false })
+    sub.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: false })
+    expect(showNotification).not.toHaveBeenCalled()
+    await sub.fiber.dispose()
+    await b.fiber.dispose()
+  })
+})

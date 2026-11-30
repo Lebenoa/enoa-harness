@@ -60,30 +60,34 @@ export class HostConnectionService extends Service implements HostConnectionHand
   readonly browserPeer: PeerScope
   readonly authentication: ConnectionAuthentication
   private readonly owner: Context
+  private readonly trustedHosts: () => readonly string[]
   private disposed = false
   private readonly interceptors = new Map<string, ConnectionRpcInterceptor>()
   private readonly fetchRoutes = new Map<string, RegisteredFetchRoute>()
 
-  readonly allowsRemoteAuthorities: boolean
+  /** Whether the current trusted authorities admit a non-loopback hostname. */
+  get allowsRemoteAuthorities(): boolean {
+    return this.trustedHosts().some(isRemoteAuthority)
+  }
 
   /**
    * Provide the Host half over the active HTTP server.
    * @param ctx - owning Connection plugin context.
-   * @param trustedHosts - deployment authorities accepted by the Host/Origin fence.
+   * @param trustedHosts - deployment authorities accepted by the Host/Origin fence, or a reader returning the current list.
    */
   constructor(
     ctx: Context,
-    private readonly trustedHosts: readonly string[],
+    trustedHosts: readonly string[] | (() => readonly string[]),
   ) {
     super(ctx, 'connection')
     this.owner = ctx
+    this.trustedHosts = typeof trustedHosts === 'function' ? trustedHosts : () => trustedHosts
     this.authentication = ctx['connection.authentication']
     this.browserPeer = new Peer(ctx, { principal: { kind: 'owner' } })
     ctx.effect(() => async () => {
       this.disposed = true
       await this.browserPeer.dispose()
     }, 'client-connection: Peer scopes')
-    this.allowsRemoteAuthorities = trustedHosts.some(isRemoteAuthority)
     ctx.on('webserver/authorize', (request, policy) => {
       const facts = { ...request, url: request.url.href }
       if (!this.isTrustedRequest(facts)) return { kind: 'deny', status: 403 }
@@ -132,7 +136,7 @@ export class HostConnectionService extends Service implements HostConnectionHand
   /** Check the deployment's request-source policy without credential verification. */
   private isTrustedRequest(request: ConnectionTrustRequest): boolean {
     const carrier = this.owner.get('webServer')
-    return isTrustedApiRequest(request, this.trustedHosts, carrier?.host, carrier?.protocol ?? 'http:')
+    return isTrustedApiRequest(request, this.trustedHosts(), carrier?.host, carrier?.protocol ?? 'http:')
   }
 
   /**

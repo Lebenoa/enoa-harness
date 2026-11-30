@@ -17,6 +17,8 @@ export const remoteDefaultResponses: RemoteTable = {
     'workspace/initializeDefault': ok(undefined),
     // ui-settings `mirror.ensure()` at apply and again on `connection/reset`.
     'settings/describe': ok({ writable: true, hasDocument: false, namespaces: [] }),
+    // ui-settings-general exposes the Host restart action only when supported.
+    'settings/canRestartHost': ok(false),
     // remote-connection reads the advertised address when its settings section registers.
     'remoteConnection/status': ok({ url: 'http://localhost:3000/', availability: 'unreachable-host', loginUrlAllowed: true, ticket: 'none', pollIntervalMs: 1000 }),
     'remoteConnection/loginUrl': { ok: false, error: { code: 'remote-connection/token-unavailable', message: 'Token login is not enabled for this Host.', details: {} } },
@@ -66,6 +68,8 @@ export const remoteDefaultResponses: RemoteTable = {
     'terminal/watch': openStream([[]]),
     // ui-connector-account `apply`: the registered connector accounts, none in a default composition, then open.
     'connectorAccounts/watch': openStream([{ accounts: [] }]),
+    // ui-settings-mcp `apply`: the managed server list, empty in a default composition, then open.
+    'mcpManager/watch': openStream([[]]),
     // client-hmr browser `apply`: open without a baseline, so the page keeps the boot graph the harness composed.
     'pluginEvents/follow': openStream(),
   },

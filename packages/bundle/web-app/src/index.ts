@@ -16,6 +16,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
+import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { auditStartupEntries } from '@deepseek-ai/dsh-app-boot'
 import type {} from '@deepseek-ai/dsh-client-connection'
@@ -68,15 +69,36 @@ export interface Config {
    * URL in agent runtime context, e.g. `https://app.example/ui/`, normalized to end in `/`. Configures no routing
    * or authentication; see [public deployments](../README.md#public-deployments).
    * Absent or YAML `null` advertises the bind-address URL.
+   *
+   * Volatile so the Web access settings page can change the advertised root at
+   * runtime; the value is read on every use.
    */
-  publicUrl?: string
+  publicUrl: Volatile<string | undefined>
 }
 
-export const Config: z<Config> = z.object({
+/** Composition and hand-built input before the schema resolves defaults and volatile references. */
+export interface ConfigInput {
+  /** Default-browser handoff after startup. */
+  openBrowser?: boolean
+  /** Print the URL lines on activation. */
+  printUrl?: boolean
+  /** Register `DSH_WEB_URL` for bash. */
+  surfaceContext?: boolean
+  /** Advertised HTTP(S) root; absent or YAML `null` advertises the bind address. */
+  publicUrl?: string | null
+}
+
+/** A resolved or directly supplied config, so in-process callers may pass a plain URL string. */
+export type WebAppConfig = Omit<Config, 'publicUrl'> & {
+  /** Advertised HTTP(S) root: a resolved volatile reference, a plain URL, or `null` for the bind address. */
+  publicUrl: Volatile<string | undefined> | string | null
+}
+
+export const Config: z<ConfigInput, Config> = z.object({
   openBrowser: z.boolean().default(true),
   printUrl: z.boolean().default(true),
   surfaceContext: z.boolean().default(true),
-  publicUrl: z.transform(z.string(), value => parsePublicUrl(value).href),
+  publicUrl: z.transform(z.string(), value => parsePublicUrl(value).href).volatile(),
 })
 
 /** Environment variable naming the advertised URL of this Web GUI. */
@@ -188,17 +210,28 @@ export const internals: {
 } = { resolveDistIndex, openBrowser }
 
 /**
+ * Read a configuration value that may be a live volatile reference.
+ * @param value - a resolved volatile reference, a plain value, or undefined.
+ * @returns the current value.
+ */
+function readVolatile<T>(value: Volatile<T> | T): T {
+  return typeof value === 'object' && value !== null && 'get' in value
+    ? value.get() as T
+    : value
+}
+
+/**
  * Mount the Web runtime: dist serving, the bash runtime variable, entry URL
  * publication, and the default-browser handoff.
  * @param ctx - plugin context carrying the webServer service.
- * @param config - validated {@link Config}.
+ * @param config - validated {@link Config}, or a directly supplied equivalent.
  */
-export function apply(ctx: Context, config: Config): void {
-  // The schema validates a present string; an explicit YAML `null` bypasses
-  // the string transform and reaches here, meaning unset.
-  const publicUrl = config.publicUrl ?? undefined
+export function apply(ctx: Context, config: WebAppConfig): void {
+  /** The live advertised root, absent when the deployment advertises the bind address. */
+  const readPublicUrl = (): string | undefined =>
+    config.publicUrl === null ? undefined : readVolatile<string | undefined>(config.publicUrl)
   const boundHost = ctx.webServer.host
-  if (publicUrl === undefined && bindUrlHost(boundHost) === undefined) {
+  if (readPublicUrl() === undefined && bindUrlHost(boundHost) === undefined) {
     throw new Error(
       `web-app: bind address ${JSON.stringify(boundHost)} carries an interface zone id, which no URL can express;`
       + ' pass --public-url with the root browsers actually reach it through',
@@ -210,8 +243,8 @@ export function apply(ctx: Context, config: Config): void {
   // The bind URL belongs to this host. Under SSH, the operator reaches it
   // through a local forwarding address that this process cannot derive.
   const handoffBrowser = config.openBrowser && !launchedThroughSsh(launchEnvironmentOf(ctx))
-  /** The advertised root: the canonical `publicUrl`, or the listener's own origin. */
-  const appRootUrl = (): string => publicUrl ?? ctx.webServer.getOrigin()
+  /** The advertised root: the live `publicUrl`, or the listener's own origin. */
+  const appRootUrl = (): string => readPublicUrl() ?? ctx.webServer.getOrigin()
   ctx.provide('webApp', { getAdvertisedUrl: appRootUrl } satisfies WebApp)
   ctx.plugin(FrontendStatic, { distIndex: internals.resolveDistIndex() })
   if (config.surfaceContext) {
@@ -219,7 +252,7 @@ export function apply(ctx: Context, config: Config): void {
       runtimeCtx.shellEnv.register({
         name: 'web-runtime',
         variables: {
-          [DSH_WEB_URL]: { description: 'Advertised URL of the DeepSeek Harness Web GUI serving this session.' },
+          [DSH_WEB_URL]: { description: 'Advertised URL of the Enoa Harness Web GUI serving this session.' },
         },
         resolve: () => ({ [DSH_WEB_URL]: appRootUrl() }),
       })

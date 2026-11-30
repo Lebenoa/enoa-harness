@@ -1,0 +1,41 @@
+/** Notification preferences owned by the `ui-notifications` profile entry. */
+
+import z from '@deepseek-ai/schemastery'
+
+/**
+ * Profile entry id owning these fields. The Settings document identifies a
+ * plugin by its entry id, so the Client form reads the same string.
+ */
+export const NOTIFICATIONS_SETTINGS_NAMESPACE = 'ui-notifications'
+
+/** Persisted notification preferences. */
+export interface NotificationSettings {
+  /** Show a native browser notification for an allowed event. */
+  desktop: boolean
+  /** Play the chime for an allowed event. */
+  sound: boolean
+  /** Suppress every channel while this window is visible and focused. */
+  backgroundOnly: boolean
+  /** Notify when a turn finishes. */
+  onComplete: boolean
+  /** Notify when an approval, question, or plan review waits for the user. */
+  onAttention: boolean
+}
+
+/** Shipped defaults: both channels off until the user turns them on. */
+export const NOTIFICATION_DEFAULTS: Readonly<NotificationSettings> = Object.freeze({
+  desktop: false,
+  sound: false,
+  backgroundOnly: true,
+  onComplete: true,
+  onAttention: true,
+})
+
+/** Durable schema; the Host resolves a default for every unset field. */
+export const NotificationSettingsSchema: z<NotificationSettings> = z.object({
+  desktop: z.boolean().default(NOTIFICATION_DEFAULTS.desktop),
+  sound: z.boolean().default(NOTIFICATION_DEFAULTS.sound),
+  backgroundOnly: z.boolean().default(NOTIFICATION_DEFAULTS.backgroundOnly),
+  onComplete: z.boolean().default(NOTIFICATION_DEFAULTS.onComplete),
+  onAttention: z.boolean().default(NOTIFICATION_DEFAULTS.onAttention),
+})

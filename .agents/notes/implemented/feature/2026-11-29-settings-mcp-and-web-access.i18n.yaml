@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-11-29-settings-mcp-and-web-access.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-11-29-settings-mcp-and-web-access.md
+/agent-note-mcp-and-web-access-settings-sections:
+  en: c67dea7d66f8580e
+  zh: c1b42eaa254df72d
+/agent-note-mcp-and-web-access-settings-sections/problem:
+  en: b9ce0668313e5751
+  zh: f23d4bc8e6889d37
+/agent-note-mcp-and-web-access-settings-sections/decision:
+  en: 41c9a94bb9f39c5d
+  zh: f8412842c8d00839
+/agent-note-mcp-and-web-access-settings-sections/alternatives-considered:
+  en: 4520bde6f16355bd
+  zh: 6aad73ae70f2b1bc
+/agent-note-mcp-and-web-access-settings-sections/consequences:
+  en: 3aafda015c5164f5
+  zh: 243ea482a62d923d
