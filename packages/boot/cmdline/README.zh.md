@@ -33,6 +33,7 @@ kind: "package-library"
 
 - `ctx.cmdlineArgs`——本次调用的内层参数。读取它返回一份不可变快照，且绝不会消费或修改它们：`dsh --profile tui --resume abc` 给你的应用 `['--resume', 'abc']`。
 - `ctx.appExit`——在整棵树关闭后请求进程退出的方式，接到启动器的关停控制器上。
+- `ctx.appRestart`——可选能力，请求支持重启的启动器释放当前树并用相同调用再次启动。
 - `ctx.appReady`——成功启动信号，只在 Loader 树与启动器自有设置成功后提交。
 
 没有参数的启动会看到空列表——这是诚实的答案，而不是缺失的值。
@@ -84,6 +85,7 @@ kind: "package-library"
 ### 设计说明
 
 - **启动器事实，而非配置。** `cmdlineArgs` 与 `appExit` 在树挂载前提供到宿主上下文上；它们不是 Loader 行，因此没有任何组合持有或覆盖它们。
+- **重启是独立的启动器能力。** 当宿主无法替换进程时，`appRestart` 不存在；调用它绝不会退化为退出进程。
 - **按位置切分。** 启动器不认识任何应用行：自身 flag 之后的第一个 token 就是应用参数的起点，因此 flag 家族、`--help` 文本与解析错误都由应用自己持有。
 - **结构化错误识别。** `isCommanderError` 读取 commander 的错误码前缀，而不是用 `instanceof`，因为树外插件会带来自己的一份 commander 副本，其 `CommanderError` 身份不同；`configureExitAndOutput` 会遍历每个子命令，因为 commander 只在注册时复制退出与输出设置。
 - **可注入的输出流。** `internals` 持有输出流，使测试无需触碰进程即可捕获 commander 的文本。

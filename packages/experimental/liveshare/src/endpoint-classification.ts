@@ -132,6 +132,8 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'settings/describe': 'owner-only', // owner settings
   'settings/mutate': 'owner-only', // owner settings
   'settings/openSettingsDocument': 'owner-only', // owner settings
+  'settings/canRestartHost': 'owner-only', // owner Host lifecycle
+  'settings/restartHost': 'owner-only', // owner Host lifecycle
   'settings/replace': 'owner-only', // owner settings
   'settings/update': 'owner-only', // owner settings
   'terminal/attach': 'owner-only', // owner terminals

@@ -9,6 +9,8 @@ export interface ProcessShutdown {
   shutdown(code: number): Promise<void>
   /** Start graceful disposal followed by exit, or force exit when shutdown is already running. */
   interrupt(code: number): void
+  /** Dispose the profile and force process exit after successful teardown. */
+  restart(): Promise<void>
 }
 
 /**
@@ -24,11 +26,13 @@ export function createProcessShutdown(
   forceExit: (code: number) => void = (code) => { process.exit(code) },
   complete: (code: number) => void = (code) => { process.exitCode = code },
   timeoutMs = PROCESS_SHUTDOWN_TIMEOUT_MS,
+  restartProcess: () => Promise<void> = async () => {},
 ): ProcessShutdown {
   let pending: Promise<void> | undefined
   let timeout: ReturnType<typeof setTimeout> | undefined
   let completed = false
   let forceExited = false
+  let restarting = false
 
   const clearExitTimeout = (): void => {
     /* v8 ignore else -- shutdown() arms the timer before any asynchronous exit path can run. */
@@ -72,6 +76,16 @@ export function createProcessShutdown(
         return
       }
       void start(code, true)
+    },
+    restart() {
+      if (pending !== undefined || restarting) throw new Error('dsh: process shutdown is already in progress')
+      restarting = true
+      timeout = setTimeout(() => { forceExitOnce(1) }, timeoutMs)
+      pending = Promise.resolve().then(dispose).then(() => restartProcess()).then(
+        () => { forceExitOnce(0) },
+        (error: unknown) => { forceExitOnce(1); throw error },
+      )
+      return pending
     },
   }
 }

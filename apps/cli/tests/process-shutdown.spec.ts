@@ -164,6 +164,36 @@ describe('process shutdown', () => {
     expect(exit).not.toHaveBeenCalled()
   })
 
+  it('replaces the process only after graceful disposal and successful spawn', async () => {
+    const order: string[] = []
+    const shutdown = createProcessShutdown(
+      async () => { order.push('disposed') },
+      (code) => { order.push(`exit:${String(code)}`) },
+      () => { order.push('complete') },
+      100,
+      async () => { order.push('spawned') },
+    )
+    await shutdown.restart()
+    expect(order).toEqual(['disposed', 'spawned', 'exit:0'])
+  })
+
+  it('does not replace the process when disposal or spawn fails', async () => {
+    const replacement = vi.fn(async () => {})
+    const exit = vi.fn()
+    const failedDisposal = createProcessShutdown(
+      async () => { throw new Error('dispose failed') }, exit, vi.fn(), 100, replacement,
+    )
+    await expect(failedDisposal.restart()).rejects.toThrow('dispose failed')
+    expect(replacement).not.toHaveBeenCalled()
+    expect(exit).toHaveBeenCalledWith(1)
+
+    const failedSpawn = createProcessShutdown(async () => {}, exit, vi.fn(), 100, async () => {
+      throw new Error('spawn failed')
+    })
+    await expect(failedSpawn.restart()).rejects.toThrow('spawn failed')
+    expect(exit).toHaveBeenLastCalledWith(1)
+  })
+
   it('lets a signal force exit while natural completion drains remaining handles', async () => {
     const exit = vi.fn()
     const complete = vi.fn()

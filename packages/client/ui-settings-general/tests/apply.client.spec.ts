@@ -54,9 +54,16 @@ function localeView(preference: string, revision = 0): SettingsNamespaceView {
   }
 }
 
-async function client(mock: RemoteMock, start: () => Promise<TestClient>, hasDocument = false) {
+async function client(
+  mock: RemoteMock,
+  start: () => Promise<TestClient>,
+  hasDocument = false,
+  namespaces: SettingsNamespaceView[] = [localeView('zh')],
+  canRestartHost = false,
+) {
   const settings = mock.remote.settings
-  settings.describe.mockResolvedValue(ok({ writable: true, hasDocument, namespaces: [localeView('zh')] }))
+  settings.describe.mockResolvedValue(ok({ writable: true, hasDocument, namespaces }))
+  mock.remote.settings.canRestartHost.mockResolvedValue(ok(canRestartHost))
   const c = await start()
   // The locale adopts the Host preference once the describe mirror holds the document.
   await c.ctx.configForms.describe().ensure()
@@ -76,19 +83,44 @@ function generalLabel(c: TestClient): string | undefined {
   return resolveSlotLabel(generalEntry(c).options.label)
 }
 
+/** One Host view of the session-telemetry consent namespace. */
+function telemetryView(enabled = false): SettingsNamespaceView {
+  return {
+    ns: 'session-telemetry-otel',
+    schema: {},
+    value: { enabled },
+    autoGenerate: false, applies: 'live', secrets: [], revision: 0,
+  }
+}
+
+it('offers the telemetry consent row only while the telemetry namespace is served', async ({ mock, start }) => {
+  const { c } = await client(mock, start, false, [localeView('zh'), telemetryView()])
+  await vi.waitFor(() => {
+    const row = c.ctx.slots.entries('settings.general.group.data.item').find(entry => entry.options.id === 'telemetry')
+    expect(row).toBeDefined()
+  })
+  const row = c.ctx.slots.entries('settings.general.group.data.item').find(entry => entry.options.id === 'telemetry')!
+  expect(row.locale).toBe(NS)
+  const injected = (row.inject as () => { hooks: { telemetry: { getSnapshot(): unknown } } })()
+  expect(injected.hooks.telemetry.getSnapshot()).toMatchObject({ enabled: false, writable: true, saving: false, failed: false })
+}, 60_000)
 function developerToolsRowOf(c: TestClient): DeveloperToolsRowInjected {
   const developerRow = c.ctx.slots.entries('settings.general.group.display.item').find(row => row.options.id === 'developer-tools')!
   return (developerRow.inject as unknown as () => DeveloperToolsRowInjected)()
 }
 
 function actionInjectedOf(c: TestClient): SettingsDocumentActionInjected {
-  const entry = ownEntries(c, 'settings.action')[0]!
+  const entry = ownEntries(c, 'settings.action').find(candidate => candidate.component === SettingsDocumentAction)!
   return (entry.inject as unknown as () => SettingsDocumentActionInjected)()
 }
 
 function expectSeated(c: TestClient): void {
   for (const [name, component] of SEATS) {
-    expect(ownEntries(c, name).map(entry => entry.component)).toEqual([component])
+    if (name === 'settings.action') {
+      expect(ownEntries(c, name).some(entry => entry.component === component)).toBe(true)
+    } else {
+      expect(ownEntries(c, name).map(entry => entry.component)).toEqual([component])
+    }
   }
 }
 
@@ -309,12 +341,12 @@ describe('ui-settings-general apply', () => {
     const loopbackUrl = location.href
     setPageUrl('http://198.51.100.7:3000/')
     onTestFinished(() => { setPageUrl(loopbackUrl) })
-    const { c, settings } = await client(mock, start)
+    const { c, settings } = await client(mock, start, false, [localeView('zh')], true)
     expect(c.connection.isLoopback).toBe(false)
     // The stored Host locale applies off-loopback; only the native document
     // action stays loopback-only.
     expect(c.ctx.locale.getSnapshot().active).toBe('zh')
-    expect(ownEntries(c, 'settings.action')).toEqual([])
+    expect(ownEntries(c, 'settings.action').map(entry => entry.options.id)).toEqual(['restart-host'])
     const english = localeView('en', 1)
     settings.mutate.mockResolvedValueOnce(ok(english))
     c.ctx.locale.setLocale('en')
@@ -360,7 +392,7 @@ describe('ui-settings-general apply', () => {
 
   it('re-registers after a Loader rebuild of the declaring chain (stale disposers must not block)', async ({ mock, start }) => {
     const { c, settings } = await client(mock, start)
-    const before = SEATS.map(([name]) => ownEntries(c, name)[0])
+    const before = SEATS.map(([name, component]) => ownEntries(c, name).find(entry => entry.component === component))
     await c.reload(SIDEBAR)
     await c.flush()
     expectSeated(c)

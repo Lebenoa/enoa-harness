@@ -135,7 +135,6 @@ it.each([false, true])('keeps the same revision, Session and page across a serve
   await mkdir(workspacePath)
 
   const url = await server.start(0)
-  const port = Number(new URL(url).port)
   const rpc = await hostRpc(url)
   await rpc('workspace/create', { request: { path: workspacePath } })
   const scenarioId = randomUUID()
@@ -199,6 +198,7 @@ it.each([false, true])('keeps the same revision, Session and page across a serve
   page.on('framenavigated', () => { navigations++ })
 
   await server.stop()
+  const port = Number(new URL(url).port)
   let restarted: string
   const restarting = server.start(port, holdStartup)
   try {
@@ -242,6 +242,38 @@ it.each([false, true])('keeps the same revision, Session and page across a serve
   expect(errors).toEqual([])
   expect(streamErrors).toEqual([])
   expect(navigations).toBe(0)
+})
+
+it('restarts the Host from the Settings modal without navigating the page', async () => {
+  const world = await mkdtemp(join(tmpdir(), 'dsh-settings-restart-'))
+  onTestFinished(() => rm(world, { recursive: true, force: true }))
+  const server = new RestartableServer(world, 'http://127.0.0.1:9')
+  onTestFinished(() => server.stop())
+  const url = await server.start(0)
+  const browser = await chromium.launch({ headless: true })
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  let navigations = 0
+  page.on('framenavigated', () => { navigations++ })
+  await page.goto(url, { waitUntil: 'load' })
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Restart Host', exact: true }).waitFor({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Restart Host', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Restart Host', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Restart now', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Restart Host', exact: true }).waitFor({ state: 'hidden' })
+  await expect.poll(() => page.evaluate(async () => {
+    const response = await fetch('/api/settings/canRestartHost', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'client-request', rpcId: 'restart-recovery-check', method: 'settings/canRestartHost', payload: { args: {} } }),
+    })
+    return response.status
+  }), { timeout: 30_000 }).toBe(200)
+  expect(await page.getByRole('dialog', { name: 'Settings' }).isVisible()).toBe(true)
+  expect(navigations).toBe(1)
+  await page.getByRole('button', { name: 'Close' }).click()
+  await server.stop()
 })
 
 it('keeps a live blank Session blank across a graceful server restart', async () => {

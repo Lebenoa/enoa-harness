@@ -20,6 +20,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
 import type { SettingsDocumentOpenValue } from './types.ts'
+import type { AppRestart } from '@deepseek-ai/dsh-cmdline'
 
 export { CredentialsController } from './credentials.ts'
 export type * from './types.ts'
@@ -35,6 +36,8 @@ function isAborted(signal: AbortSignal): boolean {
 export interface SettingsControllerInternals {
   /** Host text-editor integration used to open the settings document. */
   readonly openTextFile?: (path: string, signal: AbortSignal) => Promise<void>
+  /** Launcher-owned restart request; absent in embeddings that cannot replace the Host process. */
+  readonly restart?: AppRestart
 }
 
 /**
@@ -75,6 +78,7 @@ declare module '@deepseek-ai/cordis' {
  */
 export class SettingsController extends TypertRemoteService {
   private readonly openTextFile: (path: string, signal: AbortSignal) => Promise<void>
+  private readonly injectedRestart: AppRestart | undefined
 
   /**
    * Register the settings namespace and mount the credentials namespace beside
@@ -85,6 +89,7 @@ export class SettingsController extends TypertRemoteService {
   constructor(ctx: Context, internals: SettingsControllerInternals = {}) {
     super(ctx, 'settingsController', { namespace: 'settings' })
     this.openTextFile = internals.openTextFile ?? openNativeTextFile
+    this.injectedRestart = internals.restart
     ctx.plugin(CredentialsController)
   }
 
@@ -184,6 +189,30 @@ export class SettingsController extends TypertRemoteService {
     }
   }
 
+  /**
+   * Request a launcher-managed restart of the complete Host process.
+   * @param signal - caller lifetime; abort prevents a restart that has not begun.
+   * @returns confirmation that graceful teardown completed and replacement startup began.
+   * @throws RemoteError when restart is unsupported or already in progress.
+   */
+  @Remote
+  async restartHost(signal: AbortSignal): Promise<{ readonly restarting: true }> {
+    if (this.ctx.invocation?.peer.principal.kind !== 'owner') {
+      throw new RemoteError('gateway/forbidden', 'Host restart requires an owner connection', {})
+    }
+    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'Host restart was aborted before it began', {})
+    const restart = this.injectedRestart ?? this.ctx.get('appRestart')
+    if (restart === undefined) {
+      throw new RemoteError('gateway/internal', 'Host process restart is unavailable in this launcher', {})
+    }
+    try {
+      await restart()
+      return { restarting: true }
+    } catch (error: unknown) {
+      throw new RemoteError('gateway/internal', `Host restart could not begin: ${messageOf(error)}`, {}, { cause: error })
+    }
+  }
+
   private async write(
     ns: string,
     mode: 'update' | 'replace' | 'mutate',
@@ -210,6 +239,12 @@ export class SettingsController extends TypertRemoteService {
       throw new RemoteError('gateway/internal', `settings namespace "${ns}" was disposed after the ${mode}`, {})
     }
     return namespaceView(descriptor)
+  }
+
+  /** Whether this launcher can replace the current process after teardown. */
+  @Remote
+  canRestartHost(): boolean {
+    return this.injectedRestart !== undefined || this.ctx.get('appRestart') !== undefined
   }
 
   /** Resolve the optional provider or report how to supply it. */

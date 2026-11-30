@@ -105,6 +105,7 @@ export interface RemoteErrorDetailsMap {
   'gateway/bad-request': { readonly issues?: readonly object[] }
   /** The call was cancelled by the carrier signal or the backend. */
   'gateway/cancelled': {}
+  'gateway/forbidden': {}
   /** Carrier, dispatch, or unclassified Host failure. */
   'gateway/internal': {}
 }

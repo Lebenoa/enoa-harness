@@ -17,9 +17,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     'settings.general.group.custom.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
   }
 }
-import {
-  WELCOME_NOTICE_ACK_FIELD, WELCOME_NOTICE_SETTINGS_NAMESPACE, WELCOME_NOTICE_VERSION,
-} from '../../ui-settings-models/src/onboarding-copy.ts'
 import type { GeneralSectionInjected } from '../src/client/GeneralSection.tsx'
 
 // jsdom has no scrolling implementation; Settings navigation uses the browser API.
@@ -99,13 +96,8 @@ function groupsOf(client: TestClient) {
 }
 
 it('assembles ordered localized groups, legacy and targeted rows, and restores children after owner reload', async ({ mock, start }) => {
-  const welcome: SettingsNamespaceView = {
-    ns: WELCOME_NOTICE_SETTINGS_NAMESPACE, schema: {},
-    value: { [WELCOME_NOTICE_ACK_FIELD]: WELCOME_NOTICE_VERSION },
-    autoGenerate: true, applies: 'live', secrets: [], revision: 0,
-  }
   mock.remote.settings.describe.mockResolvedValue(ok({
-    writable: true, hasDocument: false, namespaces: [localeView('zh'), welcome],
+    writable: true, hasDocument: false, namespaces: [localeView('zh')],
   }))
   const client = await start()
   await client.ctx.configForms.describe().ensure()
@@ -140,8 +132,7 @@ it('assembles ordered localized groups, legacy and targeted rows, and restores c
   expect(client.ctx.slots.spec(CUSTOM_SLOT)).toEqual({ kind: 'list', scope: 'root' })
   expect(client.ctx.slots.entries(CUSTOM_SLOT).map(row => row.options.id)).toEqual(['custom-child', 'null-child'])
 
-  fireEvent.click(screen.getByRole('button', { name: '账号菜单' }))
-  fireEvent.click(screen.getByRole('menuitem', { name: '设置' }))
+  fireEvent.click(screen.getByRole('button', { name: '设置' }))
   const custom = screen.getByRole('region', { name: '扩展偏好' })
   expect(within(custom).getByText('Custom child preference')).toBeTruthy()
   expect(within(screen.getByRole('region', { name: '常规' })).getByText('Legacy general preference')).toBeTruthy()

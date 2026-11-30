@@ -46,6 +46,7 @@ const SEAT_CONTENT: Record<string, string> = {
   'settings.notice': 'Account notice',
   'settings.header': 'Settings Title',
   'settings.action': 'Open configuration file',
+  'settings.action.restart': 'Restart Host',
   'settings.close': 'Close',
 }
 

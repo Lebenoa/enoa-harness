@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to give the dsh web client a Settings panel, connection-recovery control, feature-contributed navigation, and sequential first-run onboarding. Users can open it from the sidebar, retry a failed connection immediately, and access a local configuration file when the Host makes one available on a loopback browser. Feature packages supply their own settings rows, sections, and onboarding steps; this package supplies their shared presentation and the Coding Tools switch without adding onboarding copy.
+Use this package to give the dsh web client a Settings panel, connection-recovery control, feature-contributed navigation, and sequential first-run onboarding. Users can open it from the sidebar, retry a failed connection immediately, request a confirmed Host process restart when the launcher supports it, and access a local configuration file when the Host makes one available on a loopback browser. Feature packages supply their own settings rows, sections, and onboarding steps; this package supplies their shared presentation and the Coding Tools switch without adding onboarding copy.
 
 ## Table of Contents
 
@@ -65,7 +65,7 @@ Register into an existing group’s item slot to choose its location:
 | `data` | 50 | `settings.general.group.data.item` |
 | `updates` | 60 | `settings.general.group.updates.item` |
 
-The default Preferences group retains language, appearance, fonts, and additive `settings.general.item` contributions. Chat experience contains Default session permission, the three work-details preferences (Work details, When to collapse work details, and Replies after collapse), Personalized recommendations, Show coding view, and performance/usage, in that order; Interaction contains busy-session sending, link opening, and shortcuts. Data management contains Session log preferences. Notifications stays hidden until a plugin supplies rows. Item `id` and `order` apply within the chosen slot; no `groupId` option is needed.
+The default Preferences group retains language, appearance, fonts, and additive `settings.general.item` contributions. Chat experience contains Default session permission, the three work-details preferences (Work details, When to collapse work details, and Replies after collapse), Personalized recommendations, Show coding view, and performance/usage, in that order; Interaction contains busy-session sending, link opening, and shortcuts. Data management contains Session log preferences and the telemetry consent switch: it appears only while the Host serves a session-telemetry entry, writes that entry's volatile `enabled` field, and keeps uploads local until switched on. Notifications stays hidden until a plugin supplies rows. Item `id` and `order` apply within the chosen slot; no `groupId` option is needed.
 
 A custom group declaration-merges its exact item key into `SlotMap`, registers its own component, and declares that item slot at runtime in `children`. The component renders the child outlet through `PropsRenderSlots`; the page supplies the surrounding header and card. Given `ctx` in your plugin’s `apply`, a namespace-bound `t`, and your module-level `AcmeRow` component, register:
 
@@ -100,6 +100,10 @@ ctx.slots.inject('settings.general.group.acme.item', () => ctx.slots.register({
 ```
 
 `ctx.slots.inject` waits for each declaration, removes its contributions when that declaration collapses, and restores them after redeclaration. Unloading a group removes its child declaration and rows together; unloading a contributing plugin removes its own registrations.
+
+### Host restart
+
+When the launcher supports process replacement, the Settings header includes **Restart Host**. It requires confirmation, then the Host gracefully disposes and starts a replacement with the same invocation. The current page and socket are interrupted; the browser reconnects to the replacement without reloading the page. Embeddings without a process supervisor omit the action.
 
 ### Opening the configuration file
 

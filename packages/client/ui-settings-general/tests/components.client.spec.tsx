@@ -14,10 +14,13 @@ import {
 import { CloseLabel, HeaderContent, TriggerContent } from '../src/client/chrome.tsx'
 import type { TriggerContentProps } from '../src/client/chrome.tsx'
 import { SettingsDocumentAction } from '../src/client/SettingsDocumentAction.tsx'
+import { RestartHostAction } from '../src/client/RestartHostAction.tsx'
 import { DesktopChannelRow, DesktopChannelToast } from '../src/client/DesktopChannelRow.tsx'
 import { DesktopChannelSource } from '../src/client/desktop-channel-source.ts'
 import type { DesktopChannelChangeResult, DesktopChannelState } from '../src/types.ts'
 import { DeveloperToolsRow } from '../src/client/DeveloperToolsRow.tsx'
+import { TelemetryRow } from '../src/client/TelemetryRow.tsx'
+import { TelemetryPreference, type TelemetryRowState } from '../src/client/telemetry-preference.ts'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
 import { SettingsDocumentStore } from '../src/client/settings-document-store.ts'
@@ -42,6 +45,29 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs() })
 // The seat's key domain is settings ∪ common; the stub answers from the
 // package dictionary and falls back to the key like the real chain.
 const t: TriggerContentProps['t'] = key => (en as Record<string, string>)[key] ?? key
+
+describe('RestartHostAction', () => {
+  it('requires confirmation before restarting and disables both actions while pending', async () => {
+    const restart = vi.fn(() => Promise.resolve())
+    render(<RestartHostAction {...kit} t={t} restartHost={restart} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restart Host' }))
+    expect(restart).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'Restart Host' }).textContent).toContain('This page and its connection will be interrupted')
+    fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
+    await waitFor(() => { expect(restart).toHaveBeenCalledOnce() })
+    expect(screen.queryByRole('dialog', { name: 'Restart Host' })).toBeNull()
+  })
+
+  it('keeps confirmation open and reports a failed restart', async () => {
+    const restart = vi.fn(() => Promise.reject(new Error('replacement unavailable')))
+    render(<RestartHostAction {...kit} t={t} restartHost={restart} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restart Host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Restart Host' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Restart now' }).hasAttribute('disabled')).toBe(false)
+  })
+})
 
 // Global standard kit stubs: none of these components consume the hooks.
 const unusedHook = (() => { throw new Error('unused by settings-general components') }) as never
@@ -552,4 +578,48 @@ it('labels uncertain settings saves without claiming they were not written', () 
 it('does not describe a saved selection that failed to apply as unsaved', () => {
   expect(zh['desktop.channel.result.apply']).toBe('设置保存异常')
   expect(en['desktop.channel.result.apply']).toBe('Settings save error')
+})
+
+it('writes telemetry consent through the row and reports a refused write', async () => {
+  const initial: TelemetryRowState = { enabled: false, writable: true, saving: false, failed: false }
+  const state = createSnapshotStore<TelemetryRowState>(initial)
+  const setEnabled = vi.fn()
+  render(<TelemetryRow {...kit} t={t} useTelemetry={bindSnapshotSelector(state)} setEnabled={setEnabled} />)
+  const toggle = screen.getByRole('switch', { name: 'Share feedback logs' })
+  expect(toggle.getAttribute('aria-checked')).toBe('false')
+  fireEvent.click(toggle)
+  expect(setEnabled).toHaveBeenCalledWith(true)
+
+  state.set({ ...initial, failed: true })
+  expect((await screen.findByRole('alert')).textContent).toBe('Could not save. Please try again.')
+})
+
+it('disables the telemetry switch while the document is not writable', () => {
+  const state = createSnapshotStore<TelemetryRowState>({ enabled: false, writable: false, saving: false, failed: false })
+  render(<TelemetryRow {...kit} t={t} useTelemetry={bindSnapshotSelector(state)} setEnabled={() => {}} />)
+  expect(screen.getByRole('switch', { name: 'Share feedback logs' }).hasAttribute('disabled')).toBe(true)
+})
+
+it('publishes consent and reports accepted and failed writes', async () => {
+  let enabled = false
+  let notify = () => {}
+  const form = {
+    getSnapshot: () => ({ value: { enabled }, writable: true }),
+    subscribe: (listener: () => void) => { notify = listener; return () => {} },
+    set: vi.fn(async (key: string, value: boolean) => { if (key !== 'enabled') return false; enabled = value; notify(); return true }),
+  }
+  const preference = new TelemetryPreference({ get: () => form } as never)
+  expect(preference.store.getSnapshot()).toEqual({ enabled: false, writable: true, saving: false, failed: false })
+  await preference.setEnabled(true)
+  expect(form.set).toHaveBeenCalledWith('enabled', true)
+  expect(preference.store.getSnapshot()).toMatchObject({ enabled: true, saving: false, failed: false })
+
+  form.set.mockResolvedValueOnce(false)
+  await preference.setEnabled(false)
+  expect(preference.store.getSnapshot().failed).toBe(true)
+
+  form.set.mockRejectedValueOnce(new Error('offline'))
+  await preference.setEnabled(true)
+  expect(preference.store.getSnapshot()).toMatchObject({ saving: false, failed: true })
+  preference.dispose()
 })

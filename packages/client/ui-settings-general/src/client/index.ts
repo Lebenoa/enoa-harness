@@ -46,9 +46,12 @@ import { SettingsSectionView } from './SettingsSectionView.tsx'
 import { GeneralGroup, DisplayGroup, InteractionGroup, NotificationsGroup, DataGroup, UpdatesGroup } from './GeneralGroup.tsx'
 import { CurrentVersionRow, type CurrentVersionRowInjected } from './CurrentVersionRow.tsx'
 import { DeveloperToolsRow, type DeveloperToolsRowInjected } from './DeveloperToolsRow.tsx'
+import { TelemetryRow, type TelemetryRowInjected } from './TelemetryRow.tsx'
+import { TELEMETRY_NAMESPACE, TelemetryPreference } from './telemetry-preference.ts'
 import { SettingsDocumentAction } from './SettingsDocumentAction.tsx'
 import type { SettingsDocumentActionInjected } from './SettingsDocumentAction.tsx'
 import { SettingsDocumentStore } from './settings-document-store.ts'
+import { RestartHostAction } from './RestartHostAction.tsx'
 import { HostReleasePrompt, type HostReleasePromptInjected } from './HostReleasePrompt.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type SettingsKey } from './locales.ts'
 
@@ -172,6 +175,25 @@ export function apply(ctx: ClientContext): void {
     label: () => t('general.group.data'),
     children: { 'settings.general.group.data.item': { kind: 'list', scope: 'root' } },
   }, DataGroup))
+  // Telemetry consent appears only while the Host serves a telemetry entry:
+  // a deployment without a configured collector shows no dead switch.
+  ctx.effect(() => ctx.configForms.whileServed([TELEMETRY_NAMESPACE], () => {
+    const preference = new TelemetryPreference(ctx.configForms)
+    const disposeRow = ctx.slots.inject('settings.general.group.data.item', () => ctx.slots.register({
+      name: 'settings.general.group.data.item',
+      id: 'telemetry',
+      order: 10,
+      locale: NS,
+      inject: (): TelemetryRowInjected => ({
+        hooks: { telemetry: preference.store },
+        setEnabled: (enabled) => { void preference.setEnabled(enabled) },
+      }),
+    }, TelemetryRow))
+    return () => {
+      disposeRow()
+      preference.dispose()
+    }
+  }), 'ui-settings-general: telemetry consent row')
   ctx.slots.inject('settings.general.group', () => ctx.slots.register({
     name: 'settings.general.group', id: 'updates', order: 60,
     label: () => t('general.group.updates'),
@@ -187,6 +209,36 @@ export function apply(ctx: ClientContext): void {
       controller: documentController,
       hooks: { snapshot: documentController.store },
     })
+  let restartActive = true
+  let disposeRestartAction: (() => void) | undefined
+  const publishRestartAction = (enabled: boolean): void => {
+    if (!enabled) {
+      disposeRestartAction?.()
+      disposeRestartAction = undefined
+      return
+    }
+    if (disposeRestartAction !== undefined) return
+    disposeRestartAction = ctx.slots.inject('settings.action', () => ctx.slots.register({
+      name: 'settings.action',
+      id: 'restart-host',
+      order: 100,
+      locale: NS,
+      inject: () => ({
+        restartHost: async () => {
+          const outcome = await ctx.remote.settings.restartHost()
+          if (!outcome.ok) throw outcome.error
+        },
+      }),
+    }, RestartHostAction))
+  }
+  ctx.effect(() => () => { restartActive = false }, 'ui-settings-general: restart capability read')
+  void ctx.remote.settings.canRestartHost().then((result) => {
+    if (!restartActive) return
+    if (!result.ok) return
+    publishRestartAction(result.value)
+  }).catch((error: unknown) => {
+    ctx.logger.warn(error instanceof Error ? error : new Error(String(error)))
+  })
   ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')
   // The settings shell: this package occupies the sidebar-owned hole and
   // declares the settings slots. Ledger → nav-row projection as an observable

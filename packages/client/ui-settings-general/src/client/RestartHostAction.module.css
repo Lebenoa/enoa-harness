@@ -1,0 +1,28 @@
+.dialog {
+  width: min(420px, 100%);
+  padding: 0 0 24px;
+}
+
+.description {
+  margin: 0;
+  padding: 0 24px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.error {
+  margin: 0;
+  padding: 0 24px;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 24px;
+}

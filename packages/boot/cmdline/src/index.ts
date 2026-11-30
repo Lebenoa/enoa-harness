@@ -41,6 +41,15 @@ export interface AppExit {
   (code: number): void
 }
 
+/** Request launcher-owned replacement of the current application process. */
+export interface AppRestart {
+  /**
+   * Gracefully dispose this profile and start a replacement with the same invocation.
+   * @returns after the replacement process has spawned; never when restart is unavailable.
+   */
+  (): Promise<void>
+}
+
 /** Successful application-startup signal owned by the launcher. */
 export interface AppReady {
   /**
@@ -58,6 +67,8 @@ declare module '@deepseek-ai/cordis' {
     cmdlineArgs?: CmdlineArgs
     /** Bounded process-exit request; provided by a launcher before the tree mounts. */
     appExit?: AppExit
+    /** Launcher-owned restart request; provided only by a restart-capable launcher. */
+    appRestart?: AppRestart
     /** Successful startup signal; provided by a launcher before the tree mounts. */
     appReady?: AppReady
   }
@@ -69,6 +80,8 @@ export interface CmdlineHost {
   args: readonly string[]
   /** Bounded process-exit request. */
   exit: AppExit
+  /** Optional restart request, present when the launcher can replace this process. */
+  restart?: AppRestart
   /** Successful startup signal for lifecycle work that must not mask boot failure. */
   ready?: AppReady
 }
@@ -85,6 +98,7 @@ export function provideCmdline(ctx: Context, host: CmdlineHost): void {
   const snapshot: readonly string[] = Object.freeze([...host.args])
   ctx.provide('cmdlineArgs', { get: () => snapshot })
   ctx.provide('appExit', host.exit)
+  if (host.restart !== undefined) ctx.provide('appRestart', host.restart)
   if (host.ready !== undefined) ctx.provide('appReady', host.ready)
 }
 

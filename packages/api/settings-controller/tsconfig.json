@@ -30,6 +30,9 @@
       "path": "../../settings/settings"
     },
     {
+      "path": "../../boot/cmdline"
+    },
+    {
       "path": "../../typert/protocol"
     }
   ]

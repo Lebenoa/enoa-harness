@@ -8,7 +8,7 @@ kind: "package-reference"
 
 ## 概述
 
-`@deepseek-ai/dsh-api-settings-controller` 为浏览器配置界面提供生成的 `ctx.remote.settings` 与 `ctx.remote.credentials` namespace。它返回脱敏的 settings 与凭据元数据，支持 settings 与凭据写入而不返回机密值，并在 Host 桌面打开由提供方持有的 settings 或 Agent preset 位置。提供方缺失时，namespace 仍会注册，并返回可操作的配置错误。
+`@deepseek-ai/dsh-api-settings-controller` 为浏览器配置界面提供生成的 `ctx.remote.settings` 与 `ctx.remote.credentials` namespace。它返回脱敏的 settings 与凭据元数据，支持 settings 与凭据写入而不返回机密值，在 Host 桌面打开由提供方持有的 settings 或 Agent preset 位置，并可代表 owner Peer 请求由启动器管理的 Web Host 重启。提供方或重启能力缺失时，namespace 仍会注册，并返回可操作的配置错误。
 
 ## 目录
 
@@ -30,6 +30,8 @@ kind: "package-reference"
 `settings.describe()` 返回部署信息，以及在 `redactSecrets: true` 下读取的所有 namespace。`settings.update`、`settings.replace` 与 `settings.mutate` 暴露 settings 服务的三种写入操作，并返回该 namespace 的新脱敏视图；陈旧写入使用 `settings-conflict`，其他提供方拒绝使用 `settings-rejected`。
 
 `settings.openSettingsDocument()` 准备提供方持有的文档，并用原生文本编辑器打开；该方法不接受浏览器提供的文件系统目标。
+
+`settings.canRestartHost()` 报告启动器是否可以替换当前 Web 进程。`settings.restartHost()` 要求 owner Peer，并要求启动器先释放当前 profile，再以相同可执行文件、参数、工作目录和环境启动替代进程，最后退出旧进程。不支持重启的嵌入环境中，该能力不可用，绝不会退化为单纯退出进程。
 
 -----
 

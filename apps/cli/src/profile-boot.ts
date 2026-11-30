@@ -10,6 +10,7 @@
  * @module @deepseek-ai/dsh/profile-boot
  */
 
+import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -271,6 +272,25 @@ export function userAgentProfile(name: string): string {
   return encodeURIComponent(name).replace(/[()]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
 }
 
+/** Start a replacement process with this launcher's exact Node and app argv. */
+async function spawnReplacement(): Promise<void> {
+  const child = spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+    cwd: process.cwd(),
+    env: { ...process.env },
+    stdio: 'inherit',
+    detached: true,
+    windowsHide: true,
+  })
+  await new Promise<void>((resolve, reject) => {
+    child.once('error', reject)
+    child.once('spawn', () => {
+      child.off('error', reject)
+      child.unref()
+      resolve()
+    })
+  })
+}
+
 /**
  * Boot one profile invocation end to end and leave process lifetime to the
  * mounted plugins (or to a one-shot runner the composition mounts).
@@ -305,7 +325,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
       options.profile, options.patchFiles, options.fromDefaultProfile, options.resolvedProfile,
     )
     const appReady = createAppReady()
-    const shutdown = createProcessShutdown(dispose)
+    const shutdown = createProcessShutdown(dispose, undefined, undefined, undefined, spawnReplacement)
     const signalShutdown = new AbortController()
     const interrupt = (code: number): void => {
       signalShutdown.abort()
@@ -346,6 +366,15 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
       provideCmdline(hostCtx, {
         args: options.args,
         exit: code => void shutdown.shutdown(code),
+        restart: () => {
+          // Let the current Remote result flush before disposing the listener.
+          setTimeout(() => {
+            void shutdown.restart().catch((error: unknown) => {
+              process.stderr.write(`dsh: Host restart failed: ${error instanceof Error ? error.message : String(error)}\n`)
+            })
+          }, 300)
+          return Promise.resolve()
+        },
         ready: appReady.service,
       })
     })
