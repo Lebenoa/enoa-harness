@@ -9,9 +9,9 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The adapter injects `otel`; the [shared OTel plugin](../../telemetry/otel/README.md) creates its independent Session-log channel. Authorization, redaction, identity, scope version, configuration, and the shutdown deadline remain owned here.
+The adapter injects `otel`; the [shared OTel plugin](../../telemetry/otel/README.md) creates its separate Session-log channel. Authorization, redaction, identity, scope version, configuration, and the shutdown deadline stay here.
 
-`dsh-session-telemetry-otel` exports session records through the OTel JS SDK only after new explicit feedback, for all users and providers, including `deepseek-official`. `FEEDBACK_ONLY` releases the canonical prefix through that feedback, including context; later records wait for the next explicit feedback. `DISABLED` constructs no transport. Scheduled batching can finish an authorized upload without another user interaction or model call. Deployments own their redaction rules.
+`dsh-session-telemetry-otel` exports session records through the OTel JS SDK only after explicit feedback, when a deployment composes it and the user opts in through the volatile `enabled` field. Enoa leaves it unloaded and off. `FEEDBACK_ONLY` releases the canonical prefix through that feedback, including context; later records wait for the next explicit feedback. `DISABLED` constructs no transport. Scheduled batching can finish an authorized upload without another user interaction or model call. Deployments own their redaction rules.
 
 ## Table of Contents
 
@@ -46,6 +46,7 @@ Uploading modes require an exporter URL. Processor settings control the independ
 - id: sessionTelemetry-otel
   name: '@deepseek-ai/dsh-session-telemetry-otel'
   config:
+    enabled: false            # user consent; Enoa ships false, Settings → Privacy writes it
     mode: FEEDBACK_ONLY       # optional; defaults to FEEDBACK_ONLY
     shutdownTimeoutMillis: 3000 # optional; defaults to 3000
     exporter:                # explicit SDK transport settings
@@ -61,6 +62,7 @@ Uploading modes require an exporter URL. Processor settings control the independ
 
 | Field | Default | Meaning |
 |---|---|---|
+| `enabled` | `true` in the schema; Enoa ships `false` | User consent for uploads. When false, feedback stays local even in `FEEDBACK_ONLY`; Settings → Privacy writes it live |
 | `mode` | `FEEDBACK_ONLY` | Sharing policy: `FEEDBACK_ONLY` or `DISABLED` |
 | `exporter.url` | required in uploading modes | Full OTLP logs endpoint; must parse as `http(s)` |
 | `exporter`, `processor` | — | SDK transport plus byte/count batching; headers/TLS identity are not inherited from the environment. Agent factories own their returned agent settings, including keepAlive |
@@ -82,9 +84,10 @@ The default is `per-event`. Enable the new format per deployment with a profile 
 ```yaml
 - id: session-telemetry-otel
   config:
+    enabled: false            # user consent; Enoa ships false, Settings → Privacy writes it
     mode: FEEDBACK_ONLY
     exporter:
-      url: https://dsh-otel-collector.deepseeksvc.com/v1/logs
+      url: https://collector.example.com/v1/logs
     processor: {}
     recordFormat: per-batch
 ```
@@ -93,7 +96,7 @@ A deployment that enables `per-batch` confirms two things first: the collector a
 
 ### What leaves the machine
 
-Each Session event becomes one `eventName: "session-log"` record. `attributes.sessionId` is the collector Session identity; `attributes.content` encodes the complete event envelope with redacted `event.data`. JSON values are preserved, not the original JSONL bytes or key ordering. Legacy `session.id`, `event.seq`, and `event.type` metadata remain for existing consumers. Resources carry application and anonymous-user identity; scope carries the backend package name and version. The base profile uses `https://dsh-otel-collector.deepseeksvc.com/v1/logs`; `DSH_TELEMETRY_OTLP_URL` overrides it. No channel header is added implicitly.
+Each Session event becomes one `eventName: "session-log"` record. `attributes.sessionId` is the collector Session identity; `attributes.content` encodes the complete event envelope with redacted `event.data`. JSON values are preserved, not the original JSONL bytes or key ordering. Legacy `session.id`, `event.seq`, and `event.type` metadata remain for existing consumers. Resources carry application and anonymous-user identity; scope carries the backend package name and version. Enoa composes no default collector; a deployment names one with `DSH_TELEMETRY_OTLP_URL`, and the row stays unloaded without it. No channel header is added implicitly.
 
 
 The shared OTel channel measures each record once with the SDK OTLP JSON serializer, including its resource/scope envelope, then greedily packs requests using those conservative sizes. A single oversized event produces one rejection diagnostic without truncation. Session logs never mix with product analytics in a request. Capture handoff and shutdown are not collector acknowledgements.

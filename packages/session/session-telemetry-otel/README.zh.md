@@ -46,6 +46,7 @@ kind: "package-reference"
 - id: sessionTelemetry-otel
   name: '@deepseek-ai/dsh-session-telemetry-otel'
   config:
+    enabled: false            # user consent; Enoa ships false, Settings → Privacy writes it
     mode: FEEDBACK_ONLY       # optional; defaults to FEEDBACK_ONLY
     shutdownTimeoutMillis: 3000 # optional; defaults to 3000
     exporter:                # explicit SDK transport settings
@@ -61,6 +62,7 @@ kind: "package-reference"
 
 | 字段 | 默认值 | 含义 |
 |---|---|---|
+| `enabled` | schema 默认 `true`；Enoa 发布为 `false` | 上传的用户同意。为 `false` 时，即使在 `FEEDBACK_ONLY` 下反馈也留在本地；设置 → 隐私会实时写入 |
 | `mode` | `FEEDBACK_ONLY` | 共享策略：`FEEDBACK_ONLY` 或 `DISABLED` |
 | `exporter.url` | 上传模式必填 | 完整 OTLP 日志端点；必须能解析为 `http(s)` |
 | `exporter`, `processor` | — | SDK 传输及字节/条数聚合；不继承环境中的头部和 TLS 身份。agent 工厂负责返回实例的设置，包括 keepAlive |
@@ -82,9 +84,10 @@ kind: "package-reference"
 ```yaml
 - id: session-telemetry-otel
   config:
+    enabled: false            # user consent; Enoa ships false, Settings → Privacy writes it
     mode: FEEDBACK_ONLY
     exporter:
-      url: https://dsh-otel-collector.deepseeksvc.com/v1/logs
+      url: https://collector.example.com/v1/logs
     processor: {}
     recordFormat: per-batch
 ```
@@ -93,7 +96,7 @@ kind: "package-reference"
 
 ### 哪些数据会离开本机
 
-每条 Session 事件对应一个 `eventName: "session-log"` 记录。`attributes.sessionId` 是 collector 使用的 Session 身份；`attributes.content` 编码完整事件 envelope 和脱敏后的 `event.data`。保留的是 JSON 值，不保证原 JSONL 字节或键顺序相同。为现有消费者保留 `session.id`、`event.seq` 和 `event.type` 元数据。Resource 携带应用和匿名用户身份；scope 携带后端包名和版本。基础配置使用 `https://dsh-otel-collector.deepseeksvc.com/v1/logs`，可用 `DSH_TELEMETRY_OTLP_URL` 覆盖。不隐式添加 channel 头。
+每条 Session 事件对应一个 `eventName: "session-log"` 记录。`attributes.sessionId` 是 collector 使用的 Session 身份；`attributes.content` 编码完整事件 envelope 和脱敏后的 `event.data`。保留的是 JSON 值，不保证原 JSONL 字节或键顺序相同。为现有消费者保留 `session.id`、`event.seq` 和 `event.type` 元数据。Resource 携带应用和匿名用户身份；scope 携带后端包名和版本。Enoa 不配置默认 collector；部署用 `DSH_TELEMETRY_OTLP_URL` 指定端点，未设置时该行不加载。不隐式添加 channel 头。
 
 
 共享 OTel 通道使用 SDK 的 OTLP JSON 序列化器对每条记录计量一次，包含其 resource/scope envelope，再按保守大小顺序组包。单条超限事件产生一次拒绝诊断且不截断。Session 日志不会与产品埋点混在一个请求中。捕获交接和关闭完成不代表 collector 确认。

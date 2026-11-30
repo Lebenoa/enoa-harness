@@ -1,5 +1,5 @@
 /**
- * OpenTelemetry Service Provider for the DeepSeek Harness telemetry capability.
+ * OpenTelemetry Service Provider for the Enoa Harness telemetry capability.
  *
  * Authorizes feedback-bounded capture and hands records to the Session-log
  * reporter, either one OTLP record per event or one per contiguous delivery
@@ -11,7 +11,7 @@
 
 import { createRequire } from 'node:module'
 import z from '@deepseek-ai/schemastery'
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context, Volatile } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-command-feedback'
 import type {} from '@deepseek-ai/dsh-message-feedback'
 import { Session, type SessionEvent } from '@deepseek-ai/dsh-session'
@@ -178,6 +178,12 @@ function sharingStatusFor(mode: SessionTelemetryMode): SessionTelemetrySharingSt
  * and shutdown deadline at plugin load; `DISABLED` reads neither.
  */
 export interface Config {
+  /**
+   * Owner consent for uploads. Enoa ships `false`; a deployment that leaves
+   * the schema default allows feedback uploads once it configures an endpoint.
+   * The setting is volatile so a deployment or its Settings page can opt in live.
+   */
+  enabled?: Volatile<boolean> | boolean
   /** Defaults to `FEEDBACK_ONLY`: capture session history only when feedback is explicitly submitted. */
   mode?: SessionTelemetryMode
   /**
@@ -221,7 +227,8 @@ export interface Config {
  * transport and processor settings use the reporter's accepted option types,
  * which exclude self-observability metering.
  */
-export const Config: z<Config> = z.object({
+export const Config = z.object({
+  enabled: z.boolean().default(true).volatile(),
   mode: z.union(Object.values(SessionTelemetryMode)).default(DEFAULT_TELEMETRY_MODE),
   exporter: z.any(),
   processor: z.any(),
@@ -231,7 +238,14 @@ export const Config: z<Config> = z.object({
   maxBatchEvents: z.number().step(1).min(1),
   maxBatchBytes: z.number().step(1).min(1),
   batchDelayMillis: z.number().step(1).min(1).max(2_147_483_647),
-})
+}) as z<Config>
+
+/** Read the consent field, which resolved configs carry as a volatile reference. */
+function consent(config: Config): boolean {
+  const value = config.enabled
+  const resolved = typeof value === 'object' ? value.get() : value
+  return resolved ?? true
+}
 
 /** Default outer allowance for the SDK's complete shutdown sequence. */
 export const DEFAULT_SHUTDOWN_TIMEOUT_MILLIS = 3_000
@@ -358,6 +372,7 @@ export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
       includeHistory: true,
     })
     ctx.on('session/event', (session, event) => {
+      if (!consent(config)) return
       if (!isFeedback(session, event)) return
       // Only the canonical appended event authorizes this exact prefix.
       // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
@@ -368,6 +383,7 @@ export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
       coordinator.captureSession(session, event.seq)
     })
     ctx.on('feedback/committed', (inspection) => {
+      if (!consent(config)) return
       const snapshot = structuredClone(inspection)
       const committed = snapshot.events.at(-1)
       if (committed === undefined) return

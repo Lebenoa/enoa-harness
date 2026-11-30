@@ -944,6 +944,10 @@ describe('OpenTelemetrySessionBackend config fails loud', () => {
     expectTypeOf<Config['recordFormat']>().toEqualTypeOf<'per-event' | 'per-batch' | undefined>()
     expect(Config({}).recordFormat).toBe(DEFAULT_RECORD_FORMAT)
     expect(Config({ recordFormat: 'per-batch' }).recordFormat).toBe('per-batch')
+    const defaultConsent = Config({}).enabled
+    expect(typeof defaultConsent === 'object' ? defaultConsent.get() : defaultConsent).toBe(true)
+    const optedIn = Config({ enabled: true }).enabled
+    expect(typeof optedIn === 'object' ? optedIn.get() : optedIn).toBe(true)
   })
 
   it.each([
