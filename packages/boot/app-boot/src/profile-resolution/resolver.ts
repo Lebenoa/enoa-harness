@@ -183,33 +183,57 @@ function realSpellings(path: string): string[] {
   }
 }
 
-function canonicalPath(path: string): string {
-  try {
-    return realpathSync(path)
-  } catch {
-    // A runtime resolution may name a profile scope before that directory is materialized.
-    return resolve(path)
+/**
+ * Canonical directory spellings for one resolution generation. A real path costs a chain of
+ * `lstat` calls that dominates Windows boot, and one boot canonicalizes each package directory
+ * many times; a successful spelling is therefore memoized. A missing directory keeps its
+ * resolved spelling and is retried, because a profile scope may appear after this lookup.
+ */
+class CanonicalPaths {
+  private readonly resolved = new Map<string, string>()
+
+  /**
+   * Resolve one directory to its real path.
+   * @param path - directory spelling from the resolution.
+   * @returns the real path, or the resolved spelling when the directory does not exist.
+   */
+  canonical(path: string): string {
+    const cached = this.resolved.get(path)
+    if (cached !== undefined) return cached
+    try {
+      const canonical = realpathSync(path)
+      this.resolved.set(path, canonical)
+      return canonical
+    } catch {
+      // A runtime resolution may name a profile scope before that directory is materialized.
+      return resolve(path)
+    }
+  }
+
+  /** Forget every spelling before a successor resolution reads the directories again. */
+  reset(): void {
+    this.resolved.clear()
   }
 }
 
-function prefixes(path: string): readonly string[] {
+function prefixes(path: string, canonicalPaths: CanonicalPaths): readonly string[] {
   const configured = resolve(path) + sep
-  const canonical = canonicalPath(path) + sep
+  const canonical = canonicalPaths.canonical(path) + sep
   return canonical === configured ? [configured] : [configured, canonical]
 }
 
-function compileResolution(resolution: RuntimeResolution): CompiledResolution {
+function compileResolution(resolution: RuntimeResolution, canonicalPaths: CanonicalPaths): CompiledResolution {
   return {
-    entries: new Map(resolution.entries.map(entry => [entry.name, { ...entry, realDir: canonicalPath(entry.packageDir) }])),
+    entries: new Map(resolution.entries.map(entry => [entry.name, { ...entry, realDir: canonicalPaths.canonical(entry.packageDir) }])),
     bundlePlugins: new Map((resolution.bundlePlugins ?? []).map(plugin => [plugin.name, plugin.bundleDir])),
     profilesDir: resolution.profilesDir,
     profileDir: resolution.profileDir,
-    profilePaths: prefixes(resolution.profilesDir),
-    profile: resolution.profileDir === undefined ? [] : prefixes(resolution.profileDir),
+    profilePaths: prefixes(resolution.profilesDir, canonicalPaths),
+    profile: resolution.profileDir === undefined ? [] : prefixes(resolution.profileDir, canonicalPaths),
     installationPaths: [...new Set(resolution.entries
       .filter(entry => entry.scope === 'installation')
-      .flatMap(entry => prefixes(entry.packageDir)))],
-    linkedPaths: resolution.linkedRoots.flatMap(root => prefixes(root.realPath)),
+      .flatMap(entry => prefixes(entry.packageDir, canonicalPaths)))],
+    linkedPaths: resolution.linkedRoots.flatMap(root => prefixes(root.realPath, canonicalPaths)),
     localPackageNames: new Set(resolution.localPackageNames),
     esmRoutes: new Map(),
     cjsRoutes: new Map(),
@@ -365,10 +389,12 @@ function packageSearchPaths(
     : cjs._nodeModulePaths(dirname(entry.declarer))
 }
 
-function localCandidateOwnsResolution(candidate: string, resolved: string, request: string, name: string): boolean {
-  if (startsWithin(resolved, prefixes(candidate))) return true
-  if (sameResolution(candidate, resolved)) return true
-  if (['.js', '.json', '.node'].some(extension => sameResolution(candidate + extension, resolved))) return true
+function localCandidateOwnsResolution(
+  candidate: string, resolved: string, request: string, name: string, canonicalPaths: CanonicalPaths,
+): boolean {
+  if (startsWithin(resolved, prefixes(candidate, canonicalPaths))) return true
+  if (sameResolution(candidate, resolved, canonicalPaths)) return true
+  if (['.js', '.json', '.node'].some(extension => sameResolution(candidate + extension, resolved, canonicalPaths))) return true
   /* v8 ignore next -- a bounded native lookup can escape a candidate only through its root legacy main */
   if (request !== name) return false
   try {
@@ -376,7 +402,7 @@ function localCandidateOwnsResolution(candidate: string, resolved: string, reque
     /* v8 ignore next -- a bounded native lookup outside the package directory requires a legacy main */
     if (typeof manifest.main !== 'string') return false
     const main = createRequire(join(candidate, 'package.json')).resolve(resolve(candidate, manifest.main))
-    return sameResolution(main, resolved)
+    return sameResolution(main, resolved, canonicalPaths)
   } catch (_error) {
     // Native resolution already owns malformed manifests and missing legacy entries.
     /* v8 ignore next -- this helper runs only after the same native resolution succeeded */
@@ -389,9 +415,9 @@ function isUnselectedPackageMiss(error: unknown): boolean {
   return failure.code === 'MODULE_NOT_FOUND' && failure.path === undefined
 }
 
-function sameResolution(left: string, right: string): boolean {
+function sameResolution(left: string, right: string, canonicalPaths: CanonicalPaths): boolean {
   if (left === right) return true
-  return canonicalPath(left) === canonicalPath(right)
+  return canonicalPaths.canonical(left) === canonicalPaths.canonical(right)
 }
 
 /** A directory as given and in its JavaScript and native real paths, each with a trailing separator. */
@@ -463,13 +489,17 @@ class ResolutionRouter {
   private current: CompiledResolution
   private linkedTargets: Map<string, string>
   private readonly moved = new MovedDirectories()
+  /** Directory spellings shared by every lookup of the current resolution, including the installer's error paths. */
+  readonly canonicalPaths = new CanonicalPaths()
 
   constructor(resolution: RuntimeResolution, private readonly nodeModulePaths: (directory: string) => string[]) {
-    this.current = compileResolution(resolution)
+    this.current = compileResolution(resolution, this.canonicalPaths)
     this.linkedTargets = new Map(resolution.linkedRoots.map(root => [root.name, root.realPath]))
   }
 
   replace(successor: RuntimeResolution): void {
+    // A successor may follow installed links, so every spelling is resolved again.
+    this.canonicalPaths.reset()
     const entries = new Map(successor.entries.map(entry => [entry.name, entry]))
     if (successor.profilesDir !== this.current.profilesDir
       || successor.profileDir !== this.current.profileDir) {
@@ -482,13 +512,13 @@ class ResolutionRouter {
       if (next === undefined && current.scope === 'profile') continue
       if (next !== undefined && current.scope === 'profile' && next.scope === 'profile') {
         // Real directories are compared: a link keeps its path when its target changes.
-        if (current.realDir === canonicalPath(next.packageDir)) continue
+        if (current.realDir === this.canonicalPaths.canonical(next.packageDir)) continue
         rejected.push(`profile resolution: replacing ${JSON.stringify(name)} requires a process restart`)
         continue
       }
       if (next === undefined
-        || !sameResolution(current.packageDir, next.packageDir)
-        || (current.scope === 'installation' && !sameResolution(current.declarer, next.declarer))
+        || !sameResolution(current.packageDir, next.packageDir, this.canonicalPaths)
+        || (current.scope === 'installation' && !sameResolution(current.declarer, next.declarer, this.canonicalPaths))
         || (current.scope === 'installation' && current.version !== next.version)
         || current.scope !== next.scope) {
         rejected.push(`profile resolution: replacing ${JSON.stringify(name)} requires a process restart`)
@@ -506,13 +536,13 @@ class ResolutionRouter {
     for (const [name, previous] of this.linkedTargets) {
       const root = successor.linkedRoots.find(candidate => candidate.name === name)
       const entry = entries.get(name)
-      const target = root?.realPath ?? (entry?.scope === 'profile' ? canonicalPath(entry.packageDir) : undefined)
-      if (target === undefined || sameResolution(previous, target)) continue
+      const target = root?.realPath ?? (entry?.scope === 'profile' ? this.canonicalPaths.canonical(entry.packageDir) : undefined)
+      if (target === undefined || sameResolution(previous, target, this.canonicalPaths)) continue
       moves.push([previous, target])
       targets.set(name, target)
     }
     if (rejected.length > 0) throw new ResolutionRestartRequired(rejected.join('; '))
-    const next = compileResolution(successor)
+    const next = compileResolution(successor, this.canonicalPaths)
     for (const { name, realPath } of successor.linkedRoots) targets.set(name, realPath)
     this.linkedTargets = targets
     for (const [from, to] of moves) this.moved.record(from, to)
@@ -601,7 +631,7 @@ class ResolutionRouter {
         try {
           const resolved = cjs.resolveNative(localSearchPaths)
           const selected = candidates.find(candidate => (
-            localCandidateOwnsResolution(candidate, resolved, request, name)
+            localCandidateOwnsResolution(candidate, resolved, request, name, this.canonicalPaths)
           ))
           if (selected !== undefined) {
             const state = {
@@ -651,7 +681,7 @@ class ResolutionRouter {
         if (cjs === undefined) return { route }
         try {
           const resolved = cjs.resolveEntry(target, route.after)
-          if (localCandidateOwnsResolution(target.packageDir, resolved, request, name)) {
+          if (localCandidateOwnsResolution(target.packageDir, resolved, request, name, this.canonicalPaths)) {
             return { route, packageDir: target.packageDir, cjs: resolved }
           }
         } catch (error) {
@@ -665,7 +695,7 @@ class ResolutionRouter {
       if (cjs === undefined) return { route: { kind: 'native', packageDir: candidate }, packageDir: candidate }
       try {
         const resolved = cjs.resolveNative([searchPath])
-        if (localCandidateOwnsResolution(candidate, resolved, request, name)) {
+        if (localCandidateOwnsResolution(candidate, resolved, request, name, this.canonicalPaths)) {
           return { route: { kind: 'native', packageDir: candidate }, packageDir: candidate, cjs: resolved }
         }
       } catch (error) {
@@ -702,7 +732,7 @@ class ResolutionRouter {
     if (bundleDir === undefined) return undefined
     // The row resolves again as an import of the bundle it is bound to. The importer is the bundle's real manifest:
     // the source launcher maps a workspace package to its sources only for an importer outside node_modules.
-    const bundle = join(canonicalPath(bundleDir), 'package.json')
+    const bundle = join(this.canonicalPaths.canonical(bundleDir), 'package.json')
     const imported = this.routeUrl(request, pathToFileURL(bundle).href)
     // Where the bundle's own import continues natively, Node continues from the bundle, not from the profile directory.
     const state: ResolutionRouteState = imported === undefined || imported.route.kind === 'native'
@@ -827,13 +857,13 @@ function throwWithImporter(error: unknown, routedParent: string, parent: string)
   throw error
 }
 
-function throwWithoutCjsAnchor(error: unknown, anchor: string): never {
+function throwWithoutCjsAnchor(error: unknown, anchor: string, canonicalPaths: CanonicalPaths): never {
   const resolved = error as NodeJS.ErrnoException & { requireStack?: string[] }
   const requireStack = resolved.requireStack
   if (error instanceof Error
     && resolved.code === 'MODULE_NOT_FOUND'
     && requireStack?.[0] !== undefined
-    && sameResolution(requireStack[0], anchor)) {
+    && sameResolution(requireStack[0], anchor, canonicalPaths)) {
     const originalMessage = error.message
     const originalBlock = `\nRequire stack:\n${requireStack.map(path => `- ${path}`).join('\n')}`
     const remaining = requireStack.slice(1)
@@ -988,7 +1018,7 @@ export function installRuntimeInterception(
     try {
       return originalFilename.call(cjs, request, synthetic, main, options)
     } catch (error) {
-      return throwWithoutCjsAnchor(error, anchor)
+      return throwWithoutCjsAnchor(error, anchor, router.canonicalPaths)
     }
   }
   const resolveNativeCjs = (
