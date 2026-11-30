@@ -76,6 +76,16 @@ describe('WebRuntime registration', () => {
 })
 
 describe('WebRuntime provider listing', () => {
+  it('hands registered search providers back by id for aggregation, and undefined otherwise', async () => {
+    const { web } = await mountWeb()
+    expect(web.getSearchProvider('missing')).toBeUndefined()
+    const provider = makeSearchProvider('b', available, () => Promise.resolve(searchResult('b')))
+    const dispose = web.registerSearchProvider(provider)
+    expect(web.getSearchProvider('b')).toBe(provider)
+    dispose()
+    expect(web.getSearchProvider('b')).toBeUndefined()
+  })
+
   it('lists registered providers per capability in registration order, including unavailable ones', async () => {
     const { web } = await mountWeb()
     expect(web.listProviders()).toEqual({ search: [], fetch: [] })

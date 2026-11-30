@@ -452,15 +452,15 @@
         argumentsPreviewChars: 500
 
     # The shared base enables the stable model-facing web_search and web_fetch
-    # tools. Parallel Web Search is the default search backend: it bills its
-    # own account and authenticates with PARALLEL_API_KEY, and dsh-tool-web
-    # keeps web_search hidden until that key is configured. Anonymous fetch
-    # accepts only public HTTP(S) destinations, resolves and validates every
-    # destination, and pins every actual connection.
+    # tools. The default search backend is the fallback chain: it runs
+    # Parallel, then Exa, both keyless under shared rate limits, and any
+    # registered provider joins by adding its id to web-search-auto's chain.
+    # Anonymous fetch accepts only public HTTP(S) destinations, resolves and
+    # validates every destination, and pins every actual connection.
     - id: web
       name: '@deepseek-ai/dsh-web'
       config:
-        searchProvider: parallel
+        searchProvider: auto
         fetchProvider: http
 
     - id: web-fetch-http
@@ -471,6 +471,9 @@
 
     - id: web-search-exa
       name: '@deepseek-ai/dsh-web-search-exa'
+
+    - id: web-search-auto
+      name: '@deepseek-ai/dsh-web-search-auto'
 
     - id: tool-web
       name: '@deepseek-ai/dsh-tool-web'

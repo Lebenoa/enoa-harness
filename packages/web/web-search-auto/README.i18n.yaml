@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/web/web-search-auto/README.md
+/:
+  en: 6bee6cb09c8f95d2
+  zh: 6d88f538f0b1fd9a
+/deepseek-ai-dsh-web-search-auto:
+  en: c2ce6f0f32530bac
+  zh: 23f9b9f5c1b02afc
+/deepseek-ai-dsh-web-search-auto/summary:
+  en: cbc6ee67077cca9f
+  zh: a6007969dfdd0e6b
+/deepseek-ai-dsh-web-search-auto/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 73b2f9298b7e308c
+/deepseek-ai-dsh-web-search-auto/use-this-package:
+  en: f3e5ef4386d5d5c1
+  zh: ce72a88ebdd47ce4
+/deepseek-ai-dsh-web-search-auto/use-this-package/when-to-choose-it:
+  en: aab675e384ac5707
+  zh: 5c66ac8353b44923
+/deepseek-ai-dsh-web-search-auto/use-this-package/minimal-configuration:
+  en: ec7288cfa67df08e
+  zh: 2e4f275204501672
+/deepseek-ai-dsh-web-search-auto/use-this-package/what-a-search-returns:
+  en: 588e0308679fe9a8
+  zh: 74b135c18c4b503d
+/deepseek-ai-dsh-web-search-auto/use-this-package/failures-and-recovery:
+  en: 3efdfb89df30939e
+  zh: f40f34af982a7857
+/deepseek-ai-dsh-web-search-auto/understand-the-implementation:
+  en: 9842c69ad3636bb3
+  zh: 1144551b2d4b5db0
+/deepseek-ai-dsh-web-search-auto/understand-the-implementation/design-philosophy:
+  en: 3431c34f633e2295
+  zh: f30f1bcfc84d6944
+/deepseek-ai-dsh-web-search-auto/understand-the-implementation/source-map:
+  en: 406f6c9b88e02f9c
+  zh: 7dfdf27a1cda9a53
+/deepseek-ai-dsh-web-search-auto/understand-the-implementation/redirect-policy:
+  en: b0ccea784f12da1d
+  zh: 663e0cb61fa512aa
+/deepseek-ai-dsh-web-search-auto/further-exploration:
+  en: a7ebc149ee29e4af
+  zh: 2ebeaf2af298ee73
+/deepseek-ai-dsh-web-search-auto/model-experience:
+  en: 492f2c130e43068a
+  zh: 2d14787969869951
+/deepseek-ai-dsh-web-search-auto/model-experience/kv-cache-effect:
+  en: 40294c1c31b74824
+  zh: a5a4748ed64822b8
+/deepseek-ai-dsh-web-search-auto/known-limitations-and-deferred-work:
+  en: f43f59a64cd0c19c
+  zh: a91c9aa644afbb05
+/deepseek-ai-dsh-web-search-auto/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 4c879960b94cc733

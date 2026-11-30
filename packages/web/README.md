@@ -32,6 +32,7 @@ Six packages play the web roles; the subsystem reference owns the exhaustive voc
 | [`web-fetch-http/`](web-fetch-http/README.md) | Fetches HTTP(S) pages anonymously | registers on `ctx.web` |
 | [web-search-parallel/](web-search-parallel/README.md) | Searches through Parallel's public Search MCP endpoint, keyless | registers on ctx.web |
 | [web-search-exa/](web-search-exa/README.md) | Searches through Exa's public MCP endpoint, keyless | registers on ctx.web |
+| [web-search-auto/](web-search-auto/README.md) | Runs registered search providers as a fallback chain | registers on ctx.web |
 | [`tool-web/`](tool-web/README.md) | Exposes `web_search` and `web_fetch` to the model | registers on `ctx.tools` |
 
 -----

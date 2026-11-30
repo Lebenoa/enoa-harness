@@ -31,7 +31,8 @@ kind: "package-group"
 | [`web-deepseek-api/`](web-deepseek-api/README.zh.md) | 通过 DeepSeek Search 与 Fetch API 搜索和抓取网页 | 注册到 `ctx.web` |
 | [`web-fetch-http/`](web-fetch-http/README.zh.md) | 匿名抓取 HTTP(S) 页面 | 注册到 `ctx.web` |
 | [`web-search-parallel/`](web-search-parallel/README.zh.md) | 通过 Parallel 公共 Search MCP 端点搜索，免密钥 | 注册到 `ctx.web` |
-| [`web-search-exa/`](web-search-exa/README.zh.md) | 通过 Exa 公共 MCP 端点搜索，免密钥 | 注册到 `ctx.web` |
+| [`web-search-exa/`](web-search-exa/README.zh.md) | 通过 Exa 公共 MCP 端点搜索，免密钥 | 注册到 ctx.web |
+| [web-search-auto/](web-search-auto/README.zh.md) | 将已注册的搜索提供方作为回退链运行 | 注册到 `ctx.web` |
 | [`tool-web/`](tool-web/README.zh.md) | 向模型公开 `web_search` 与 `web_fetch` | 注册到 `ctx.tools` |
 
 -----

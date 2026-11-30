@@ -178,6 +178,19 @@ export class WebRuntime extends TypertRemoteService {
     }
   }
 
+  /**
+   * The registered search provider whose id is given, read-only. Provider
+   * aggregation — one provider delegating to others, such as a fallback
+   * chain — reaches the registry here; every caller that only runs one
+   * search goes through {@link WebRuntime.search}, whose selection rules
+   * stay the single public path.
+   * @param id - registry key of the provider.
+   * @returns the provider, or undefined while none is registered under the id.
+   */
+  getSearchProvider(id: string): WebSearchProvider | undefined {
+    return this.searchProviders.get(id)
+  }
+
   /** Emit `web/providers-changed`, containing each listener's failure so none vetoes the mutation. */
   private emitProvidersChanged(): void {
     for (const listener of this.ctx.events.dispatch('emit', ['web/providers-changed'])) {
