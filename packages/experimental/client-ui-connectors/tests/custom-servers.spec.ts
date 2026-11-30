@@ -298,7 +298,7 @@ it('keeps the fields of the previous config that the form does not show', async 
 it('writes the loading mode the draft names over the one the row had', async () => {
   const b = await bench({ docs: { config: { ...DOCS, toolLoading: 'on-demand' } } })
   await b.service.saveServer({ ...PLAIN, toolLoading: 'search' }, await b.revision(), 'mcp-server-docs')
-  expect(b.options('docs')?.config.toolLoading).toBe('search')
+  expect(b.options('docs')?.config).toEqual({ ...DOCS, headers: {}, toolLoading: 'search' })
 })
 
 it('keeps the grant an OAuth row names, under a server name that could not form a grant key', async () => {
