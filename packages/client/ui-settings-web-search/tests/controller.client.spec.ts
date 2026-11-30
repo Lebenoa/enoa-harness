@@ -3,7 +3,7 @@ import type { SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
 import { RemoteError, stubConfigForm, type StubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import {
   WebSearchCardController,
-  type WebApiSettings, type WebLegacySettings, type WebProviderSelection,
+  type WebApiSettings, type WebChainSettings, type WebLegacySettings, type WebProviderSelection,
 } from '../src/client/web-search-card-controller.ts'
 
 /** Make the stub behave like a Host that accepts every write. */
@@ -72,16 +72,19 @@ function bench(options: { accept?: boolean; configured?: boolean | Record<string
   const web = stubConfigForm<WebProviderSelection>()
   const api = stubConfigForm<WebApiSettings>()
   const legacy = stubConfigForm<WebLegacySettings>()
+  const chain = stubConfigForm<WebChainSettings>()
   if (options.accept === true) {
     acceptWrites(web)
     acceptWrites(api)
     acceptWrites(legacy)
+    acceptWrites(chain)
   }
   const remote = remoteApi(options.configured ?? true)
-  const controller = new WebSearchCardController({ web: web.scope, api: api.scope, legacy: legacy.scope }, options.ctx ?? remote.ctx)
+  const controller = new WebSearchCardController(
+    { web: web.scope, api: api.scope, legacy: legacy.scope, chain: chain.scope }, options.ctx ?? remote.ctx)
   const face = controller.inject()
   return {
-    web, api, legacy, credentials: remote, controller, face, state: () => face.hooks.webSearchCard.getSnapshot(),
+    web, api, legacy, chain, credentials: remote, controller, face, state: () => face.hooks.webSearchCard.getSnapshot(),
   }
 }
 
@@ -103,6 +106,7 @@ function serve(
   b.web.publish({ status: 'ready', writable: true, value: SHIPPED_SELECTION, base: SHIPPED_SELECTION, user: {}, ...selection })
   b.api.publish({ status: 'ready', writable: true, value: composed, base: composed, user: {} })
   b.legacy.publish({ status: 'ready', writable: true, value: legacy, base: legacy, user: {} })
+  b.chain.publish({ status: 'ready', writable: true, value: { chain: 'parallel, exa' }, base: { chain: 'parallel, exa' }, user: {} })
 }
 
 /** Both DeepSeek API providers selected. */
@@ -409,7 +413,8 @@ describe('WebSearchCardController legacy key', () => {
     web.publish({ status: 'ready', writable: true, value: LEGACY_SELECTION, base: LEGACY_SELECTION, user: {} })
     legacy.publish({ status: 'ready', writable: true, value: { apiKeyEnv: 'SERVED_KEY' }, base: {}, user: {} })
     const remote = remoteApi({ SERVED_KEY: true })
-    const controller = new WebSearchCardController({ web: web.scope, api: api.scope, legacy: legacy.scope }, remote.ctx)
+    const controller = new WebSearchCardController(
+      { web: web.scope, api: api.scope, legacy: legacy.scope, chain: stubConfigForm<WebChainSettings>().scope }, remote.ctx)
     try {
       expect(remote.describe).toHaveBeenCalledExactlyOnceWith(['SERVED_KEY'])
       await vi.waitFor(() => { expect(controller.inject().hooks.webSearchCard.getSnapshot().legacyKey?.configured).toBe(true) })
@@ -588,6 +593,61 @@ describe('WebSearchCardController sections', () => {
     ], undefined)
     expect(b.state().count.text).toBe(text.trim() === '' ? '10' : text)
     b.controller.dispose()
+  })
+})
+
+describe('WebSearchCardController chain', () => {
+  /** The shipped providers plus the chain provider in the Search menu. */
+  const WITH_CHAIN = { search: [...SHIPPED_PROVIDERS.search, { id: 'auto' }], fetch: SHIPPED_PROVIDERS.fetch }
+
+  it('shows the chain panel only while the chain provider is selected and its section is served', async () => {
+    const b = bench()
+    try {
+      b.credentials.listProviders.mockResolvedValue({ ok: true, value: WITH_CHAIN })
+      b.controller.refreshProviders()
+      serve(b, { value: { searchProvider: 'auto', fetchProvider: 'http' } })
+      await vi.waitFor(() => { expect(b.state().search.kind).toBe('chain') })
+      // The chain section is served by `serve`, so the panel shows.
+      expect(b.state().chain).toMatchObject({ text: 'parallel, exa', overridden: false })
+      // A selected chain provider whose section is not served degrades to the plugin kind.
+      b.chain.publish({ status: 'unavailable', writable: false })
+      expect(b.state().search.kind).toBe('plugin')
+    } finally { b.controller.dispose() }
+  })
+
+  it('stages and resets chain edits apart from the other sections', async () => {
+    const b = bench({ accept: true })
+    try {
+      b.credentials.listProviders.mockResolvedValue({ ok: true, value: WITH_CHAIN })
+      b.controller.refreshProviders()
+      serve(b, { value: { searchProvider: 'auto', fetchProvider: 'http' } })
+      await vi.waitFor(() => { expect(b.state().search.kind).toBe('chain') })
+      b.face.edit('chain', 'parallel, exa, jina')
+      expect(b.state().chain).toMatchObject({ text: 'parallel, exa, jina', overridden: true })
+      expect(b.state().dirty).toBe(true)
+      b.face.resetField('chain')
+      expect(b.state().chain).toMatchObject({ text: 'parallel, exa', overridden: false })
+      b.face.edit('chain', 'exa')
+      b.face.save()
+      await vi.waitFor(() => { expect(b.state().dirty).toBe(false) })
+      expect(b.chain.mutate).toHaveBeenCalledExactlyOnceWith([{ op: 'set', path: ['chain'], value: 'exa' }], undefined)
+    } finally { b.controller.dispose() }
+  })
+
+  it('saves a dirty chain section before the selection it serves', async () => {
+    const b = bench({ accept: true })
+    try {
+      b.credentials.listProviders.mockResolvedValue({ ok: true, value: WITH_CHAIN })
+      b.controller.refreshProviders()
+      serve(b, { value: { searchProvider: 'auto', fetchProvider: 'http' } })
+      await vi.waitFor(() => { expect(b.state().search.kind).toBe('chain') })
+      b.face.edit('chain', 'exa')
+      b.face.selectProvider('searchProvider', 'exa')
+      b.face.save()
+      await vi.waitFor(() => { expect(b.state().dirty).toBe(false) })
+      // The chain write is the first settings mutation of the save.
+      expect(b.chain.mutate).toHaveBeenCalledBefore(b.web.mutate)
+    } finally { b.controller.dispose() }
   })
 })
 

@@ -3,56 +3,53 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/web/web-search-auto/README.md
 /:
-  en: 6bee6cb09c8f95d2
-  zh: 6d88f538f0b1fd9a
+  en: 3efbff565b301459
+  zh: 85a26fa9166de9bc
 /deepseek-ai-dsh-web-search-auto:
   en: c2ce6f0f32530bac
   zh: 23f9b9f5c1b02afc
 /deepseek-ai-dsh-web-search-auto/summary:
-  en: cbc6ee67077cca9f
-  zh: a6007969dfdd0e6b
+  en: 784908ad211c0d14
+  zh: 8cf4436a01aa1960
 /deepseek-ai-dsh-web-search-auto/table-of-contents:
   en: d152484eb41ac6b4
-  zh: 73b2f9298b7e308c
+  zh: 09388d293f9be9cb
 /deepseek-ai-dsh-web-search-auto/use-this-package:
-  en: f3e5ef4386d5d5c1
-  zh: ce72a88ebdd47ce4
+  en: db57c9be2492bf7f
+  zh: c8f1acdcbddfe4cf
 /deepseek-ai-dsh-web-search-auto/use-this-package/when-to-choose-it:
-  en: aab675e384ac5707
-  zh: 5c66ac8353b44923
+  en: eda3d94bfd9d3590
+  zh: 1d8ee16e29e2354a
 /deepseek-ai-dsh-web-search-auto/use-this-package/minimal-configuration:
-  en: ec7288cfa67df08e
-  zh: 2e4f275204501672
+  en: fd3911274e159eb0
+  zh: 8891ea7581320bc5
 /deepseek-ai-dsh-web-search-auto/use-this-package/what-a-search-returns:
-  en: 588e0308679fe9a8
-  zh: 74b135c18c4b503d
+  en: 33b19879080e1cae
+  zh: 9f5ea67cc92d914f
 /deepseek-ai-dsh-web-search-auto/use-this-package/failures-and-recovery:
-  en: 3efdfb89df30939e
-  zh: f40f34af982a7857
+  en: 9ecb957b1ebb0a28
+  zh: 898a2885dc379d00
 /deepseek-ai-dsh-web-search-auto/understand-the-implementation:
   en: 9842c69ad3636bb3
-  zh: 1144551b2d4b5db0
+  zh: 270ad76cdf1538b6
 /deepseek-ai-dsh-web-search-auto/understand-the-implementation/design-philosophy:
-  en: 3431c34f633e2295
-  zh: f30f1bcfc84d6944
+  en: 0bb8746da63ff6ad
+  zh: ba1539cf2b39d9ad
 /deepseek-ai-dsh-web-search-auto/understand-the-implementation/source-map:
-  en: 406f6c9b88e02f9c
-  zh: 7dfdf27a1cda9a53
-/deepseek-ai-dsh-web-search-auto/understand-the-implementation/redirect-policy:
-  en: b0ccea784f12da1d
-  zh: 663e0cb61fa512aa
+  en: 0fdc8f042a4964be
+  zh: 1525409f9cbd5fbe
 /deepseek-ai-dsh-web-search-auto/further-exploration:
-  en: a7ebc149ee29e4af
-  zh: 2ebeaf2af298ee73
+  en: 928604238193b7ee
+  zh: bb89bb6b6aa46b21
 /deepseek-ai-dsh-web-search-auto/model-experience:
-  en: 492f2c130e43068a
-  zh: 2d14787969869951
+  en: f4bec2cab5ed649d
+  zh: 379197dfba03d4cd
 /deepseek-ai-dsh-web-search-auto/model-experience/kv-cache-effect:
   en: 40294c1c31b74824
-  zh: a5a4748ed64822b8
+  zh: 8ef7a5a9909df18b
 /deepseek-ai-dsh-web-search-auto/known-limitations-and-deferred-work:
-  en: f43f59a64cd0c19c
-  zh: a91c9aa644afbb05
+  en: 19572b7609e366d0
+  zh: 5d985c4505ce93d1
 /deepseek-ai-dsh-web-search-auto/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
-  zh: 4c879960b94cc733
+  zh: e88aeb617ffb74ea

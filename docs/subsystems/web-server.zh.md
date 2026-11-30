@@ -88,10 +88,15 @@ interface Config {
    * over plain HTTP.
    */
   tls?: TlsConfig
-  /** Response compression for socket-backed HTTP requests. @default 'none' */
-  compression?: 'none' | 'gzip'
-  /** Gzip DEFLATE level from 0 through 9. @default 1 */
+  /**
+   * Response compression for socket-backed HTTP requests. `br` serves Brotli to
+   * clients that accept it and Gzip to those that do not. @default 'none'
+   */
+  compression?: 'none' | 'gzip' | 'br'
+  /** Gzip DEFLATE level from 0 through 9; `br` uses it for its Gzip fallback. @default 1 */
   compressionLevel?: number
+  /** Brotli quality from 0 through 11; higher values cost more CPU per response. @default 4 */
+  brotliQuality?: number
   /** Minimum known response length eligible for gzip; unknown-length streams are eligible. @default 1024 */
   compressionThresholdBytes?: number
 }

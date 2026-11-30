@@ -34,6 +34,7 @@ const PROVIDER_LABELS: Record<string, WebSearchSettingsLocaleKey> = {
   [PROVIDER_IDS.legacySearch]: 'providerLegacy',
   [PROVIDER_IDS.localFetch]: 'providerLocal',
   [PROVIDER_IDS.apiFetch]: 'providerDeepSeekFetch',
+  [PROVIDER_IDS.chain]: 'providerChain',
 }
 
 /**
@@ -112,6 +113,14 @@ export function WebSearchCard(props: WebSearchCardProps) {
               overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidMaxUses')} disabled={disabled}
               {...state.maxUses}
               onEdit={(text) => { props.edit('maxUses', text) }} onReset={() => { props.resetField('maxUses') }} />
+          </div>
+        )}
+        {search.kind === 'chain' && (
+          <div className={styles.panel}>
+            <SettingsValueField id="plugin-config-web-search-chain" label={t('chain')} hint={t('chainHint')}
+              overriddenLabel={t('overridden')} resetLabel={t('reset')} invalidLabel={t('invalidNumber')} disabled={disabled}
+              {...state.chain}
+              onEdit={(text) => { props.edit('chain', text) }} onReset={() => { props.resetField('chain') }} />
           </div>
         )}
       </section>

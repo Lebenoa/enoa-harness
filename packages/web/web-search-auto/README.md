@@ -1,5 +1,5 @@
 ---
-description: "The Parallel Web Search backend for ctx.web: how deployments mount paid web search authenticated by a Parallel API key."
+description: "The fallback-chain search provider for ctx.web: one registered `auto` provider that runs the deployment's configured chain of registered search providers in order."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-With `dsh-web-search-parallel`, the harness can run web searches through Parallel and get citeable sources with excerpts, without any DeepSeek credential and with no sign-in: the default path uses Parallel's public keyless Search endpoint under its shared rate limits. An optional API key raises those limits and bills each search to its Parallel account. The provider is the search backend the base bundle mounts by default; `dsh-tool-web` owns the model-facing `web_search` tool.
+`dsh-web-search-auto` registers one search provider under the id `auto` that runs a configured chain of the other registered search providers: each search tries the chain members in order and advances on every failure, so a deployment combines a paid provider with a keyless fallback without writing orchestration of its own. Costs follow whichever member answers. The base bundle mounts it and pins the web service's `searchProvider: auto`; `dsh-tool-web` owns the model-facing `web_search` tool.
 
 ## Table of Contents
 
@@ -25,35 +25,36 @@ With `dsh-web-search-parallel`, the harness can run web searches through Paralle
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the provider in a composition that already loads the web service; it registers as the `parallel` search provider, and the base bundle pins it with `searchProvider: parallel`. It is ready immediately — no key, no login. Setting the `PARALLEL_API_KEY` environment variable or storing the key under the same credential reference only raises the rate limits and moves billing to the key's account.
+Mount the provider in a composition that already loads the web service; it registers as the `auto` search provider, and the base bundle pins it with `searchProvider: auto`. The provider is selectable immediately and answers readiness per search through its members. Its `chain` field names the member ids, comma-separated, tried first-to-last; the shipped default is `parallel, exa`, and the Web search settings page edits the same field under the chain panel.
 
 ### When to choose it
 
-Choose this backend when a deployment needs web search that bills its own Parallel account instead of a model provider's: one HTTP request per search, no auxiliary model call, and a credential that rotates through the credentials store or the launch environment.
+Choose this provider when a deployment wants web search to survive one backend's failure or rate limit: a keyless provider first and a paid one as backup, or the reverse. It is not a parallel dispatcher — members run one at a time, and a search is only as fast as the members it needs.
 
 ### Minimal configuration
 
 ```yaml
 - name: '@deepseek-ai/dsh-web'
   config:
-    searchProvider: parallel
-- name: '@deepseek-ai/dsh-web-search-parallel'
+    searchProvider: auto
+- name: '@deepseek-ai/dsh-web-search-auto'
+  config:
+    chain: parallel, exa
 ```
 
 | Field | Default | Meaning |
 |---|---|---|
-| `apiKeyEnv` | `PARALLEL_API_KEY` | Credential reference of the optional Parallel API key |
-| `mode` | `advanced` | Search preset the paid API runs (`turbo`, `fast`, `basic`, `advanced`) |
+| `chain` | `parallel, exa` | Comma-separated registered provider ids, tried in order; unknown names are skipped with a warning |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-web-search-parallel) is the exhaustive source for every accepted field and its JSDoc.
+The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-web-search-auto) is the exhaustive source for every accepted field and its JSDoc.
 
 ### What a search returns
 
-A successful call yields a `WebSearchResult` whose sources keep the backend's order: each URL with its title when available, the first excerpt as the display `snippet`, the joined excerpts as the model-facing `summary`, and the estimated publication date when the API supplies one. The seam truncates sources to the request's `maxResults`.
+The first member that answers successfully supplies the result unchanged: `auto` adds nothing and rewrites nothing, so a member's sources, snippets, and summaries reach the model exactly as that member documents. A member whose id the registry does not hold is skipped with a logged warning, and an id that resolves to an unavailable member advances the chain like any other failure.
 
 ### Failures and recovery
 
-Failures throw `WebError` with a machine-routable code: `WEB_PROVIDER_CREDENTIAL_MISSING` when the API rejects the key (HTTP 401/403), `WEB_PROVIDER_ERROR` for other endpoint failures, malformed bodies, and the keyless endpoint's shared rate limit (HTTP 429, whose message names a configured key as the recovery), and `WEB_ABORTED` on cancellation. A request that carries the key never follows a redirect, so the key cannot reach another origin.
+A member failure advances the chain — endpoint errors, rate limits, missing credentials, unavailability — because "this backend cannot serve now" is what the next member answers. The caller's own cancellation (`WEB_ABORTED`) is never retried. When every member fails, the search fails with an aggregated error naming each attempt, in chain order.
 
 -----
 
@@ -67,18 +68,14 @@ This section explains the design decisions behind the provider; the observable b
 
 ### Design philosophy
 
-One request, one mapping, two transports. The provider sends the search query as the `search_queries` single-element array. With a key it reads the key through the shared credentials helpers (`resolveCredentialRef`, `credentialRefConfigured`, `normalizeApiKey`) so a mounted credentials service is authoritative and only its absence falls back to the launch environment. Without a key it calls Parallel's public Search MCP endpoint keylessly; that endpoint requires an `objective`, which the query also supplies, and answers a result the same shape as the paid API. Both paths validate every response field before projecting it; nothing from a response reaches an error message except the backend's own failure detail.
+Resolve late, advance on anything. Members are resolved through the registry at search time, not at registration, so providers that mount or unmount after this one join or leave the chain without touching it. Every member failure advances — the chain distinguishes only the caller's own cancellation — and a skip never fails a search. The chain adds no result mapping: the first successful member's answer is the search's answer.
 
 ### Source map
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Plugin entry: config schema, credential resolution, provider registration |
-| [`src/chain.ts`](src/chain.ts) | The `ParallelSearchProvider`: paid and keyless dispatch, redirect rejection, response validation |
-
-### Redirect policy
-
-The paid path's fetch runs with `redirect: 'error'`, so a redirect response fails the search before any target is contacted. This is the web group's rule for credential-bearing providers: the configured endpoint necessarily receives the key, and no other origin ever does. The keyless path sends no credential.
+| [`src/index.ts`](src/index.ts) | Plugin entry: config schema, live chain reads, provider registration |
+| [`src/chain.ts`](src/chain.ts) | The `AutoSearchProvider`: ordered member dispatch, skip warnings, aggregated failure |
 
 </details>
 
@@ -91,16 +88,16 @@ Read these pages when the package-level contract is not enough. They move from t
 
 - [Web subsystem](../../../docs/subsystems/web.md) — the exhaustive search request/result vocabulary and error codes.
 - [Web package map](../README.md) — the package family and each role.
-- [dsh-web](../web/README.md) — the web service this provider registers into.
+- [dsh-web](../web/README.md) — the web service this provider registers into and the registry the chain reads.
 - [dsh-tool-web](../tool-web/README.md) — the model-facing `web_search` tool.
-- [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-web-search-parallel) — every accepted config field and its source declaration.
+- [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-web-search-auto) — every accepted config field and its source declaration.
 
 -----
 
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, through `dsh-tool-web`, which renders this provider's sources under its search-result wrapper while the endpoint, key, and request shape remain hidden. A failure reaches the model as its coded message.
+Indirectly, through `dsh-tool-web`, which renders the answering member's sources under its search-result wrapper while the chain order and member identities remain hidden. A total failure reaches the model as the aggregated error's coded message.
 
 #### KV Cache effect
 
@@ -114,8 +111,7 @@ No direct invalidation; the named consumer owns any request-prefix changes.
 These limits define when the provider is unsafe or a poor fit. They are current package constraints.
 
 - **A double failure doubles the latency** — two sequential member requests run before an error surfaces; the chain never races members in parallel.
-- **One query per request** — the seam's `query` supplies both `objective` and the single `search_queries` entry; the API's multi-query feature is not exposed.
-- **No fetch** — Parallel's Extract API is not mounted; `web_fetch` keeps the anonymous `http` fetch provider.
+- **No per-member results** — the chain returns the first successful member's answer; it cannot merge or rank results across members.
 
 <a id="dev-note"></a>
 ### Dev Note

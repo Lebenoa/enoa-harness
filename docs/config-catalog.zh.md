@@ -6039,7 +6039,7 @@ export interface Config {
 
 - `inject`: `web`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/web/web-search-auto/src/index.ts:23`](../packages/web/web-search-auto/src/index.ts)
+- `source`: [`packages/web/web-search-auto/src/index.ts:21`](../packages/web/web-search-auto/src/index.ts)
 
 ```ts config-catalog
 /** Settings read by the next search without re-registering the provider. */
@@ -6091,7 +6091,7 @@ export interface Config {
 
 - `inject`: `web`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/web/web-search-exa/src/index.ts:26`](../packages/web/web-search-exa/src/index.ts)
+- `source`: [`packages/web/web-search-exa/src/index.ts:22`](../packages/web/web-search-exa/src/index.ts)
 
 ```ts config-catalog
 /** Settings read by the next search without re-registering the provider. */
@@ -6109,7 +6109,7 @@ export interface Config {
 
 - `inject`: `web`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/web/web-search-parallel/src/index.ts:28`](../packages/web/web-search-parallel/src/index.ts)
+- `source`: [`packages/web/web-search-parallel/src/index.ts:24`](../packages/web/web-search-parallel/src/index.ts)
 
 ```ts config-catalog
 /** Settings read by the next search without re-registering the provider. */

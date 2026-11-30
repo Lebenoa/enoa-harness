@@ -92,6 +92,17 @@ function plugins(): WebSearchCardState {
   }
 }
 
+/** The fallback chain provider selected, with its member-list panel. */
+function chain(): WebSearchCardState {
+  const base = shipped()
+  return {
+    ...base,
+    search: { selected: 'auto', kind: 'chain', auto: false, options: [{ id: 'auto', missing: false }] },
+    searchBilling: undefined,
+    chain: field('parallel, exa'),
+  }
+}
+
 function cardActions() {
   return {
     edit: vi.fn(), resetField: vi.fn(), selectProvider: vi.fn(), selectBilling: vi.fn(), retryProviders: vi.fn(), save: vi.fn(),
@@ -285,6 +296,29 @@ describe('WebSearchCard', () => {
     fireEvent.click(search.getByRole('button', { name: en.reset }))
     expect(actions.edit.mock.calls).toEqual([['count', '30']])
     expect(actions.resetField.mock.calls).toEqual([['count']])
+  })
+
+  it('shows the chain member list in a panel while the chain provider is selected', () => {
+    renderPage(chain())
+    expect(searchMenu().textContent).toBe(en.providerChain)
+    expect(region(en.searchSection).getByLabelText(en.chain)).toHaveProperty('value', 'parallel, exa')
+    // No other section carries a text control, and fetch shows no panel.
+    expect(region(en.fetchSection).queryByRole('textbox')).toBeNull()
+  })
+
+  it('edits and resets the chain member list under its own name', () => {
+    const { actions } = renderPage({ ...chain(), chain: field('parallel, exa', { overridden: true }) })
+    const search = region(en.searchSection)
+    fireEvent.change(search.getByLabelText(en.chain), { target: { value: 'exa' } })
+    fireEvent.click(search.getByRole('button', { name: en.reset }))
+    expect(actions.edit.mock.calls).toEqual([['chain', 'exa']])
+    expect(actions.resetField.mock.calls).toEqual([['chain']])
+  })
+
+  it('gives a non-chain plugin provider no panel', () => {
+    renderPage(plugins())
+    expect(region(en.searchSection).queryByRole('textbox')).toBeNull()
+    expect(region(en.searchSection).getByText(en.pluginProviderHint)).toBeTruthy()
   })
 
   it('shows the DeepSeek search guide after the Search API description, and the Fetch API description', () => {

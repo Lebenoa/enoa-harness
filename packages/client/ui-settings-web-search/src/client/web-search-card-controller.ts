@@ -46,6 +46,8 @@ export const WEB_SEARCH_NS = 'web-search-deepseek'
 export const WEB_API_NS = 'web-deepseek-api'
 /** Namespace of the web service's provider selection. */
 export const WEB_NS = 'web'
+/** Namespace of the chain provider's member list. */
+export const WEB_CHAIN_NS = 'web-search-auto'
 
 /** Provider ids of the official providers whose settings this page edits. */
 export const PROVIDER_IDS = {
@@ -53,6 +55,7 @@ export const PROVIDER_IDS = {
   legacySearch: 'deepseek-official',
   localFetch: 'http',
   apiFetch: 'deepseek-fetch-api',
+  chain: 'auto',
 } as const
 
 /**
@@ -71,7 +74,7 @@ const DEFAULT_API_KEY_REF = 'DEEPSEEK_API_KEY'
 const API_KEY_FIELD = 'legacyApiKey'
 
 /** Settings-section fields the face edits as text. */
-export type WebSectionField = 'count' | 'messagesBaseURL' | 'maxUses'
+export type WebSectionField = 'count' | 'messagesBaseURL' | 'maxUses' | 'chain'
 
 /** The legacy key control. */
 export type WebApiKeyField = 'legacyApiKey'
@@ -118,6 +121,12 @@ export interface WebApiSettings {
   readonly fetchApiKeyEnv?: string
 }
 
+/** The chain provider's member list, edited as one comma-separated field. */
+export interface WebChainSettings {
+  /** Registered provider ids the chain tries in order. */
+  chain?: string
+}
+
 /** One capability's billing menu. */
 export interface WebBillingState {
   /** The staged billing; a section that carries none reads as `auto`. */
@@ -144,7 +153,7 @@ export interface WebProviderOption {
 }
 
 /** What the Search section shows for its selected provider. */
-export type WebSearchKind = 'deepseek' | 'legacy' | 'plugin' | 'none'
+export type WebSearchKind = 'deepseek' | 'legacy' | 'chain' | 'plugin' | 'none'
 /** What the Fetch section shows for its selected provider. */
 export type WebFetchKind = 'local' | 'deepseek' | 'plugin' | 'none'
 
@@ -196,6 +205,8 @@ export interface WebSearchCardState extends SettingsFormShell {
   maxUses: SettingsFieldState
   /** Legacy key control, present only while the legacy provider is selected. */
   legacyKey: WebApiKeyState | undefined
+  /** The chain provider's member list, shown in the Search section while it selects the chain provider. */
+  chain: SettingsFieldState
 }
 
 /** The registration-side face the page's slot entry injects. */
@@ -237,6 +248,8 @@ export interface WebSearchCardScopes {
   api: SettingsFormScope<WebApiSettings>
   /** Legacy Messages search settings. */
   legacy: SettingsFormScope<WebLegacySettings>
+  /** The chain provider's member list. */
+  chain: SettingsFormScope<WebChainSettings>
 }
 
 /** What the credentials domain last reported for the legacy key control. */
@@ -257,6 +270,7 @@ export class WebSearchCardController {
   private readonly selection: SettingsFormModel<WebProviderSelection>
   private readonly api: SettingsFormModel<WebApiSettings>
   private readonly legacy: SettingsFormModel<WebLegacySettings>
+  private readonly chain: SettingsFormModel<WebChainSettings>
   private readonly store: SnapshotStore<WebSearchCardState>
   private readonly unsubscribe: (() => void)[]
   private credential: CredentialState
@@ -309,11 +323,12 @@ export class WebSearchCardController {
         return Number.isInteger(value) && value >= 1 ? { kind: 'set', value } : undefined
       } },
     ])
+    this.chain = new SettingsFormModel(scopes.chain, [settingsTextField('chain')])
     this.selectionServed = this.selection.shell().available
     this.store = createSnapshotStore(this.projection())
     this.unsubscribe = [
-      ...[this.selection, this.api, this.legacy].map(form => form.bind(() => form.shell()).subscribe(() => { this.publish() })),
-      ...[scopes.web, scopes.api, scopes.legacy].map(scope => scope.subscribe(() => { this.queueCredentialRead() })),
+      ...[this.selection, this.api, this.legacy, this.chain].map(form => form.bind(() => form.shell()).subscribe(() => { this.publish() })),
+      ...[scopes.web, scopes.api, scopes.legacy, scopes.chain].map(scope => scope.subscribe(() => { this.queueCredentialRead() })),
       scopes.web.subscribe(() => {
         // The provider list comes from the web service; a Host that starts
         // serving it registers providers this page has not read.
@@ -382,6 +397,7 @@ export class WebSearchCardController {
     if (id === '' || !this.registered('search', id)) return 'none'
     if (id === PROVIDER_IDS.apiSearch) return this.api.shell().available ? 'deepseek' : 'none'
     if (id === PROVIDER_IDS.legacySearch) return this.legacy.shell().available ? 'legacy' : 'none'
+    if (id === PROVIDER_IDS.chain) return this.chain.shell().available ? 'chain' : 'plugin'
     return this.providers === undefined ? 'none' : 'plugin'
   }
 
@@ -432,7 +448,7 @@ export class WebSearchCardController {
 
   private projection(): WebSearchCardState {
     const primary = this.selection.shell()
-    const served = [primary, this.api.shell(), this.legacy.shell()].filter(item => item.available)
+    const served = [primary, this.api.shell(), this.legacy.shell(), this.chain.shell()].filter(item => item.available)
     const shell: SettingsFormShell = {
       available: primary.available,
       writable: served.every(item => item.writable),
@@ -465,6 +481,7 @@ export class WebSearchCardController {
       fetchBilling: this.fetchKind() === 'deepseek' ? this.billing('fetch') : undefined,
       messagesBaseURL: this.legacy.field('baseURL'),
       maxUses: this.legacy.field('maxUses'),
+      chain: this.chain.field('chain'),
       legacyKey: this.keyShown() ? { ...this.selection.field(API_KEY_FIELD), ...this.credential } : undefined,
     }
   }
@@ -577,6 +594,7 @@ export class WebSearchCardController {
       hooks: { webSearchCard: this.store },
       edit: (field, text) => {
         if (field === 'legacyApiKey') { this.editKey(text); return }
+        if (field === 'chain') { this.chain.actions().edit('chain', text); return }
         if (field === 'messagesBaseURL' || field === 'maxUses') {
           this.legacy.actions().edit(field === 'messagesBaseURL' ? 'baseURL' : field, text)
           return
@@ -584,6 +602,7 @@ export class WebSearchCardController {
         this.api.actions().edit(field, text)
       },
       resetField: (field) => {
+        if (field === 'chain') { this.chain.actions().resetField('chain'); return }
         const form = field === 'messagesBaseURL' || field === 'maxUses' ? this.legacy : this.api
         form.actions().resetField(field === 'messagesBaseURL' ? 'baseURL' : field)
       },
@@ -593,7 +612,7 @@ export class WebSearchCardController {
       resolveText: text => this.ctx.locale.resolveText(text),
       save: () => { void this.save() },
       discard: () => {
-        for (const form of [this.selection, this.api, this.legacy]) form.actions().discard()
+        for (const form of [this.selection, this.api, this.legacy, this.chain]) form.actions().discard()
       },
     }
   }
@@ -636,7 +655,7 @@ export class WebSearchCardController {
   private async save(): Promise<void> {
     const state = this.projection()
     if (!state.available || state.invalid || state.saving) return
-    for (const form of [this.api, this.legacy]) {
+    for (const form of [this.api, this.legacy, this.chain]) {
       if (!form.shell().available || !form.shell().dirty) continue
       await form.save()
       if (form.shell().failed) return
@@ -664,6 +683,6 @@ export class WebSearchCardController {
   dispose(): void {
     this.disposed = true
     for (const off of this.unsubscribe) off()
-    for (const form of [this.selection, this.api, this.legacy]) form.dispose()
+    for (const form of [this.selection, this.api, this.legacy, this.chain]) form.dispose()
   }
 }
