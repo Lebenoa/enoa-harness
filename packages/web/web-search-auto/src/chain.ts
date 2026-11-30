@@ -65,9 +65,14 @@ export class AutoSearchProvider implements WebSearchProvider {
   }
 
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
+    const chain = this.deps.resolveChain()
+    if (chain.length === 0) {
+      this.deps.warn('the configured chain names no member; every search fails until the configuration names one')
+    }
     const attempts: { readonly id: string; readonly message: string }[] = []
     let warnedSelf = false
-    for (const id of this.deps.resolveChain()) {
+    for (const id of chain) {
+      if (aborted(signal)) throw cancellation()
       if (id === this.id) {
         if (!warnedSelf) {
           warnedSelf = true
@@ -88,6 +93,10 @@ export class AutoSearchProvider implements WebSearchProvider {
         return await member.search(request, signal)
       } catch (error: unknown) {
         if (error instanceof WebError && error.code === 'WEB_ABORTED') throw error
+        // A member that does not wrap the caller's cancellation, and a member
+        // that failed for its own reasons after the caller gave up, must both
+        // end the chain: no later member runs for an aborted search.
+        if (aborted(signal) || isAbortError(error)) throw cancellation(error)
         attempts.push({ id, message: messageOf(error) })
       }
     }
@@ -96,6 +105,23 @@ export class AutoSearchProvider implements WebSearchProvider {
       : attempts.map(attempt => `${attempt.id}: ${attempt.message}`).join('; ')
     throw new WebError(`every search provider in the chain failed (${detail})`, 'WEB_PROVIDER_ERROR')
   }
+}
+
+/** Whether the caller's cancellation has reached the chain through its signal. A function call, not an inline
+ * comparison: the signal can abort during an awaited member, which type narrowing across the loop-top check hides. */
+function aborted(signal?: AbortSignal): boolean {
+  return signal?.aborted === true
+}
+
+/** Whether the caller's cancellation reached this point, through the signal or an unwrapped member abort. */
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError'
+}
+
+/** The chain's own cancellation error for an abort a member did not wrap. */
+function cancellation(error?: unknown): WebError {
+  return new WebError('the search was aborted while the chain ran', 'WEB_ABORTED',
+    ...error === undefined ? [] : [{ cause: error }] as const)
 }
 
 /** The message of a thrown failure, for the aggregated report. */

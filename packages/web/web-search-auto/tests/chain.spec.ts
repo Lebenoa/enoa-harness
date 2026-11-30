@@ -99,4 +99,34 @@ describe('AutoSearchProvider', () => {
     })
     expect(warns).toHaveLength(1)
   })
+
+  it('surfaces a member abort the member did not wrap, without advancing', async () => {
+    const raw = member('raw', async () => { throw new DOMException('fetch aborted', 'AbortError') })
+    const next = member('exa', async () => OK)
+    const p = auto([raw, next], ['raw', 'exa'])
+    await expect(p.search({ query: 'q' })).rejects.toMatchObject({
+      code: 'WEB_ABORTED',
+      message: expect.stringContaining('the search was aborted while the chain ran') as string,
+    })
+    expect(next.search).not.toHaveBeenCalled()
+  })
+
+  it('never advances after the caller aborted, even when the member failed for its own reasons', async () => {
+    const controller = new AbortController()
+    const first = member('parallel', async () => {
+      controller.abort()
+      throw new WebError('HTTP 429', 'WEB_PROVIDER_ERROR')
+    })
+    const next = member('exa', async () => OK)
+    const p = auto([first, next], ['parallel', 'exa'])
+    await expect(p.search({ query: 'q' }, controller.signal)).rejects.toMatchObject({ code: 'WEB_ABORTED' })
+    expect(next.search).not.toHaveBeenCalled()
+  })
+
+  it('warns once per search when the configured chain names no member', async () => {
+    const warns: string[] = []
+    const p = auto([], [], (message) => { warns.push(message) })
+    await expect(p.search({ query: 'q' })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR' })
+    expect(warns).toEqual(['the configured chain names no member; every search fails until the configuration names one'])
+  })
 })

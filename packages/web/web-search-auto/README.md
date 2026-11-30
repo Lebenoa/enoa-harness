@@ -54,7 +54,7 @@ The first member that answers successfully supplies the result unchanged: `auto`
 
 ### Failures and recovery
 
-A member failure advances the chain — endpoint errors, rate limits, missing credentials, unavailability — because "this backend cannot serve now" is what the next member answers. The caller's own cancellation (`WEB_ABORTED`) is never retried. When every member fails, the search fails with an aggregated error naming each attempt, in chain order.
+A member failure advances the chain — endpoint errors, rate limits, missing credentials, unavailability — because "this backend cannot serve now" is what the next member answers. The caller's own cancellation (`WEB_ABORTED`) is never retried, whether a member wraps it or not: an unwrapped abort, or a member that fails after the caller's signal has aborted, surfaces as `WEB_ABORTED` and no later member runs. A chain that names no member warns on every search and fails with `no chain member could run`. When every member fails, the search fails with an aggregated error naming each attempt, in chain order.
 
 -----
 
