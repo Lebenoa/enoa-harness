@@ -45,7 +45,7 @@ The served HTML carries one document base, `<base href="./">`, ahead of every in
 
 The fallback's synchronous `auth` selector requires `required` for root and configured-index requests and declares other files `anonymous`. WebServer centralizes admission through Connection before file serving; anonymous assets skip credential verification, not Connection's source policy. The resource receives the admitted Peer directly and captures it for index rendering without another authentication call. Token middleware handles the root Cookie exchange before routing. After reading index bytes, rendering checks that both request and Peer remain live.
 
-Browsers revalidate every served file except the index. Such a response carries `cache-control: no-cache` and a weak ETag built from a SHA-1 of the file's bytes, so a file whose content changes gets a new ETag even when its name stays the same; a request whose `If-None-Match` equals the current ETag receives an empty 304. The rendered index carries no cache headers.
+Content-hashed build output under `assets/` is served `cache-control: public, max-age=31536000, immutable` with no ETag: Vite names each file after its content, so one URL keeps one body for the life of the build and neither revalidation nor a per-request hash is warranted. Every other served file except the index is revalidated instead: such a response carries `cache-control: no-cache` and a weak ETag built from a SHA-1 of the file's bytes, so a file whose content changes gets a new ETag even when its name stays the same; a request whose `If-None-Match` equals the current ETag receives an empty 304. The rendered index carries no cache headers.
 
 ### Observable failures
 

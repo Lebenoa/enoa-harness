@@ -66,6 +66,8 @@ async function loadComposition(): Promise<Context> {
   await writeFile(join(dist, 'manifest.webmanifest'), '{}')
   await writeFile(join(dist, 'icon-192.png'), 'PNG')
   await mkdir(join(dist, 'empty'))
+  await mkdir(join(dist, 'assets'))
+  await writeFile(join(dist, 'assets', 'index-BeE8uOOg.js'), 'export {}')
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
     "- name: '@deepseek-ai/dsh-credentials-local'",
@@ -383,6 +385,21 @@ describe('real Loader composition', () => {
     await expect(read('/bad%00path')).rejects.toThrow()
     await rm(join(root!, 'dist', 'index.html'))
     expect((await read('/')).status).toBe(404)
+  })
+
+  it('serves content-hashed assets as immutable without an ETag hash', { timeout: 60_000 }, async () => {
+    const loaded = await loadComposition()
+    const base = `http://127.0.0.1:${String(loaded.webServer.port)}`
+    const response = await fetch(`${base}/assets/index-BeE8uOOg.js`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    expect(response.headers.get('etag')).toBeNull()
+    expect(await response.text()).toBe('export {}')
+
+    // A root-level file keeps revalidation: its name carries no content hash.
+    const rootFile = await fetch(`${base}/app.js`)
+    expect(rootFile.headers.get('cache-control')).toBe('no-cache')
+    expect(rootFile.headers.get('etag')).toMatch(/^W\//)
   })
 
   it('lets browsers revalidate every file except the index', { timeout: 60_000 }, async () => {

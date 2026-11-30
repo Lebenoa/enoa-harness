@@ -88,6 +88,17 @@ function bytesBody(bytes: Uint8Array): ReadableStream<Uint8Array> {
  * `cache-control: no-cache` and a weak ETag from a SHA-1 of its bytes, and a
  * request whose `If-None-Match` equals that ETag receives an empty 304.
  */
+/**
+ * Whether a dist path is content-hashed build output. Vite writes every
+ * `assets/` file with its content hash in the name, so one URL keeps one body
+ * for the life of the build and needs neither revalidation nor an ETag hash.
+ * @param pathname - the request path.
+ * @returns whether the response may be cached indefinitely.
+ */
+function immutableAsset(pathname: string): boolean {
+  return pathname.startsWith('/assets/')
+}
+
 async function serveStatic(
   request: Request, distRoot: string, distIndex: string,
   renderIndex?: (html: string) => string,
@@ -107,10 +118,15 @@ async function serveStatic(
       headers = { 'content-type': HTML_MIME }
     } else {
       body = await readFile(target)
-      // Weak: gzip changes the transferred bytes.
-      const cache = { 'cache-control': 'no-cache', etag: `W/"${createHash('sha1').update(body).digest('base64url')}"` }
-      if (request.headers.get('if-none-match') === cache.etag) return new Response(null, { status: 304, headers: cache })
-      headers = { 'content-type': MIME[extname(target)] ?? 'application/octet-stream', ...cache }
+      const contentType = MIME[extname(target)] ?? 'application/octet-stream'
+      if (immutableAsset(new URL(request.url).pathname)) {
+        headers = { 'content-type': contentType, 'cache-control': 'public, max-age=31536000, immutable' }
+      } else {
+        // Weak: gzip changes the transferred bytes.
+        const cache = { 'cache-control': 'no-cache', etag: `W/"${createHash('sha1').update(body).digest('base64url')}"` }
+        if (request.headers.get('if-none-match') === cache.etag) return new Response(null, { status: 304, headers: cache })
+        headers = { 'content-type': contentType, ...cache }
+      }
     }
   } catch (error) {
     // Only absent or non-file targets are 404; other filesystem failures reach
