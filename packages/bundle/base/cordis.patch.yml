@@ -452,17 +452,22 @@
         argumentsPreviewChars: 500
 
     # The shared base enables the stable model-facing web_search and web_fetch
-    # tools. Enoa composes no search provider of its own: plugins or the
-    # deployment add one, and dsh-tool-web hides web_search until a provider is
-    # ready. Anonymous fetch accepts only public HTTP(S) destinations, resolves
-    # and validates every destination, and pins every actual connection.
+    # tools. Parallel Web Search is the default search backend: it bills its
+    # own account and authenticates with PARALLEL_API_KEY, and dsh-tool-web
+    # keeps web_search hidden until that key is configured. Anonymous fetch
+    # accepts only public HTTP(S) destinations, resolves and validates every
+    # destination, and pins every actual connection.
     - id: web
       name: '@deepseek-ai/dsh-web'
       config:
+        searchProvider: parallel
         fetchProvider: http
 
     - id: web-fetch-http
       name: '@deepseek-ai/dsh-web-fetch-http'
+
+    - id: web-search-parallel
+      name: '@deepseek-ai/dsh-web-search-parallel'
 
     - id: tool-web
       name: '@deepseek-ai/dsh-tool-web'

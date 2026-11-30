@@ -3191,8 +3191,8 @@ export interface StdioConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` lists the server's tools for agents to load instead of registering them (default `eager`). */
-  toolLoading: 'eager' | 'on-demand'
+  /** `on-demand` defers a server's tools to the loader; `search` omits the name catalog too (default `eager`). */
+  toolLoading: 'eager' | 'on-demand' | 'search'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }
@@ -3227,8 +3227,8 @@ export interface StreamableHttpConfig {
   maxInstructionBytes?: number
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` lists the server's tools for agents to load instead of registering them (default `eager`). */
-  toolLoading: 'eager' | 'on-demand'
+  /** `on-demand` defers a server's tools to the loader; `search` omits the name catalog too (default `eager`). */
+  toolLoading: 'eager' | 'on-demand' | 'search'
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }
@@ -3310,8 +3310,8 @@ export interface McpManagedServerEntry {
   closeTimeoutMs?: number
   /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */
   reconnect?: ReconnectConfig
-  /** `on-demand` keeps the server's tools out of every tool list until an agent loads them; default `eager`. */
-  toolLoading: 'eager' | 'on-demand'
+  /** `on-demand` defers a server's tools to the loader; `search` omits their names too; default `eager`. */
+  toolLoading: 'eager' | 'on-demand' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-mcp-manager -->
@@ -6056,6 +6056,26 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-search-deepseek -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-search-parallel -->
+<a id="deepseek-aidsh-web-search-parallel"></a>
+
+## `@deepseek-ai/dsh-web-search-parallel`
+
+- `inject`: `web`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/web/web-search-parallel/src/index.ts:27`](../packages/web/web-search-parallel/src/index.ts)
+
+```ts config-catalog
+/** Settings read by the next search without re-registering the provider. */
+export interface Config {
+  /** Credential reference of the Parallel API key. Defaults to `PARALLEL_API_KEY`. */
+  apiKeyEnv: Volatile<string>
+  /** Search preset the API runs; `advanced` gives the highest quality and is the service's own default. */
+  mode: Volatile<'turbo' | 'fast' | 'basic' | 'advanced'>
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-search-parallel -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-webhook-github -->
 <a id="deepseek-aidsh-webhook-github"></a>

@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/web/web-search-parallel/README.md
+/:
+  en: 6bee6cb09c8f95d2
+  zh: 6d88f538f0b1fd9a
+/deepseek-ai-dsh-web-search-parallel:
+  en: c9b880c8be83e7d6
+  zh: ff35b9bc66f6ce22
+/deepseek-ai-dsh-web-search-parallel/summary:
+  en: cbc6ee67077cca9f
+  zh: a6007969dfdd0e6b
+/deepseek-ai-dsh-web-search-parallel/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 73b2f9298b7e308c
+/deepseek-ai-dsh-web-search-parallel/use-this-package:
+  en: f3e5ef4386d5d5c1
+  zh: ce72a88ebdd47ce4
+/deepseek-ai-dsh-web-search-parallel/use-this-package/when-to-choose-it:
+  en: aab675e384ac5707
+  zh: 5c66ac8353b44923
+/deepseek-ai-dsh-web-search-parallel/use-this-package/minimal-configuration:
+  en: ec7288cfa67df08e
+  zh: 2e4f275204501672
+/deepseek-ai-dsh-web-search-parallel/use-this-package/what-a-search-returns:
+  en: 588e0308679fe9a8
+  zh: 74b135c18c4b503d
+/deepseek-ai-dsh-web-search-parallel/use-this-package/failures-and-recovery:
+  en: 3efdfb89df30939e
+  zh: f40f34af982a7857
+/deepseek-ai-dsh-web-search-parallel/understand-the-implementation:
+  en: 9842c69ad3636bb3
+  zh: 1144551b2d4b5db0
+/deepseek-ai-dsh-web-search-parallel/understand-the-implementation/design-philosophy:
+  en: 3431c34f633e2295
+  zh: f30f1bcfc84d6944
+/deepseek-ai-dsh-web-search-parallel/understand-the-implementation/source-map:
+  en: 7620754321c20b80
+  zh: 10f52afe4db0b43c
+/deepseek-ai-dsh-web-search-parallel/understand-the-implementation/redirect-policy:
+  en: b0ccea784f12da1d
+  zh: 67061719435e7e22
+/deepseek-ai-dsh-web-search-parallel/further-exploration:
+  en: a7ebc149ee29e4af
+  zh: 2ebeaf2af298ee73
+/deepseek-ai-dsh-web-search-parallel/model-experience:
+  en: 492f2c130e43068a
+  zh: 2d14787969869951
+/deepseek-ai-dsh-web-search-parallel/model-experience/kv-cache-effect:
+  en: 40294c1c31b74824
+  zh: a5a4748ed64822b8
+/deepseek-ai-dsh-web-search-parallel/known-limitations-and-deferred-work:
+  en: e866930674e76de2
+  zh: 54750dd22139c792
+/deepseek-ai-dsh-web-search-parallel/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 4c879960b94cc733
