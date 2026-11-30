@@ -2,73 +2,55 @@
 
 English | [中文](README.zh.md)
 
-Enoa Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+Enoa Harness is a fork of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`), an open-source agent harness built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis). The architecture and its design rationale are described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+## What this fork changes, and why
 
-Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+This fork exists to run one personal deployment with its own identity, provider setup, and local-first defaults, while following upstream's architecture. The changes:
 
-## Developer preview
+- **Independent branding** — the Enoa name and character artwork replace the DeepSeek whale in the UI mark, favicon, PWA and desktop icons, and tray bitmap.
+- **No DeepSeek defaults** — shipped profiles drop the DeepSeek account and model rows, and no default model is selected until one is configured, so the harness runs against any provider from the first boot.
+- **Telemetry is opt-in** — session upload defaults to off and needs explicit consent in Settings; nothing phones home without a choice.
+- **Host restart from Settings** — a confirmed restart of the running Host lives in Settings → General, so client-bundle and plugin changes reach a running deployment without touching the terminal.
+- **MCP servers through Connectors** — custom MCP servers are manager rows that the Plugins → Connectors tab lists, edits, and switches; each server's tool loading mode (up front, on demand, or search first) is editable there.
+- **OLED dark theme** — a pure-black theme preference for OLED displays, alongside the standard light and dark themes.
+- **Windows-first validation** — the repository's verification scripts (Cordis config, NodeNext types, client consumer types, vendor rescoping) run on Windows, where upstream ran them on POSIX shells.
 
-Enoa Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+The fork publishes no npm package and keeps no DeepSeek community channels; general bug reports and features belong upstream.
 
-Review the [safety notice](SAFETY.md) before running the project.
+<a id="run"></a>
+
+<a id="run-from-source"></a>
 
 ## Run
 
-### Run from `npm`
-
-Install `Node.js`, then run:
+Run from a repository checkout:
 
 ```sh
-npx @deepseek-ai/dsh web
-```
-
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
-
-### Run from source
-
-To run from a repository checkout:
-
-```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/Lebenoa/enoa-harness.git
+cd enoa-harness
 pnpm install
 pnpm run build
 pnpm dsh web
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+`pnpm run build` prepares the repository artifacts. `pnpm dsh web` starts the Web UI at `http://127.0.0.1:3080` by default, uses those built artifacts without rebuilding, and opens the page in the default browser for a local launch; pass `--no-open` to run the server without opening a browser.
 
-## Community and support
+Review the [safety notice](SAFETY.md) before running the project. The harness is in _developer preview_ and iterating rapidly; **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
 
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">Enoa Harness Discord community</a>.
+## Upstream
 
-## Contributing
+- Project and documentation: [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) and its [documentation site](https://deepseek-harness.github.io/deepseek-harness/).
+- The [Web UI guide](https://deepseek-harness.github.io/deepseek-harness/user/guide/) applies to this fork unchanged except where the differences above say otherwise.
+- Fork-specific changes live in this repository's commit history; this fork tracks upstream's architecture but not its release calendar.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+## Contributing and development
 
-## Development
-
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
 
 `pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
 
 For agents, follow [AGENTS.md](AGENTS.md).
-
-## Citation
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={Enoa Harness: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
 
 ## License
 

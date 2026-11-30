@@ -3,32 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /enoa-harness:
-  en: 876aab6bdeecf0c8
-  zh: 9b574593baac8de6
-/enoa-harness/developer-preview:
-  en: 7a73552b4085e095
-  zh: bf596c8244ee9c9a
+  en: 7c45d798447ece5b
+  zh: 9e50cb5c84e05be3
+/enoa-harness/what-this-fork-changes-and-why:
+  en: fdfc015e3207fe0c
+  zh: b262a1c2b88a4390
 /enoa-harness/run:
-  en: 4e0248e4c6474fc6
-  zh: eb2fb8d78c7d6bc0
-/enoa-harness/run/run-from-npm:
-  en: e22005cd42e6cbad
-  zh: 0f536f4208df1d60
-/enoa-harness/run/run-from-source:
-  en: 819e3f7c144d0d64
-  zh: de815f040975dba7
-/enoa-harness/community-and-support:
-  en: 0038a76e61d396ce
-  zh: 2fe577bc46dd6025
-/enoa-harness/contributing:
-  en: cabc2d3e9f8898bd
-  zh: 83b6d238bae29ce3
-/enoa-harness/development:
-  en: 803ca2b11b497bed
-  zh: 8b4071eb0e7783ef
-/enoa-harness/citation:
-  en: 6704e9e5a8d49a91
-  zh: 85c9cdd8d56f8e9d
+  en: 9b9be22146fdf6f9
+  zh: b34be851fa294e56
+/enoa-harness/upstream:
+  en: a618bd23bfa72dcc
+  zh: 27e21ba97b5f2dee
+/enoa-harness/contributing-and-development:
+  en: d28ea20e3eec219f
+  zh: 2c70ef598ac33669
 /enoa-harness/license:
   en: 926995344fc1c72b
   zh: c92fab5abf85932f

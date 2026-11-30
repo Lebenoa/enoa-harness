@@ -2,92 +2,55 @@
 
 [English](README.md) | 中文
 
-Enoa Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
+Enoa Harness 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）的一个 fork。上游是构建于**一切皆插件**架构之上、由 [Cordis](https://github.com/cordiverse/cordis) 驱动的开源 agent harness（智能体框架），其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
-它构建于**一切皆插件**的架构之上，由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
+## 这个 fork 改了什么，为什么
 
-文档：[https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+这个 fork 的目的，是运行一个拥有独立身份、自有模型接入方式和本地优先默认值的部署，同时跟随上游的架构。具体改动：
 
-## 开发者预览
+- **独立品牌** — Enoa 名称与角色形象替换 UI 标识、favicon、PWA 与桌面应用图标和托盘位图中的 DeepSeek 鲸鱼。
+- **无 DeepSeek 默认项** — 随附 profile 移除了 DeepSeek 账号与模型行，未配置前不选择默认模型，因此第一次启动就可以对接任何模型提供方。
+- **遥测需显式同意** — 会话上报默认关闭，需要在设置中显式开启；未经选择不会有数据外发。
+- **设置中重启 Host** — 设置 → 通用提供确认后的 Host 重启，客户端 bundle 与插件变更无需接触终端即可到达运行中的部署。
+- **MCP 服务器交给 Connectors** — 自定义 MCP 服务器是插件页 → Connectors 标签列出、编辑和开关的管理器行；每个服务器的工具加载方式（预先加载、按需加载、搜索后加载）也在那里编辑。
+- **OLED 纯黑主题** — 在标准浅色与深色之外，为 OLED 屏幕提供纯黑主题偏好。
+- **Windows 优先的校验** — 仓库的校验脚本（Cordis 配置、NodeNext 类型、client 消费方类型、vendor 重定向）可在 Windows 上运行，上游则在 POSIX shell 中运行。
 
-Enoa Harness 处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
-
-运行本项目前，请阅读[安全说明](SAFETY.zh.md)。
+这个 fork 不发布 npm 包，也不保留 DeepSeek 社区渠道；一般的 bug 反馈和功能请求应提交给上游。
 
 <a id="run"></a>
 
-## 运行
-
-### 通过 `npm` 运行
-
-安装 `Node.js`，然后运行：
-
-```sh
-npx @deepseek-ai/dsh web
-```
-
-该命令默认会在 `http://127.0.0.1:3080` 启动 Web UI，本机启动时还会用默认浏览器打开页面。通过 SSH 启动时只打印宿主机 URL，因为本地转发地址由 SSH 客户端或编辑器持有。传入 `--no-open` 可仅运行服务器而不打开浏览器。详见 [Web UI 指南](docs/user/guide/index.zh.md)。
-
 <a id="run-from-source"></a>
 
-### 从源码运行
+## 运行
 
-如需从仓库源码运行：
+从仓库源码运行：
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/Lebenoa/enoa-harness.git
+cd enoa-harness
 pnpm install
 pnpm run build
 pnpm dsh web
 ```
 
-`pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
+`pnpm run build` 会准备仓库产物。`pnpm dsh web` 默认在 `http://127.0.0.1:3080` 启动 Web UI，直接使用这些已构建产物而不重新构建，本机启动时还会用默认浏览器打开页面；传入 `--no-open` 可仅运行服务器而不打开浏览器。
 
-## 社区与支持
+运行本项目前，请阅读[安全说明](SAFETY.zh.md)。本框架处于 _开发者预览_ 阶段，正在快速迭代；**未来将出现破坏兼容性的变更。**
 
-- 通过 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 提交反馈或 bug 报告。
-- 为你的插件仓库添加 [`dsh-plugin`](https://github.com/topics/dsh-plugin) 话题，便于被发现。
-- 欢迎加入 Enoa Harness 企微群！扫描下方二维码填写入群问卷，小助手会定期发送入群邀请。
+## 上游
 
-<table>
-  <thead>
-    <tr>
-      <th align="center">入群问卷</th>
-      <th align="center">微信公众号</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center"><a href="https://trtgsjkv6r.feishu.cn/share/base/form/shrcnIt5twSVdLGD52KJBckGCgg"><img src="https://cdn.deepseek.com/harness/readme/community-wecom-survey.png" alt="Enoa Harness 入群问卷二维码" width="180" height="180"></a></td>
-      <td align="center"><img src="https://cdn.deepseek.com/harness/readme/community-wechat-official-account.png" alt="Enoa Harness 团队微信公众号二维码" width="180" height="180"></td>
-    </tr>
-  </tbody>
-</table>
+- 项目与文档：[deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) 及其[文档站](https://deepseek-harness.github.io/deepseek-harness/)。
+- [Web UI 指南](https://deepseek-harness.github.io/deepseek-harness/user/guide/)同样适用于本 fork，上文差异除外。
+- fork 专属改动见本仓库的提交历史；本 fork 跟随上游的架构，但不跟随其发布节奏。
 
-## 参与贡献
+## 参与贡献与开发
 
-参见 [CONTRIBUTING.md](CONTRIBUTING.zh.md)。
-
-## 开发
-
-请先阅读[开发指南](docs/development.zh.md)与[架构文档](docs/architecture.zh.md)。
+参见 [CONTRIBUTING.zh.md](CONTRIBUTING.zh.md)。请先阅读[开发指南](docs/development.zh.md)与[架构文档](docs/architecture.zh.md)。
 
 `pnpm run dev:web` 会在一个终端里完成构建、启动，并在源码修改时重建 client bundle；`make help` 列出 Web 与 Desktop 对应的 Make target。完整表格见开发指南的「应用命令」一节。
 
 面向 agent：请遵循 [AGENTS.md](AGENTS.md)。
-
-## 引用
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={Enoa Harness: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
 
 ## 许可证
 
