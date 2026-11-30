@@ -9,7 +9,7 @@
  */
 import type { Context, Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { credentialRef, credentialRefConfigured, normalizeApiKey, resolveCredentialRef } from '@deepseek-ai/dsh-credentials'
+import { credentialRef, normalizeApiKey, resolveCredentialRef } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-web'
 import { ParallelSearchProvider } from './provider.ts'
 
@@ -52,7 +52,8 @@ export function apply(ctx: Context, config: Config): void {
     id: provider.id,
     description: provider.description,
     available: () => provider.available(),
-    ready: async () => await credentialRefConfigured(ctx, reference()),
+    // The keyless path needs no credential, so readiness never gates search.
+    ready: () => provider.ready(),
     search: (request, signal) => provider.search(request, signal),
   })
 }

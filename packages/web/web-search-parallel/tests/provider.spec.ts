@@ -63,7 +63,7 @@ describe('ParallelSearchProvider', () => {
     const fetchMock = vi.fn(async () => okResponse({ results: [RESULT] }))
     vi.stubGlobal('fetch', fetchMock)
     expect(await search()).toEqual({ sources: SOURCES, truncated: false })
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit]
     expect(url).toBe(PARALLEL_SEARCH_URL)
     expect(init.method).toBe('POST')
     expect(init.redirect).toBe('error')
@@ -78,7 +78,7 @@ describe('ParallelSearchProvider', () => {
     }))
     vi.stubGlobal('fetch', fetchMock)
     expect(await search(provider(null))).toEqual({ sources: SOURCES, truncated: false })
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit]
     expect(url).toBe(PARALLEL_SEARCH_MCP_URL)
     expect((init.headers as Record<string, string>)['x-api-key']).toBeUndefined()
     const body = JSON.parse(init.body as string) as { params: { name: string; arguments: Record<string, unknown> } }
