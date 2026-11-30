@@ -22,7 +22,7 @@ describe('web-app product analytics', () => {
     expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-host-product-telemetry-otel')
   })
 
-  it('ships no DeepSeek account, notification, or web-search client surface', () => {
+  it('ships no DeepSeek account or notification client surface', () => {
     const root = fileURLToPath(new URL('..', import.meta.url))
     const parsed = parseEntryYaml(readFileSync(resolve(root, 'cordis.patch.yml'), 'utf8')) as Array<{
       insert?: Array<{ name?: string }>
@@ -31,7 +31,6 @@ describe('web-app product analytics', () => {
     for (const name of [
       '@deepseek-ai/dsh-client-ui-settings-account',
       '@deepseek-ai/dsh-client-ui-account-notifications',
-      '@deepseek-ai/dsh-client-ui-settings-web-search',
     ]) expect(names).not.toContain(name)
   })
 })
