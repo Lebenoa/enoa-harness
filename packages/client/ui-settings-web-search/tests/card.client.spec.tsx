@@ -59,6 +59,7 @@ function shipped(): WebSearchCardState {
     messagesBaseURL: field(''),
     maxUses: field('5'),
     legacyKey: undefined,
+    chain: field('parallel, exa'),
   }
 }
 
