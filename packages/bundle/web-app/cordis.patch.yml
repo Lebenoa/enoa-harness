@@ -366,11 +366,6 @@
     - id: ui-settings-web-access
       name: '@deepseek-ai/dsh-client-ui-settings-web-access'
 
-    # MCP settings: live status of the servers the `mcp-manager` row manages,
-    # with restart and probe actions and the profile's server entries.
-    - id: ui-settings-mcp
-      name: '@deepseek-ai/dsh-client-ui-settings-mcp'
-
     - id: ui-settings-models
       name: '@deepseek-ai/dsh-client-ui-settings-models'
 
