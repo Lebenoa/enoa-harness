@@ -419,12 +419,12 @@ describe('projectToolUpdates', () => {
     expect(projectToolUpdates(messages, tools, undefined).messages).toBe(messages)
   })
 
-  it('keeps deferred declarations deferred and drops developer updates when the route declares no mode', () => {
+  it('activates deferred declarations and drops developer updates when the route declares no mode', () => {
     const added = developer([{ type: 'tool-addition', toolName: 'fetch' }])
     const history: ToolHistory = { tools: [search], updates: [{ messageId: added.id, additions: [fetch] }] }
     const deferred = [search, { ...fetch, deferLoading: true as const }]
     const projected = projectToolUpdates([prompt, added, prompt], deferred, undefined, history)
-    expect(projected.tools).toEqual(deferred)
+    expect(projected.tools).toEqual([search, fetch])
     expect(projected.messages).toEqual([prompt, prompt])
     const plain = [search, fetch]
     expect(projectToolUpdates([prompt], plain, undefined, history).tools).toBe(plain)

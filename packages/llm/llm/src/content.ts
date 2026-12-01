@@ -352,7 +352,7 @@ function rebaseAdditionOnlyHistory(
 /**
  * Construct provider declarations from session-folded history without changing logged active tools.
  * Unsupported routes and incomplete history use current declarations without developer updates.
- * Unsupported routes keep deferred declarations deferred.
+ * Unsupported routes activate deferred declarations, because a deferred tool is otherwise unreachable there.
  * Explicitly deferred declarations require an addition to activate them.
  * A rebuild makes previously activated declarations immediate; unactivated declarations stay deferred.
  * Addition-only routes rebuild when a tool is removed or tools are added to an empty set;
@@ -371,10 +371,16 @@ export function projectToolUpdates(
   history?: ToolHistory,
 ): ProjectedToolUpdates {
   if (toolUpdate === undefined) {
-    // Unsupported routes cannot replay update messages, so the history loses
-    // them; static deferral needs no updates and each adapter applies the
-    // remaining declarations it can.
-    return { messages: withoutDeveloperMessages(messages), tools }
+    // Unsupported routes need immediately available tools and no update
+    // messages: a deferred tool is withheld by adapters that drop it and is
+    // never activated by an addition, so the model could neither see it in
+    // its tool list nor call it after a deferred search — the search-then-call
+    // loop. Activating the declarations here is the only workable form.
+    let immediateTools = tools
+    if (tools?.some(tool => tool.deferLoading === true)) {
+      immediateTools = tools.map(({ deferLoading: _loading, ...tool }) => tool)
+    }
+    return { messages: withoutDeveloperMessages(messages), tools: immediateTools }
   }
 
   if (history === undefined) {

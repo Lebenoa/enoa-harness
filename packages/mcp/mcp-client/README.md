@@ -238,7 +238,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 #### What the model sees
 
-A deferred server (`toolLoading: search`) contributes one advertised tool, `mcp__<serverName>__search_tools`, while every server tool is declared with its schema elided (`deferLoading`): the adapters keep those schemas out of each request, so the model sees only the search tool and learns the rest through it. A search returns at most three matches, each with its public name, first description line, and full parameter schema, and the model then calls a returned tool directly by its name — no load step and no per-agent state. When a generation is withdrawn, the search tool and the deferred tools leave the model's declarations together.
+A deferred server (`toolLoading: search`) contributes one advertised tool, `mcp__<serverName>__search_tools`, while every server tool is declared with its schema elided (`deferLoading`): the adapters keep those schemas out of each request, so the model sees only the search tool and learns the rest through it. A search returns at most three matches, each with its public name, first description line, and full parameter schema, and the model then calls a returned tool directly by its name — no load step and no per-agent state. The search tool registers a system prompt section at the `MCP_SERVERS` placement that names the server, its tool count, and the search-then-call-directly flow, and its wording stays truthful on routes that send deferred schemas eagerly. When a generation is withdrawn, the search tool and the deferred tools leave the model's declarations together, and the section withdraws with them.
 
 #### Token effect
 

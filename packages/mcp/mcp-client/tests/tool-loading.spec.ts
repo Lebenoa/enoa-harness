@@ -116,6 +116,25 @@ it('keeps deferred tools out of the model request while the step declares them c
   })).resolves.toMatchObject({ isError: false, value: { content: [{ type: 'text', text: 'called fetch' }] } })
 })
 
+it('teaches the deferred flow through a system prompt section that follows the generation', async () => {
+  const ctx = await host()
+  const server = await deferred(ctx)
+  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
+
+  // The section renders while the generation is published and counts its tools.
+  const prompt = await ctx.systemPrompt.assemble({})
+  const guidance = prompt.sections.find(section => section.text.includes('### Tools from MCP server srv'))
+  expect(guidance).toBeDefined()
+  expect(guidance?.text).toContain('This server exposes 1 tools.')
+  expect(guidance?.text).toContain(`${SEARCH_TOOL} with a description of the capability you need`)
+  expect(guidance?.text).toContain('call a returned tool directly by its name')
+
+  // Withdrawing the generation withdraws the section: no stale instructions remain.
+  server.clear()
+  const after = await ctx.systemPrompt.assemble({})
+  expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
+})
+
 it('returns at most three matches with name, description, and parameter schema', async () => {
   const ctx = await host()
   const server = await deferred(ctx, 40)

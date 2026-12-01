@@ -46,6 +46,15 @@ export class McpToolLoader {
     this.searchTool = defineTool({
       name: this.name,
       description: `Search the tools of MCP server ${serverName} by capability. Returns each match's name, description, and parameter schema; call a returned tool directly by its name.`,
+      guidance: {
+        section: `mcp:${serverName}:tools`,
+        order: 'MCP_SERVERS',
+        // Conditional wording: on routes that withhold deferred schemas this is
+        // the only teaching; on routes that send everything eagerly the second
+        // sentence keeps it truthful and the model calls tools without searching.
+        text: () => this.guidance(),
+        retirement: `MCP server ${JSON.stringify(serverName)} no longer defers its tools; call its tools directly from your tool list.`,
+      },
       parameters: {
         query: { type: 'string', required: true, description: 'Words describing the capability you need.' },
       },
@@ -60,6 +69,23 @@ export class McpToolLoader {
   /** Number of tools the published generation offers. */
   get size(): number {
     return this.offered.size
+  }
+
+  /**
+   * The system prompt section teaching the deferred surface: which tools exist,
+   * that their schemas may be withheld, and the search-then-call-directly flow.
+   * @returns the section text, or an empty string while nothing is published.
+   */
+  private guidance(): string {
+    if (this.offered.size === 0) return ''
+    return [
+      `### Tools from MCP server ${this.serverName}`,
+      `This server exposes ${this.offered.size} tools. Their names, descriptions, and schemas may be withheld from`
+        + ' your tool list; whether they are, check your tool list. When they are withheld, call'
+        + ` ${this.name} with a description of the capability you need: it returns the matching tools`
+        + ' with their parameter schemas, and you call a returned tool directly by its name. When the'
+        + ' tools are listed, call them directly.',
+    ].join('\n\n')
   }
 
   /**
