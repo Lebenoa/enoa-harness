@@ -440,7 +440,7 @@ export class PiAiAdapter extends LlmAdapter {
         && message.content.some(block => block.type === 'tool-addition' || block.type === 'tool-removal'))
     const request = needsPlaceholder
       ? { ...options, tools: [ANTHROPIC_TOOL_UPDATE_PLACEHOLDER, ...tools] }
-      : { ...options, tools: options.tools === undefined ? undefined : tools }
+      : { ...options, ...options.tools === undefined ? {} : { tools } }
     const reasoning = resolveReasoningLevel(
       model,
       options.reasoningEffort ?? profile.reasoning,
