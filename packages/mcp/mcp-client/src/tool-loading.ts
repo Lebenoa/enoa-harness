@@ -10,7 +10,9 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 import { truncateWithoutSplittingSurrogatePair } from '@deepseek-ai/dsh-output-retention'
+import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import { defineTool, type ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type { McpToolRegistrar } from './status.ts'
 import { publicToolName, SEARCH_RAW_NAME } from './tools.ts'
@@ -30,6 +32,18 @@ export { SEARCH_RAW_NAME } from './tools.ts'
 export type DeferralMode = 'listed' | 'search'
 
 /**
+ * One agent's tools that a search declared for it: a nearer scope whose
+ * registrations shadow this server's deferred ones, so the next request
+ * carries those definitions fully declared. A name stays declared while the
+ * generation still offers it.
+ */
+interface AgentDeclarations {
+  readonly scope: Scope
+  /** Raw names declared for this agent, by the registration that declares each. */
+  readonly names: Map<string, () => void>
+}
+
+/**
  * Owns one deferred server's search tool and the generation of deferred
  * definitions. A published generation registers the search tool and every
  * server tool marked `deferLoading`.
@@ -40,6 +54,8 @@ export class McpToolLoader {
   private readonly searchTool: ToolDefinition
   /** The published generation's tools by raw name; empty while none is published. */
   private offered: ReadonlyMap<string, ToolDefinition> = new Map()
+  /** Tools a search declared for one agent, released with that agent. */
+  private readonly declarations = new Map<Agent, AgentDeclarations>()
 
   /**
    * Define the search tool.
@@ -75,7 +91,15 @@ export class McpToolLoader {
         schema: { type: 'string' },
         render: (_args, value) => [{ type: 'text', text: value }],
       },
-      execute: args => new Promise((resolve) => { resolve(this.search(args.query)) }),
+      // `exec.agent` is absent outside an agent, where a match cannot be
+      // declared; the search still answers with the schemas it found.
+      execute: (args, exec) => Promise.resolve(this.search(args.query, exec.agent)),
+    })
+    ctx.on('agent/disposed', ({ agent }) => {
+      const declarations = this.declarations.get(agent)
+      this.declarations.delete(agent)
+      // Cordis contains disposal failures, and this plugin's unload awaits a disposal still in flight.
+      void declarations?.scope.dispose()
     })
   }
 
@@ -97,9 +121,9 @@ export class McpToolLoader {
       `This server exposes ${this.offered.size} tools, and ${listed
         ? 'each is declared with its name and description but without its parameters'
         : 'their names, descriptions, and schemas are not in your tool list'}.`
-        + ` Before calling one, call ${this.name} with a description of the capability you need:`
-        + ' it returns the matching tools with their parameter schemas, and you then call a returned'
-        + ' tool directly by its name, passing those parameters.',
+        + ` Call ${this.name} with a description of the capability you need before calling one of`
+        + ' them: it declares the matching tools for you and returns their parameter schemas, and you'
+        + ' then call one directly by its name, passing those parameters.',
     ].join('\n\n')
   }
 
@@ -128,12 +152,18 @@ export class McpToolLoader {
     return () => {
       unregisterSearch()
       for (const unregister of unregisterTools) unregister()
+      // A declared tool whose generation is gone can no longer be called, so
+      // each agent's declaration is released with the generation that offered it.
+      for (const declarations of this.declarations.values()) {
+        for (const unregister of declarations.names.values()) unregister()
+        declarations.names.clear()
+      }
       this.offered = new Map()
     }
   }
 
   /** Rank offered tools by a capability query and return at most three with their parameter schemas. */
-  private search(query: string): string {
+  private search(query: string, agent: Agent | undefined): string {
     if (this.offered.size === 0) return 'No tools are available from this server.'
     const terms = query.toLowerCase().split(/\s+/).filter(term => term !== '')
     const matches = [...this.offered].map(([name, definition]) => {
@@ -145,14 +175,44 @@ export class McpToolLoader {
       .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name))
       .slice(0, 3)
     if (matches.length === 0) return 'No tools matched. Try different words.'
+    // Declaring the matches is what makes them callable: a model calls only
+    // tools its request carries, so a result that merely printed the schema
+    // sent the next step looking for a tool that was never declared.
+    const declared = agent === undefined ? [] : this.declare(agent, matches.map(match => match.name))
     return [
-      'Matches. Call a returned tool directly by its name.',
+      declared.length === 0
+        ? 'Matches. Call a returned tool directly by its name.'
+        : `Matches, now declared for you: ${declared.join(', ')}. Call one directly by its name.`,
       ...matches.map(match => [
         `### ${publicToolName(this.serverName, match.name)}`,
         this.summary(match.definition.description),
         `Parameters: ${JSON.stringify(match.definition.parameters)}`,
       ].join('\n')),
     ].join('\n\n')
+  }
+
+  /**
+   * Declare offered tools for one agent in a scope nearer than this server's
+   * deferred registrations, so the next request carries them fully declared.
+   * @param agent - the agent whose following requests receive the declarations.
+   * @param names - raw names to declare; an already-declared name is skipped.
+   * @returns the public names this call newly declared.
+   */
+  private declare(agent: Agent, names: readonly string[]): string[] {
+    let declarations = this.declarations.get(agent)
+    if (declarations === undefined) {
+      declarations = { scope: createScope(this.ctx, agent), names: new Map() }
+      this.declarations.set(agent, declarations)
+    }
+    const declared: string[] = []
+    for (const name of names) {
+      if (declarations.names.has(name)) continue
+      const definition = this.offered.get(name)
+      if (definition === undefined) continue
+      declarations.names.set(name, this.registrar.register(declarations.scope.ctx, definition))
+      declared.push(definition.name)
+    }
+    return declared
   }
 
   /** First description line with whitespace collapsed, capped at the configured length. */

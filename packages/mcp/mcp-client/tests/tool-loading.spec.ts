@@ -135,6 +135,29 @@ it('teaches the deferred flow through a system prompt section that follows the g
   expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
 })
 
+it('declares the tools a search matched, so the next request can call them', async () => {
+  const ctx = await host()
+  const server = await deferred(ctx)
+  const { agent } = await createAgent(ctx)
+  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
+
+  // Before searching, the assembly carries it only as a deferred declaration, which
+  // the adapters keep out of the request.
+  const before = await ctx.systemPrompt.assemble({ scope: agent })
+  expect(before.tools.find(tool => tool.name === 'mcp__srv__fetch')?.deferLoading).toBe(true)
+
+  const result = await executeToolFixture(ctx, {
+    name: SEARCH_TOOL, arguments: { query: 'fetch page' }, callId: ToolCallId('search'), signal: new AbortController().signal, agent,
+  })
+  expect(JSON.stringify(result)).toContain('now declared for you')
+  expect(JSON.stringify(result)).toContain('mcp__srv__fetch')
+
+  // The next request declares the matched tool in full, which is what lets the model call it.
+  const after = await ctx.systemPrompt.assemble({ scope: agent })
+  const declared = after.tools.find(tool => tool.name === 'mcp__srv__fetch')
+  expect(declared?.deferLoading).toBeUndefined()
+  expect(declared?.parameters).toEqual(object)
+})
 it('teaches the listed flow: names in the tool list, parameters through the search', async () => {
   const ctx = await host()
   const server = await deferred(ctx, 160, 'listed')
