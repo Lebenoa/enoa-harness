@@ -2,6 +2,8 @@
 
 English | [中文](README.zh.md)
 
+> **This contract is retired.** English is authoritative, and a translated `*.zh.md` file is optional and unmaintained: no gate checks it, a stale translation is never a defect, and no change has to bring one along. Existing translations stay where they are. This page is kept as reference for the conventions a translated file follows when someone chooses to write one.
+
 This repo's documentation is read by people and agents both inside and outside the company, so every document in scope is maintained in English and Simplified Chinese. This page defines the pairing contract, checks, scope, and exclusions; [translation-rules.md](translation-rules.md) defines how to translate; [terminology.md](terminology.md) is the terminology source of truth. Routine agent work follows the lightweight path in [docs/AGENTS.md](../AGENTS.md); the extended [.agents/skills/dsh-translate-docs](../../.agents/skills/dsh-translate-docs/SKILL.md) workflow is available only through explicit user invocation.
 
 ## The pairing contract
