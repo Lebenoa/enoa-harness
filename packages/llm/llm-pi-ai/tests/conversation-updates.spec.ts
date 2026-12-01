@@ -321,3 +321,15 @@ describe('historical tool availability on the wire', () => {
     expect(JSON.stringify(requests[0])).not.toContain('Read a file')
   })
 })
+
+describe('deferred declarations on the wire', () => {
+  const deferred: ToolSchema = { ...added, deferLoading: true as const }
+
+  it('declares a deferred tool with elided parameters on a route without tool updates', async () => {
+    const { requests } = await send('kimi-coding', 'kimi-for-coding-highspeed', { messages: [user('first')], tools: [deferred] })
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatchObject({ tools: [{
+      type: 'function', function: { name: 'search', description: added.description, parameters: { type: 'object', properties: {}, required: [] } },
+    }] })
+  })
+})

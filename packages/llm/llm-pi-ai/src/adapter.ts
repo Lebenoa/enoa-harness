@@ -77,6 +77,9 @@ const ANTHROPIC_TOOL_UPDATE_PLACEHOLDER: ToolSchema = {
   parameters: { type: 'object', properties: {} },
 }
 
+/** The parameters a deferred tool is declared with on routes that cannot activate it later: withheld, not the tool. */
+const ELIDED_PARAMETERS = { type: 'object', properties: {}, required: [] } as const
+
 /** One resolution's frozen view: the profiles and the collection built from them. */
 interface PiAiSnapshot {
   /** The resolved profiles this collection was built from, used as its identity. */
@@ -420,15 +423,24 @@ export class PiAiAdapter extends LlmAdapter {
     const profile = this.profileOf(snapshot, options.provider)
     const model = this.modelOf(snapshot, options.provider, options.model)
     const updates = conversationUpdates(model)
+    // A route without mid-conversation tool updates cannot activate a deferred
+    // tool later, so its declaration ships from the first request with the
+    // parameters elided: the model discovers the real schema through the
+    // deferring search tool, and a call with guessed arguments reaches the
+    // tool's own missing-argument error. Routes with updates keep the deferred
+    // declaration withheld until its addition activates it with full schema.
+    const declareDeferred = updates.toolUpdate === undefined
+    const tools = (options.tools ?? []).map(tool => declareDeferred && tool.deferLoading === true
+      ? { name: tool.name, description: tool.description, parameters: ELIDED_PARAMETERS }
+      : tool)
     // pi-ai collapses Anthropic tool updates without an initially active declaration.
-    const tools = options.tools ?? []
     const needsPlaceholder = model.api === 'anthropic-messages' && updates.toolUpdate === 'in-history'
-      && tools.every(tool => tool.deferLoading === true)
+      && options.tools !== undefined && options.tools.every(tool => tool.deferLoading === true)
       && options.messages.some(message => message.role === 'developer'
         && message.content.some(block => block.type === 'tool-addition' || block.type === 'tool-removal'))
     const request = needsPlaceholder
       ? { ...options, tools: [ANTHROPIC_TOOL_UPDATE_PLACEHOLDER, ...tools] }
-      : options
+      : { ...options, tools: options.tools === undefined ? undefined : tools }
     const reasoning = resolveReasoningLevel(
       model,
       options.reasoningEffort ?? profile.reasoning,

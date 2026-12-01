@@ -201,7 +201,7 @@ describe('LlmRuntime', () => {
     expect(chunks).toEqual(SCRIPT)
   })
 
-  it('activates deferred declarations and drops developer updates on an undeclared route', async () => {
+  it('sends deferred declarations deferred and without developer updates on an undeclared route', async () => {
     const ctx = new Context()
     await ctx.plugin(LlmRuntime)
     const adapter = new RecordingAdapter(SCRIPT)
@@ -215,7 +215,7 @@ describe('LlmRuntime', () => {
       tools: [{ ...search, deferLoading: true }],
       toolHistory: { tools: [], updates: [{ messageId: changes.id, additions: [search] }] },
     }))
-    expect(adapter.lastOptions?.tools).toEqual([search])
+    expect(adapter.lastOptions?.tools).toEqual([{ ...search, deferLoading: true }])
     expect(adapter.lastOptions?.messages.map(message => message.role)).toEqual(['user'])
   })
 
