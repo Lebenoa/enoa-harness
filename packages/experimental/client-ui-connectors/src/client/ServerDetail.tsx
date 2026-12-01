@@ -15,13 +15,25 @@ import css from './CustomServers.module.css'
 type T = Translate<ConnectorsLocaleKey>
 
 /** The dictionary key that explains one loading mode. */
+const LOADING_HINTS: Record<ToolLoading, ConnectorsLocaleKey> = {
+  eager: 'form.toolLoadingHintEager',
+  listed: 'form.toolLoadingHintListed',
+  search: 'form.toolLoadingHintSearch',
+}
+
 function loadingHint(mode: ToolLoading): ConnectorsLocaleKey {
-  return mode === 'eager' ? 'form.toolLoadingHintEager' : 'form.toolLoadingHintSearch'
+  return LOADING_HINTS[mode]
 }
 
 /** The dictionary key that names one loading mode. */
+const LOADING_LABELS: Record<ToolLoading, ConnectorsLocaleKey> = {
+  eager: 'form.toolLoadingEager',
+  listed: 'form.toolLoadingListed',
+  search: 'form.toolLoadingSearch',
+}
+
 export function loadingLabel(mode: ToolLoading): ConnectorsLocaleKey {
-  return mode === 'eager' ? 'form.toolLoadingEager' : 'form.toolLoadingSearch'
+  return LOADING_LABELS[mode]
 }
 
 function probeText(probe: ProbeState, t: T): string {
@@ -213,6 +225,7 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
             value={draft.toolLoading}
             options={[
               { value: 'eager', label: t('form.toolLoadingEager') },
+              { value: 'listed', label: t('form.toolLoadingListed') },
               { value: 'search', label: t('form.toolLoadingSearch') },
             ]}
             onChange={(toolLoading) => { set({ toolLoading }) }} />

@@ -18,6 +18,18 @@ import { publicToolName, SEARCH_RAW_NAME } from './tools.ts'
 export { SEARCH_RAW_NAME } from './tools.ts'
 
 /**
+ * How the adapters declare a deferred server's tools.
+ *
+ * `'listed'` declares each tool with its name and description but no
+ * parameters, so any provider that only calls declared functions can still
+ * call it. `'search'` withholds every declaration, which needs provider-side
+ * activation of a searched tool: DeepSeek's `defer_loading` and Anthropic's
+ * tool search provide it, and a plain OpenAI-compatible route does not, where
+ * the model then refuses to call a tool it cannot see declared.
+ */
+export type DeferralMode = 'listed' | 'search'
+
+/**
  * Owns one deferred server's search tool and the generation of deferred
  * definitions. A published generation registers the search tool and every
  * server tool marked `deferLoading`.
@@ -40,6 +52,7 @@ export class McpToolLoader {
     private readonly ctx: Context,
     private readonly serverName: string,
     private readonly descriptionMaxLength: number,
+    private readonly mode: DeferralMode,
     private readonly registrar: McpToolRegistrar,
   ) {
     this.name = publicToolName(serverName, SEARCH_RAW_NAME)
@@ -78,13 +91,15 @@ export class McpToolLoader {
    */
   private guidance(): string {
     if (this.offered.size === 0) return ''
+    const listed = this.mode === 'listed'
     return [
       `### Tools from MCP server ${this.serverName}`,
-      `This server exposes ${this.offered.size} tools. Their names, descriptions, and schemas may be withheld from`
-        + ' your tool list; whether they are, check your tool list. When they are withheld, call'
-        + ` ${this.name} with a description of the capability you need: it returns the matching tools`
-        + ' with their parameter schemas, and you call a returned tool directly by its name. When the'
-        + ' tools are listed, call them directly.',
+      `This server exposes ${this.offered.size} tools, and ${listed
+        ? 'each is declared with its name and description but without its parameters'
+        : 'their names, descriptions, and schemas are not in your tool list'}.`
+        + ` Before calling one, call ${this.name} with a description of the capability you need:`
+        + ' it returns the matching tools with their parameter schemas, and you then call a returned'
+        + ' tool directly by its name, passing those parameters.',
     ].join('\n\n')
   }
 
@@ -106,7 +121,9 @@ export class McpToolLoader {
     }
     const unregisterSearch = this.registrar.register(this.ctx, this.searchTool)
     const unregisterTools = [...offered.values()].map(definition =>
-      this.registrar.register(this.ctx, { ...definition, deferLoading: true }))
+      this.registrar.register(this.ctx, this.mode === 'listed'
+        ? { ...definition, elidedDeclaration: true }
+        : { ...definition, deferLoading: true }))
     this.offered = offered
     return () => {
       unregisterSearch()

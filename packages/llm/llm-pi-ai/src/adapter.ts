@@ -71,14 +71,18 @@ import type { PiAiRequestHeaderContext } from './types.ts'
  * Initially active declaration added to an Anthropic request whose projected
  * tools are all deferred, because Anthropic rejects a tool list without one.
  */
+/** The parameters an elided declaration carries: withheld, not the tool. */
+const ELIDED_PARAMETERS = { type: 'object', properties: {}, required: [] } as const
+
+/**
+ * Reserved first declaration for an Anthropic request whose tools are all
+ * hidden, because Anthropic rejects a tool list without one.
+ */
 const ANTHROPIC_TOOL_UPDATE_PLACEHOLDER: ToolSchema = {
   name: 'DeferredToolPlaceholder',
   description: 'Reserved placeholder that keeps deferred tool loading active; never call this tool.',
   parameters: { type: 'object', properties: {} },
 }
-
-/** The parameters a deferred tool is declared with on routes that cannot activate it later: withheld, not the tool. */
-const ELIDED_PARAMETERS = { type: 'object', properties: {}, required: [] } as const
 
 /** One resolution's frozen view: the profiles and the collection built from them. */
 interface PiAiSnapshot {
@@ -423,19 +427,21 @@ export class PiAiAdapter extends LlmAdapter {
     const profile = this.profileOf(snapshot, options.provider)
     const model = this.modelOf(snapshot, options.provider, options.model)
     const updates = conversationUpdates(model)
-    // A route without mid-conversation tool updates cannot activate a deferred
-    // tool later, so its declaration ships from the first request with the
-    // parameters elided: the model discovers the real schema through the
-    // deferring search tool, and a call with guessed arguments reaches the
-    // tool's own missing-argument error. Routes with updates keep the deferred
-    // declaration withheld until its addition activates it with full schema.
-    const declareDeferred = updates.toolUpdate === undefined
-    const tools = (options.tools ?? []).map(tool => declareDeferred && tool.deferLoading === true
+    // Two deferral shapes. `elidedDeclaration` tools are declared on every
+    // route with their parameters replaced by an empty object: callable
+    // everywhere, schema discovered through the finding tool, guessed
+    // arguments reaching the tool's own missing-argument error.
+    // `deferLoading` tools stay hidden and rely on provider-side activation of
+    // a searched tool, so they leave the declared list untouched here; an
+    // in-history route whose declarations are all hidden needs a placeholder to
+    // keep pi-ai's tool-update channel open.
+    const tools = (options.tools ?? []).map(tool => tool.elidedDeclaration === true
       ? { name: tool.name, description: tool.description, parameters: ELIDED_PARAMETERS }
       : tool)
+    const hiddenOnly = options.tools !== undefined && options.tools.length > 0
+      && options.tools.every(tool => tool.deferLoading === true)
     // pi-ai collapses Anthropic tool updates without an initially active declaration.
-    const needsPlaceholder = model.api === 'anthropic-messages' && updates.toolUpdate === 'in-history'
-      && options.tools !== undefined && options.tools.every(tool => tool.deferLoading === true)
+    const needsPlaceholder = model.api === 'anthropic-messages' && updates.toolUpdate === 'in-history' && hiddenOnly
       && options.messages.some(message => message.role === 'developer'
         && message.content.some(block => block.type === 'tool-addition' || block.type === 'tool-removal'))
     const request = needsPlaceholder

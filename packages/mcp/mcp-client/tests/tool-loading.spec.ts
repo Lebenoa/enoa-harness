@@ -10,7 +10,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import * as McpClient from '../src/index.ts'
 import { connectionStatusIn, McpStatusCell } from '../src/status.ts'
-import { McpToolLoader } from '../src/tool-loading.ts'
+import { McpToolLoader, type DeferralMode } from '../src/tool-loading.ts'
 import { McpToolRegistrationError, syncTools, type ToolBridgeOptions, type ToolDisposers } from '../src/tools.ts'
 import { startHttpMcpFixture } from './http-fixture.ts'
 
@@ -55,11 +55,11 @@ function createMockClient(tools: MockTool[]) {
 const object = { type: 'object' }
 
 /** One deferred server in its own plugin context: a loader plus the generation each sync publishes to it. */
-async function deferred(ctx: Context, maxLength = 160) {
+async function deferred(ctx: Context, maxLength = 160, mode: DeferralMode = 'search') {
   let owner!: Context
   await ctx.plugin({ inject: ['tools'], apply(inner: Context) { owner = inner } })
   const status = new McpStatusCell(() => {})
-  const loader = new McpToolLoader(owner, 'srv', maxLength, status)
+  const loader = new McpToolLoader(owner, 'srv', maxLength, mode, status)
   const opts: ToolBridgeOptions = { signal: new AbortController().signal, serverName: 'srv', toolCallTimeoutMs: 60_000, loader, registrar: status }
   let disposers: ToolDisposers = new Map()
   return {
@@ -125,14 +125,28 @@ it('teaches the deferred flow through a system prompt section that follows the g
   const prompt = await ctx.systemPrompt.assemble({})
   const guidance = prompt.sections.find(section => section.text.includes('### Tools from MCP server srv'))
   expect(guidance).toBeDefined()
-  expect(guidance?.text).toContain('This server exposes 1 tools.')
+  expect(guidance?.text).toContain('This server exposes 1 tools')
+  expect(guidance?.text).toContain('their names, descriptions, and schemas are not in your tool list')
   expect(guidance?.text).toContain(`${SEARCH_TOOL} with a description of the capability you need`)
-  expect(guidance?.text).toContain('call a returned tool directly by its name')
 
   // Withdrawing the generation withdraws the section: no stale instructions remain.
   server.clear()
   const after = await ctx.systemPrompt.assemble({})
   expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
+})
+
+it('teaches the listed flow: names in the tool list, parameters through the search', async () => {
+  const ctx = await host()
+  const server = await deferred(ctx, 160, 'listed')
+  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
+
+  // The mode marks declarations for elided parameters, not for withholding.
+  expect(ctx.tools.get('mcp__srv__fetch')?.elidedDeclaration).toBe(true)
+  expect(ctx.tools.get('mcp__srv__fetch')?.deferLoading).toBeUndefined()
+
+  const prompt = await ctx.systemPrompt.assemble({})
+  const guidance = prompt.sections.find(section => section.text.includes('### Tools from MCP server srv'))
+  expect(guidance?.text).toContain('each is declared with its name and description but without its parameters')
 })
 
 it('returns at most three matches with name, description, and parameter schema', async () => {

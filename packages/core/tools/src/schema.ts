@@ -499,6 +499,8 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
   }
   /** Requests deferred loading of the tool definition; see {@link @deepseek-ai/dsh-llm#ToolSchema.deferLoading}. */
   readonly deferLoading?: true
+  /** Declares the tool with an elided parameter schema; see {@link @deepseek-ai/dsh-llm#ToolSchema.elidedDeclaration}. */
+  readonly elidedDeclaration?: true
   /** Optional positive cooperative timeout budget in milliseconds. */
   readonly timeoutMs?: number
   /** Existing prompt guidance; see {@link ToolDefinition.guidance}. */
@@ -596,6 +598,7 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
       } : {},
     },
     ...(options.deferLoading === true ? { deferLoading: options.deferLoading } : {}),
+    ...(options.elidedDeclaration === true ? { elidedDeclaration: options.elidedDeclaration } : {}),
     ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.guidance !== undefined ? { guidance: options.guidance } : {}),
     async execute(args: unknown, exec: ToolRunContext): Promise<JsonValue> {
@@ -642,8 +645,12 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
  * @returns the model-facing schema fields.
  */
 export function projectToolSchema(definition: ToolDefinition, detachParameters: boolean): ToolSchema {
-  const { name, description, parameters, deferLoading } = definition
+  const { name, description, parameters, deferLoading, elidedDeclaration } = definition
   const detached = detachParameters ? snapshotJsonValue(parameters) : parameters
   if (detached === undefined) throw new Error(`tool "${name}" parameters must be lossless JSON before schema projection`)
-  return { name, description, parameters: detached, ...deferLoading === true ? { deferLoading } : {} }
+  return {
+    name, description, parameters: detached,
+    ...deferLoading === true ? { deferLoading } : {},
+    ...elidedDeclaration === true ? { elidedDeclaration } : {},
+  }
 }

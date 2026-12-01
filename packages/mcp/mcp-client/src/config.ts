@@ -64,7 +64,7 @@ export const StdioSchema = z.object({
   failOnStartupError: z.boolean().default(false),
   maxInstructionBytes: z.number().step(1).min(1).default(DEFAULT_MAX_INSTRUCTION_BYTES),
   reconnect: ReconnectSchema,
-  toolLoading: z.union(['eager', 'search']).default('eager'),
+  toolLoading: z.union(['eager', 'listed', 'search']).default('eager'),
   catalogDescriptionMaxLength: z.natural().min(4).default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),
 }) as z<StdioConfigInput, StdioConfig>
 
@@ -82,7 +82,7 @@ export const StreamableHttpSchema = z.object({
   failOnStartupError: z.boolean().default(false),
   maxInstructionBytes: z.number().step(1).min(1).default(DEFAULT_MAX_INSTRUCTION_BYTES),
   reconnect: ReconnectSchema,
-  toolLoading: z.union(['eager', 'search']).default('eager'),
+  toolLoading: z.union(['eager', 'listed', 'search']).default('eager'),
   catalogDescriptionMaxLength: z.natural().min(4).default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),
 }) as z<StreamableHttpConfigInput, StreamableHttpConfig>
 /* jscpd:ignore-end */

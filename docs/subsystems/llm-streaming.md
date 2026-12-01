@@ -741,11 +741,19 @@ interface FinishReasonMap {
  */
 interface ToolSchema {
   /**
-   * Requests deferred loading of the tool definition into model context,
-   * independently of whether a tool-addition block records the tool.
+   * Withholds the tool from the request's tool list entirely, independently of
+   * whether a tool-addition block records the tool. The model can only reach it
+   * through a discovering tool plus provider-side activation of searched tools.
    * Uses Anthropic's defer_loading terminology.
    */
   deferLoading?: true
+  /**
+   * Declares the tool with its name and description but an empty parameter
+   * schema, so it is callable on every provider while its real parameters stay
+   * out of the request. Adapters replace `parameters` with an elided object;
+   * the model discovers the real schema through the discovering tool.
+   */
+  elidedDeclaration?: true
   name: string
   description: string
   /** JSON Schema object for the arguments. */

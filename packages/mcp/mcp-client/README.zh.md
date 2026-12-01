@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-mcp-client` 让模型使用外部 MCP（Model Context Protocol）服务器的工具与资源，每台服务器一条记录，工具使用 `mcp__github__create_issue` 这样的名称。默认不启用任何服务器。随附 profile 已提供[共享资源发现与读取](../mcp-resources/README.zh.md)。调用方作用域为空时，不添加 MCP 工具或提示词文本。服务器指令作为字面文本加入已记录的系统提示词；MCP 提示词模板不受支持。配置 `toolLoading: search` 时，工具不进入请求，模型通过服务器的搜索工具发现它们，并直接调用找到的工具。缓慢或崩溃的服务器可能延迟启动，或让调用失败直至恢复。
+`dsh-mcp-client` 让模型使用外部 MCP（Model Context Protocol）服务器的工具与资源，每台服务器一条记录，工具使用 `mcp__github__create_issue` 这样的名称。默认不启用任何服务器。随附 profile 已提供[共享资源发现与读取](../mcp-resources/README.zh.md)。调用方作用域为空时，不添加 MCP 工具或提示词文本。服务器指令作为字面文本加入已记录的系统提示词；MCP 提示词模板不受支持。配置 `toolLoading: listed` 或 `search` 时，工具的参数不进入请求，模型从服务器的搜索工具获得真实 schema。缓慢或崩溃的服务器可能延迟启动，或让调用失败直至恢复。
 
 ## 目录
 
@@ -68,7 +68,7 @@ kind: "package-reference"
 | `reconnect.initialDelayMs` | `500` | 首次重连延迟；每次连续失败尝试翻倍 |
 | `reconnect.maxDelayMs` | `30,000` | 退避上限；同时是重置尝试预算所需的正常运行时长 |
 | `reconnect.maxAttempts` | `10` | 每次中断内连续失败尝试次数上限，超出后放弃 |
-| `toolLoading` | `eager` | `search` 让服务器的工具不进入请求且省略其 schema；`mcp__<serverName>__search_tools` 返回匹配的名称、描述与参数 schema，模型直接调用返回的工具 |
+| `toolLoading` | `eager` | `listed` 只发送名称与说明而不发送参数，任何提供方都能调用；`search` 完全不发送声明，需要提供方原生激活被搜索到的工具。两者都通过 `mcp__<serverName>__search_tools` 获取真实 schema，再直接调用返回的工具 |
 | `catalogDescriptionMaxLength` | `160` | 搜索结果中每个工具摘要的最大字符数 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-mcp-client)是每个受支持字段的穷尽式真源。
@@ -106,7 +106,7 @@ kind: "package-reference"
 <a id="deferred-tool-loading"></a>
 ### 搜索延迟的工具
 
-工具定义太大、不适合随每次请求发送的服务器，可以设置 `toolLoading: search`。此时每个工具都以 `deferLoading` 注册：适配器把它们的 schema 排除在每次请求之外，而步骤仍声明它们可调用；一个对外公布的工具 `mcp__<serverName>__search_tools` 是模型的发现者：能力查询返回至多三个匹配项，各带公开名称、描述首行与完整参数 schema，模型随后按名称直接调用返回的工具 — 没有加载步骤，也没有按 agent 的状态，因此子 agent、fork 和恢复的会话无需加载即可调用所有延迟工具。之后的每次同步（包括重连后的同步）会重新注册这一代。服务器名为 `search_tools` 或 `load_tools` 的工具不列出并记录警告。工具限制见[已知限制](#known-limitations-and-deferred-work)。
+工具定义太大、不适合随每次请求发送的服务器，可以设置 `toolLoading: listed` 或 `toolLoading: search`。`listed` 是可移植的模式：模型只调用它看到声明的工具，因此在没有原生延迟工具支持的提供方上，完全隐藏声明会导致循环，而省略参数的声明在任何地方都可调用；此时每个工具都带上该模式的延迟标记（`listed` 用 `elidedDeclaration`，`search` 用 `deferLoading`），适配器把它们的参数排除在每次请求之外，而步骤仍声明它们可调用；一个对外公布的工具 `mcp__<serverName>__search_tools` 是模型的发现者：能力查询返回至多三个匹配项，各带公开名称、描述首行与完整参数 schema，模型随后按名称直接调用返回的工具 — 没有加载步骤，也没有按 agent 的状态，因此子 agent、fork 和恢复的会话无需加载即可调用所有延迟工具。之后的每次同步（包括重连后的同步）会重新注册这一代。服务器名为 `search_tools` 或 `load_tools` 的工具不列出并记录警告。工具限制见[已知限制](#known-limitations-and-deferred-work)。
 
 <a id="runtime-templates-and-credentials"></a>
 ### 运行时模板与凭据
@@ -155,7 +155,7 @@ kind: "package-reference"
 | [`src/templates.ts`](src/templates.ts) | 凭据模板语法、替换与引用发现 |
 | [`src/server-context.ts`](src/server-context.ts) | 资源提供方注册与字面服务器指令 |
 | [`src/tools.ts`](src/tools.ts) | 工具桥接：发现、命名、注册交换、执行、图片投影 |
-| [`src/tool-loading.ts`](src/tool-loading.ts) | 延迟加载：一个搜索工具加上以 `deferLoading` 注册的每个服务器工具 |
+| [`src/tool-loading.ts`](src/tool-loading.ts) | 延迟加载：一个搜索工具加上带有该模式延迟标记的每个服务器工具 |
 | [`src/transport.ts`](src/transport.ts) | 传输工厂：带清洗环境的 stdio spawn、Streamable HTTP |
 | [`src/status.ts`](src/status.ts) | 以 Fiber 为键的状态单元，保留最终清理结果 |
 | [`src/probe.ts`](src/probe.ts) | 一次性探测：连接、取身份、列工具、关闭——不注册任何东西 |
@@ -238,7 +238,7 @@ SDK 通过旧版通知或现代协议订阅接收工具列表变化。监督器�
 
 #### 模型看到什么
 
-延迟服务器（`toolLoading: search`）提供一个对外公布的工具 `mcp__<serverName>__search_tools`，而每个服务器工具都以省略 schema 的方式声明（`deferLoading`）：适配器把那些 schema 排除在每次请求之外，因此模型只看到搜索工具，并通过它了解其余工具。一次搜索返回至多三个匹配项，各带公开名称、描述首行与完整参数 schema，模型随后按名称直接调用返回的工具 — 没有加载步骤，也没有按 agent 的状态。搜索工具在 `MCP_SERVERS` 排序位置注册一个系统提示节，写明服务器、工具数量与“先搜索、再按名称直接调用”的流程，其措辞在把延迟 schema 一并发出的路由上仍然属实。某一代工具被撤回时，搜索工具与延迟工具一起离开模型的声明，该节也随之撤回。
+延迟服务器（`toolLoading: listed` 或 `search`）提供一个对外公布的工具 `mcp__<serverName>__search_tools`，而每个服务器工具都带上该模式的延迟标记（`listed` 用 `elidedDeclaration`，`search` 用 `deferLoading`）：适配器把它们的参数排除在每次请求之外，因此模型通过搜索工具了解这些参数。一次搜索返回至多三个匹配项，各带公开名称、描述首行与完整参数 schema，模型随后按名称直接调用返回的工具 — 没有加载步骤，也没有按 agent 的状态。搜索工具在 `MCP_SERVERS` 排序位置注册一个系统提示节，写明服务器、工具数量与“先搜索、再按名称直接调用”的流程，其措辞在两种模式下都属实。某一代工具被撤回时，搜索工具与延迟工具一起离开模型的声明，该节也随之撤回。
 
 #### Token 影响
 

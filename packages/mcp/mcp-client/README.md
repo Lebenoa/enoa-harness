@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-mcp-client` lets the model use tools and resources from external Model Context Protocol (MCP) servers, one server per entry, with names such as `mcp__github__create_issue`. No server is enabled by default. Shipped profiles provide [shared resource discovery and reading](../mcp-resources/README.md); an empty caller scope adds no MCP tools or prompt text. Server instructions join the logged system prompt as literal text; MCP prompt templates are unsupported. With `toolLoading: search`, the tools stay out of the request; the model discovers them through the server's search tool and calls them directly. Slow or crashed servers can delay startup or fail calls until recovery.
+`dsh-mcp-client` lets the model use tools and resources from external Model Context Protocol (MCP) servers, one server per entry, with names such as `mcp__github__create_issue`. No server is enabled by default. Shipped profiles provide [shared resource discovery and reading](../mcp-resources/README.md); an empty caller scope adds no MCP tools or prompt text. Server instructions join the logged system prompt as literal text; MCP prompt templates are unsupported. With `toolLoading: listed` or `search`, the tools' parameters stay out of the request; the model gets real schemas from the server's search tool. Slow or crashed servers can delay startup or fail calls until recovery.
 
 ## Table of Contents
 
@@ -68,7 +68,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.initialDelayMs` | `500` | First reconnect delay; doubles per consecutive failed attempt |
 | `reconnect.maxDelayMs` | `30,000` | Backoff ceiling; also the uptime after which the attempt budget resets |
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
-| `toolLoading` | `eager` | `search` keeps the server's tools out of the request with their schemas elided; `mcp__<serverName>__search_tools` returns matching names, descriptions, and parameter schemas, and the model calls a returned tool directly |
+| `toolLoading` | `eager` | `listed` declares each tool with its name and description but no parameters, so every provider can call it; `search` withholds the declarations entirely and needs provider-side activation of a searched tool. Both discover real schemas through `mcp__<serverName>__search_tools`, then call a returned tool directly |
 | `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in a search result |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-client) is the exhaustive source for every accepted field.
@@ -106,7 +106,7 @@ When a server connection drops — for example a local server process crashes �
 <a id="deferred-tool-loading"></a>
 ### Search-deferred tool loading
 
-Set `toolLoading: search` for a server whose tool definitions are too large to send with every request. Every tool is then registered with `deferLoading`, so the adapters keep its schema out of each model request while the step still declares it callable, and one advertised tool, `mcp__<serverName>__search_tools`, is the model's discoverer: a capability query returns at most three matches, each with its name, first description line, and full parameter schema, and the model then calls a returned tool directly by its name — there is no load step and no per-agent state, so subagents, forks, and resumed sessions can call every deferred tool without loading anything. Each later sync, including one after a reconnect, re-registers the generation. Server tools named `search_tools` or `load_tools` are left out with a logged warning. See [Known Limitations](#known-limitations-and-deferred-work) for tool restrictions.
+Set `toolLoading: listed` or `toolLoading: search` for a server whose tool definitions are too large to send with every request. `listed` is the portable mode: models call only tools they see declared, so a withheld declaration loops on providers without native deferred-tool support, while an elided one is callable everywhere. Every tool is then registered with the mode's deferral marker, so the adapters keep its parameters out of each model request while the step still declares it callable, and one advertised tool, `mcp__<serverName>__search_tools`, is the model's discoverer: a capability query returns at most three matches, each with its name, first description line, and full parameter schema, and the model then calls a returned tool directly by its name — there is no load step and no per-agent state, so subagents, forks, and resumed sessions can call every deferred tool without loading anything. Each later sync, including one after a reconnect, re-registers the generation. Server tools named `search_tools` or `load_tools` are left out with a logged warning. See [Known Limitations](#known-limitations-and-deferred-work) for tool restrictions.
 
 <a id="runtime-templates-and-credentials"></a>
 ### Runtime templates and credentials
@@ -155,7 +155,7 @@ This section explains the design decisions behind the bridge and points at the c
 | [`src/templates.ts`](src/templates.ts) | Credential template syntax, substitution, and reference discovery |
 | [`src/server-context.ts`](src/server-context.ts) | Resource-provider registration and literal server instructions |
 | [`src/tools.ts`](src/tools.ts) | Tool bridge: discovery, naming, registration swap, execution, image projection |
-| [`src/tool-loading.ts`](src/tool-loading.ts) | Deferred loading: one search tool plus every server tool registered with `deferLoading` |
+| [`src/tool-loading.ts`](src/tool-loading.ts) | Deferred loading: one search tool plus every server tool registered with the mode's deferral marker |
 | [`src/transport.ts`](src/transport.ts) | Transport factory: stdio spawn with scrubbed env, Streamable HTTP |
 | [`src/status.ts`](src/status.ts) | Status cell keyed by Fiber, retaining its final cleanup result |
 | [`src/probe.ts`](src/probe.ts) | One-shot probe: connect, identify, list tools, close — nothing registers |
@@ -238,7 +238,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 #### What the model sees
 
-A deferred server (`toolLoading: search`) contributes one advertised tool, `mcp__<serverName>__search_tools`, while every server tool is declared with its schema elided (`deferLoading`): the adapters keep those schemas out of each request, so the model sees only the search tool and learns the rest through it. A search returns at most three matches, each with its public name, first description line, and full parameter schema, and the model then calls a returned tool directly by its name — no load step and no per-agent state. The search tool registers a system prompt section at the `MCP_SERVERS` placement that names the server, its tool count, and the search-then-call-directly flow, and its wording stays truthful on routes that send deferred schemas eagerly. When a generation is withdrawn, the search tool and the deferred tools leave the model's declarations together, and the section withdraws with them.
+A deferred server (`toolLoading: listed` or `search`) contributes one advertised tool, `mcp__<serverName>__search_tools`, while every server tool carries the mode's deferral marker — `elidedDeclaration` for `listed`, `deferLoading` for `search`: the adapters keep its parameters out of each request, so the model learns them through the search tool. A search returns at most three matches, each with its public name, first description line, and full parameter schema, and the model then calls a returned tool directly by its name — no load step and no per-agent state. The search tool registers a system prompt section at the `MCP_SERVERS` placement that names the server, its tool count, and the search-then-call-directly flow, and its wording is truthful in both modes. When a generation is withdrawn, the search tool and the deferred tools leave the model's declarations together, and the section withdraws with them.
 
 #### Token effect
 

@@ -9,7 +9,7 @@ export type AuthKind = 'none' | 'token' | 'oauth'
  * How the manager hands the server's tools to agents: `eager` registers them in every tool list, `on-demand` lists
  * them in the prompt for an agent to load, and `search` hides even their names behind a capability search.
  */
-export type ToolLoading = 'eager' | 'search'
+export type ToolLoading = 'eager' | 'listed' | 'search'
 
 /** One header or environment row; a secret row keeps its stored reference until a new value replaces it. */
 export interface DraftRow {

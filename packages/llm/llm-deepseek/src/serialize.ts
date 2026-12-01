@@ -161,9 +161,15 @@ export function serialize(
       tools: options.tools.map(tool => ({
         name: tool.name,
         description: tool.description,
-        input_schema: tool.parameters,
+        // An elided declaration withholds the parameters here, exactly as the
+        // pi-ai routes do; a `defer_loading` tool ships its schema for the
+        // endpoint to activate on a searched-tool result.
+        input_schema: tool.elidedDeclaration === true ? ELIDED_PARAMETERS : tool.parameters,
         ...tool.deferLoading === true ? { defer_loading: true as const } : {},
       })),
     },
   }
 }
+
+/** The schema an elided declaration ships: no parameters, so every provider can declare the tool. */
+const ELIDED_PARAMETERS = { type: 'object', properties: {}, required: [] } as const
