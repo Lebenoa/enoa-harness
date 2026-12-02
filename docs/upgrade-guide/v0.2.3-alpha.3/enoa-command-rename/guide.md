@@ -25,7 +25,9 @@ Diagnostics, skipped-bundle reports, and profile warnings now start with `enoa:`
 
 1. Replace the command word in scripts, CI jobs, shell aliases, and service units: `dsh` becomes `enoa`. In this repository the source-launch script is now `pnpm enoa`.
 
-2. If you export `DSH_HOME`, rename the variable to `ENOA_HOME` and keep the same value. A launcher that resolves no home keeps using an existing `~/.dsh` by itself: the first run adopts that directory, exports its path as `ENOA_HOME`, and leaves every profile, session, credential, and attachment in place. Creating `~/.enoa` or setting `ENOA_HOME` ends that adoption.
+   An older release installed globally keeps answering to `dsh`, so a stale habit starts that installation instead of your checkout: `pnpm dsh web` runs the globally installed CLI, which cannot resolve bundles or accept configuration written for this version. Its diagnostics and home path name the other installation, which is how to tell the two apart.
+
+2. If you export `DSH_HOME`, rename the variable to `ENOA_HOME` and keep the same value. A launcher that resolves no home keeps using an existing `~/.dsh` by itself: the first run adopts that directory, exports its path as `ENOA_HOME`, and leaves every profile, session, credential, and attachment in place. Creating `~/.enoa` or setting `ENOA_HOME` ends that adoption, so a `~/.enoa` holding only freshly generated template profiles shadows the home that holds your data until you delete it or point `ENOA_HOME` at the old directory.
 
 3. Boot one profile and confirm the printed diagnostics and the home path:
 
