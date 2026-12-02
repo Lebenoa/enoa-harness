@@ -22,6 +22,7 @@ type Handler = (req: unknown, res: unknown, peer?: unknown) => Promise<void>
 /** Mount the plugin into a stubbed host and return its routes. */
 function mount(dir: string): Map<string, Handler> {
   const routes = new Map<string, Handler>()
+  const provided = new Map<string, unknown>()
   const ctx = {
     webServer: {
       register: ({ path, handler }: { path: string; handler: Handler }) => {
@@ -30,9 +31,14 @@ function mount(dir: string): Map<string, Handler> {
       },
     },
     effect: (factory: () => unknown) => factory(),
-    set: () => {},
+    // Cordis refuses `set` for an undeclared key, so the plugin declares `bots` first.
+    provide: (name: string, value: unknown) => {
+      if (provided.has(name)) throw new Error(`${name} is already provided`)
+      provided.set(name, value)
+    },
   }
   apply(ctx as never, { dataDir: dir })
+  if (!provided.has('bots')) throw new Error('the plugin did not provide the bots service')
   return routes
 }
 

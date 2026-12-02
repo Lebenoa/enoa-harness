@@ -78,6 +78,9 @@ const recordSchema = zod.object({
 })
 const snapshotSchema = zod.object({ version: zod.literal(1), bots: zod.array(recordSchema) })
 
+/** The routes mount only where a Web server can carry them. */
+export const inject = ['webServer']
+
 /** Failure raised at the panel boundary. */
 export class BotError extends Error {
   /**
@@ -135,7 +138,6 @@ async function writeAtomic(path: string, text: string): Promise<void> {
  * another would lose a bot or a memory note.
  */
 export class BotsService {
-  static inject = ['webServer']
 
   /** Absolute directory holding the registry and the homes. */
   private readonly root: string
@@ -380,6 +382,7 @@ function registerRoutes(ctx: Context, service: BotsService): void {
  */
 export function apply(ctx: Context, config: Config = {}): void {
   const service = new BotsService(ctx, config)
-  ctx.set('bots', service)
+  // set alone is refused: a service must be declared before it is provided.
+  ctx.provide('bots', service)
   registerRoutes(ctx, service)
 }
