@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Parallel web search",
+    "description": "Returns web search results from the Parallel API, with a keyless MCP fallback."
+  }
+}

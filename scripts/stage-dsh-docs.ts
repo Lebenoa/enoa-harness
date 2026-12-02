@@ -1,5 +1,6 @@
 /** Stage the published documentation inside the published `enoa` package. */
 
+import { existsSync } from 'node:fs'
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -85,7 +86,7 @@ interface IndexedGuide {
  * @param source - Documentation root holding the guides.
  * @param files - Staged source-relative paths.
  * @returns the index Markdown; without staged guides it holds only the preamble.
- * @throws When a guide lacks its Chinese counterpart, a `description`, or a level-one title.
+ * @throws When a guide lacks a `description` or a level-one title.
  */
 async function upgradeGuideIndex(source: string, files: readonly string[]): Promise<string> {
   const versions = new Map<string, IndexedGuide[]>()
@@ -94,9 +95,11 @@ async function upgradeGuideIndex(source: string, files: readonly string[]): Prom
     if (match?.version === undefined || match.item === undefined) continue
     const { version, item } = match
     const english = await guideHeading(join(source, file))
-    const chinese = await guideHeading(join(source, file.replace(/\.md$/u, '.zh.md')))
+    // A translation is optional, so the index lists the ones a release carries.
+    const chinesePath = join(source, file.replace(/\.md$/u, '.zh.md'))
+    const chinese = existsSync(chinesePath) ? await guideHeading(chinesePath) : undefined
     const guides = versions.get(version) ?? []
-    guides.push({ item, title: english.title, summary: english.description, summaryZh: chinese.description })
+    guides.push({ item, title: english.title, summary: english.description, summaryZh: chinese?.description ?? '' })
     versions.set(version, guides)
   }
   const cell = (text: string): string => text.replace(/\s+/gu, ' ').trim().replaceAll('|', '\\|')
@@ -111,7 +114,8 @@ async function upgradeGuideIndex(source: string, files: readonly string[]): Prom
     lines.push('', `## v${version}`, '', '| Item | Summary | 摘要 | English | 中文 |', '| --- | --- | --- | --- | --- |')
     for (const guide of guides) {
       const directory = `v${version}/${guide.item}`
-      lines.push(`| ${cell(guide.title)} | ${cell(guide.summary)} | ${cell(guide.summaryZh)} | [${directory}/guide.md](${directory}/guide.md) | [${directory}/guide.zh.md](${directory}/guide.zh.md) |`)
+      const chinese = guide.summaryZh === '' ? '—' : `[${directory}/guide.zh.md](${directory}/guide.zh.md)`
+      lines.push(`| ${cell(guide.title)} | ${cell(guide.summary)} | ${cell(guide.summaryZh)} | [${directory}/guide.md](${directory}/guide.md) | ${chinese} |`)
     }
   }
   return `${lines.join('\n')}\n`

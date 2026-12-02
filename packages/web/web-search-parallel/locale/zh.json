@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Parallel 网页搜索",
+    "description": "通过 Parallel API 返回网页搜索结果，并提供无需密钥的 MCP 回退。"
+  }
+}

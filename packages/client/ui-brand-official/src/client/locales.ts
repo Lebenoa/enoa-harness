@@ -10,18 +10,18 @@ export const zh: typeof en = {
   name: 'Enoa Harness',
 }
 
-/** Japanese dictionary. */
-export const ja: typeof en = { ...en }
-/** Spanish dictionary. */
-export const es: typeof en = { ...en }
-/** French dictionary. */
-export const fr: typeof en = { ...en }
-/** German dictionary. */
-export const de: typeof en = { ...en }
-/** Russian dictionary. */
-export const ru: typeof en = { ...en }
-/** Portuguese dictionary. */
-export const pt: typeof en = { ...en }
+/** Japanese dictionary; the mark and product name are brand text, not translated. */
+export const ja: typeof en = { mark: 'E', name: 'Enoa Harness' }
+/** Spanish dictionary; the mark and product name are brand text, not translated. */
+export const es: typeof en = { mark: 'E', name: 'Enoa Harness' }
+/** French dictionary; the mark and product name are brand text, not translated. */
+export const fr: typeof en = { mark: 'E', name: 'Enoa Harness' }
+/** German dictionary; the mark and product name are brand text, not translated. */
+export const de: typeof en = { mark: 'E', name: 'Enoa Harness' }
+/** Russian dictionary; the mark and product name are brand text, not translated. */
+export const ru: typeof en = { mark: 'E', name: 'Enoa Harness' }
+/** Portuguese dictionary; the mark and product name are brand text, not translated. */
+export const pt: typeof en = { mark: 'E', name: 'Enoa Harness' }
 
 /** Brand dictionary key set. */
 export type BrandKey = keyof typeof en

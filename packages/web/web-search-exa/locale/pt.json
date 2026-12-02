@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pesquisa web Exa",
+    "description": "Retorna resultados de pesquisa web do Exa, sem chave por padrão."
+  }
+}

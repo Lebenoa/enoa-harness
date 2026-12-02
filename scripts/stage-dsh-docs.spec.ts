@@ -83,6 +83,17 @@ describe('documentation staging', () => {
     ])
   })
 
+  it('publishes a guide that carries no translation', async () => {
+    const source = join(temporaryRoot(), 'docs')
+    const destination = join(temporaryRoot(), 'cli', 'docs')
+    write(source, 'upgrade-guide/v0.1.0/change/guide.md', '---\nkind: upgrade-guide\ndescription: "Only English."\n---\n# Change\n')
+
+    await stageDshDocs(source, destination, new Set())
+
+    const index = readFileSync(join(destination, 'upgrade-guide/README.md'), 'utf8')
+    expect(index).toContain('| Change | Only English. |  | [v0.1.0/change/guide.md](v0.1.0/change/guide.md) | — |')
+  })
+
   it('writes a preamble-only index without guides and rejects a guide the index cannot describe', async () => {
     const source = join(temporaryRoot(), 'docs')
     const destination = join(temporaryRoot(), 'cli', 'docs')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AttachmentId, ImageVariantId } from '@deepseek-ai/dsh-attachment/types'
-import type { AttachmentStore, ImageMediaType } from '@deepseek-ai/dsh-attachment'
+import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import {
   type ToolCallId,
@@ -173,7 +173,7 @@ describe('model-facing image access', () => {
     const attachment = image(1).attachment
     const attachments = {
       imageHostPath: () => '/host/.enoa/attachments/object',
-    } as unknown as AttachmentStore
+    }
     const mapped = (hostPath: string): string | undefined => hostPath === '/host/.enoa/attachments/object'
       ? '/workspace/.attachments/object'
       : undefined
@@ -188,7 +188,7 @@ describe('model-facing image access', () => {
       attachment,
     )).toBeUndefined()
     expect(resolveImageAttachmentAccess(
-      { imageHostPath: () => undefined } as unknown as AttachmentStore,
+      { imageHostPath: () => undefined },
       mapped,
       attachment,
     )).toBeUndefined()

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Búsqueda web de Parallel",
+    "description": "Devuelve resultados de búsqueda web de la API de Parallel, con una alternativa MCP sin clave."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Parallel ウェブ検索",
+    "description": "Parallel API からウェブ検索結果を返し、キー不要の MCP フォールバックを備えます。"
+  }
+}

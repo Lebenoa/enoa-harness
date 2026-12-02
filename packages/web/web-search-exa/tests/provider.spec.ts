@@ -96,7 +96,7 @@ describe('ExaSearchProvider', () => {
   })
 
   it('sends the query to the MCP endpoint keylessly and parses the SSE text report', async () => {
-    const fetchMock = vi.fn(async () => sseResponse({ content: [{ type: 'text', text: TEXT_RESPONSE }] }))
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => sseResponse({ content: [{ type: 'text', text: TEXT_RESPONSE }] }))
     vi.stubGlobal('fetch', fetchMock)
     expect(await search()).toEqual({
       sources: [
@@ -105,7 +105,7 @@ describe('ExaSearchProvider', () => {
       ],
       truncated: false,
     })
-    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit]
+    const [url, init] = fetchMock.mock.calls[0]!
     expect(url).toBe(EXA_SEARCH_MCP_URL)
     expect(init.method).toBe('POST')
     expect(init.redirect).toBe('error')
@@ -116,10 +116,10 @@ describe('ExaSearchProvider', () => {
   })
 
   it('sends a resolved key as x-api-key on the same endpoint', async () => {
-    const fetchMock = vi.fn(async () => sseResponse({ content: [{ type: 'text', text: TEXT_RESPONSE }] }))
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => sseResponse({ content: [{ type: 'text', text: TEXT_RESPONSE }] }))
     vi.stubGlobal('fetch', fetchMock)
     await search(provider('e-key'))
-    const [, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit]
+    const [, init] = fetchMock.mock.calls[0]!
     expect((init.headers as Record<string, string>)['x-api-key']).toBe('e-key')
   })
 

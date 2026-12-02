@@ -229,7 +229,7 @@ function parseSse(body: string): unknown[] {
     const raw = line.slice('data:'.length).trim()
     if (raw.length === 0 || raw === '[DONE]') continue
     try {
-      frames.push(JSON.parse(raw) as unknown)
+      frames.push(JSON.parse(raw))
     } catch (_notJson) {
       continue
     }

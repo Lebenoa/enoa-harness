@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Parallel-Websuche",
+    "description": "Liefert Websuchergebnisse von der Parallel-API, mit einem schlüsselfreien MCP-Rückfall."
+  }
+}

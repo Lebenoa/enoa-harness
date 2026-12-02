@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Automatische Websuche",
+    "description": "Führt die konfigurierten Suchanbieter der Reihe nach aus und übernimmt den ersten, der antwortet."
+  }
+}

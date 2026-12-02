@@ -98,16 +98,25 @@ function spec(owner: Agent, signal?: AbortSignal) {
   }
 }
 
-function stubLocalSession(initialize: () => Promise<void> = () => Promise.resolve()): LocalPtySession {
-  return {
+/**
+ * Session stub an injectable factory returns. A startup path exercises only
+ * `initialize` and `close`; the other members carry inert values so one helper
+ * serves every case, and an override replaces whichever one a case observes.
+ * @param overrides - members this case supplies instead of the inert default.
+ * @returns the session the backend receives; the class's own state stays unused.
+ */
+function stubLocalSession(overrides: Partial<LocalPtySession> = {}): LocalPtySession {
+  const stub: Partial<LocalPtySession> = {
     motd: '',
-    initialize,
+    initialize: () => Promise.resolve(),
     startSend: () => { throw new Error('unused') },
     read: () => { throw new Error('unused') },
     signal: () => Promise.resolve({ delivered: true, targetPgid: 1 }),
     status: () => ({ kind: 'running' as const }),
     close: () => Promise.resolve(),
-  } as unknown as LocalPtySession
+    ...overrides,
+  }
+  return stub as LocalPtySession
 }
 
 function registerStubLocalBackend(ctx: Context, createSession: () => LocalPtySession) {
@@ -145,17 +154,17 @@ describe('BashTerminalBackend startup rollback', () => {
     const spawnTerminal = async (): Promise<SubprocessTerminalHandle> => terminalHandle()
 
     const closed = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const failed = { initialize: () => Promise.reject(new Error('startup failed')), close: closed } as unknown as LocalPtySession
+    const failed = stubLocalSession({ initialize: () => Promise.reject(new Error('startup failed')), close: closed })
     const backend = new BashTerminalBackend(ctx, config(), spawnTerminal, () => failed)
     await expect(backend.spawn(spec(agent(ctx)))).rejects.toThrow('startup failed')
     expect(closed).toHaveBeenCalledWith('PTY startup failed')
 
     const startupFailure = new Error('startup failed')
     const cleanupFailure = new Error('cleanup failed')
-    const doublyFailed = {
+    const doublyFailed = stubLocalSession({
       initialize: () => Promise.reject(startupFailure),
       close: () => Promise.reject(cleanupFailure),
-    } as unknown as LocalPtySession
+    })
     const aggregate = new BashTerminalBackend(ctx, config(), spawnTerminal, () => doublyFailed)
     await expect(aggregate.spawn(spec(agent(ctx)))).rejects.toEqual(expect.objectContaining({
       name: 'TerminalBackendCleanupError',
@@ -211,13 +220,13 @@ describe('BashTerminalBackend startup rollback', () => {
     const initialization = Promise.withResolvers<undefined>()
     const initializationStarted = Promise.withResolvers<undefined>()
     const close = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const session = {
+    const session = stubLocalSession({
       initialize: () => {
         initializationStarted.resolve(undefined)
         return initialization.promise
       },
       close,
-    } as unknown as LocalPtySession
+    })
     const backend = new BashTerminalBackend(ctx, config(), async () => terminalHandle(), () => session)
     const controller = new AbortController()
     const reason = new Error('cancel stalled startup')
@@ -269,7 +278,7 @@ describe('BashTerminalBackend startup rollback', () => {
       return terminal
     }
     const initialized = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const session = { initialize: initialized } as unknown as LocalPtySession
+    const session = stubLocalSession({ initialize: initialized })
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellArgs: ['-i'] },
@@ -318,7 +327,7 @@ describe('BashTerminalBackend startup rollback', () => {
       return terminal
     }
     const initialized = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const session = { initialize: initialized } as unknown as LocalPtySession
+    const session = stubLocalSession({ initialize: initialized })
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellArgs: ['-i'] },
@@ -443,8 +452,7 @@ describe('BashTerminalBackend startup rollback', () => {
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
     let spawned: SubprocessTerminalSpawnSpec | undefined
     let sent: TerminalSendRequest | undefined
-    const session = {
-      motd: '',
+    const session = stubLocalSession({
       startSend: (request: TerminalSendRequest) => {
         sent = request
         return {
@@ -457,7 +465,7 @@ describe('BashTerminalBackend startup rollback', () => {
         }
       },
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
-    } as unknown as LocalPtySession
+    })
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
@@ -481,8 +489,7 @@ describe('BashTerminalBackend startup rollback', () => {
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
     const sends: TerminalSendRequest[] = []
-    const session = {
-      motd: '',
+    const session = stubLocalSession({
       startSend: (request: TerminalSendRequest) => {
         sends.push(request)
         const second = sends.length > 1
@@ -497,7 +504,7 @@ describe('BashTerminalBackend startup rollback', () => {
         }
       },
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
-    } as unknown as LocalPtySession
+    })
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
@@ -516,7 +523,7 @@ describe('BashTerminalBackend startup rollback', () => {
     await ctx.plugin(EmptySandbox)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
-    const sessionFor = (waitReason: TerminalWaitReason): LocalPtySession => ({
+    const sessionFor = (waitReason: TerminalWaitReason): LocalPtySession => stubLocalSession({
       startSend: () => ({
         done: Promise.resolve({
           viewport: 'no-prompt', waitReason,
@@ -527,7 +534,7 @@ describe('BashTerminalBackend startup rollback', () => {
       }),
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
       close: () => Promise.resolve(),
-    }) as unknown as LocalPtySession
+    })
     const exited = new BashTerminalBackend(ctx, { ...config(), shellDialect: 'pwsh' }, async () => terminalHandle(), () => sessionFor('session_exit'))
     await expect(exited.spawn(spec(agent(ctx)))).rejects.toThrow('PTY shell exited during startup')
     await expect(exited.spawn(spec(agent(ctx)))).rejects.toEqual(expect.objectContaining({ name: 'TerminalError', code: 'STARTUP_EXITED' }))
@@ -553,8 +560,7 @@ describe('BashTerminalBackend startup rollback', () => {
       let sends = 0
       let cancellations = 0
       let closes = 0
-      const session = {
-        motd: '',
+      const session = stubLocalSession({
         startSend: () => {
           sends += 1
           return {
@@ -570,7 +576,7 @@ describe('BashTerminalBackend startup rollback', () => {
         },
         read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
         close: () => { closes += 1; return Promise.resolve() },
-      } as unknown as LocalPtySession
+      })
       const backend = new BashTerminalBackend(
         ctx,
         { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
@@ -599,8 +605,7 @@ describe('BashTerminalBackend startup rollback', () => {
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
     const sends: TerminalSendRequest[] = []
-    const session = {
-      motd: '',
+    const session = stubLocalSession({
       startSend: (request: TerminalSendRequest) => {
         sends.push(request)
         return {
@@ -613,7 +618,7 @@ describe('BashTerminalBackend startup rollback', () => {
         }
       },
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
-    } as unknown as LocalPtySession
+    })
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
@@ -748,7 +753,7 @@ describe('terminal-bash plugin shape', () => {
     }
     await ctx.agents.register(owner)
     const gate = Promise.withResolvers<undefined>()
-    await registerStubLocalBackend(ctx, () => stubLocalSession(() => gate.promise))
+    await registerStubLocalBackend(ctx, () => stubLocalSession({ initialize: () => gate.promise }))
     const spawning = ctx.terminals.spawn(owner, { type: 'stub' })
 
     expect(ctx.terminals.hasOwnerActivity(owner)).toBe(true)

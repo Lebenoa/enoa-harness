@@ -62,7 +62,6 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/client/config': { category: 'declarations', reason: 'Types of browser-synced plugin configuration; Client Modules implements them and plugins import them type-only.' },
   'packages/client/ui-settings-account': { category: 'optional', reason: 'DeepSeek account settings UI kept as an optional integration; Enoa composes no account row.' },
   'packages/client/ui-account-notifications': { category: 'optional', reason: 'DeepSeek account notices kept as an optional integration; Enoa composes no account row.' },
-  'packages/client/ui-settings-web-search': { category: 'optional', reason: 'Web search provider settings kept for deployments that add a search provider.' },
   'packages/connector/cli-account': { category: 'optional', reason: 'CLI account registry used only by vendor CLI bundles a deployment adds.' },
   'packages/host/product-telemetry-otel': { category: 'optional', reason: 'Desktop product telemetry kept for deployments that opt into their own collector.' },
   'packages/llm/deepseek-llm-api-extensions': { category: 'optional', reason: 'Vendor request extensions kept as an optional adapter add-on.' },

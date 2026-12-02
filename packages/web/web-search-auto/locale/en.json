@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Automatic web search",
+    "description": "Runs the configured search providers in order and keeps the first that answers."
+  }
+}

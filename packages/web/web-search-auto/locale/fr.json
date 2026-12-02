@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Recherche web automatique",
+    "description": "Exécute les fournisseurs de recherche configurés dans l’ordre et conserve le premier qui répond."
+  }
+}

@@ -197,7 +197,7 @@ function unwrapMcpResult(result: unknown): unknown {
   for (const item of result.content) {
     if (!isRecord(item) || item.type !== 'text' || typeof item.text !== 'string') continue
     try {
-      return JSON.parse(item.text) as unknown
+      return JSON.parse(item.text)
     } catch (_notJson) {
       continue
     }

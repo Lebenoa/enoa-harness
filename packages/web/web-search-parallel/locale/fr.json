@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Recherche web Parallel",
+    "description": "Renvoie des résultats de recherche web de l’API Parallel, avec un repli MCP sans clé."
+  }
+}

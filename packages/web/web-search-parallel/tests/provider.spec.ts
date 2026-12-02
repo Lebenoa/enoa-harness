@@ -60,10 +60,10 @@ describe('ParallelSearchProvider', () => {
   })
 
   it('sends the paid request with the resolved key and maps the results', async () => {
-    const fetchMock = vi.fn(async () => okResponse({ results: [RESULT] }))
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => okResponse({ results: [RESULT] }))
     vi.stubGlobal('fetch', fetchMock)
     expect(await search()).toEqual({ sources: SOURCES, truncated: false })
-    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit]
+    const [url, init] = fetchMock.mock.calls[0]!
     expect(url).toBe(PARALLEL_SEARCH_URL)
     expect(init.method).toBe('POST')
     expect(init.redirect).toBe('error')
@@ -72,13 +72,13 @@ describe('ParallelSearchProvider', () => {
   })
 
   it('falls back to the keyless MCP endpoint without a key and unwraps its result', async () => {
-    const fetchMock = vi.fn(async () => okResponse({
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => okResponse({
       jsonrpc: '2.0', id: 'x',
       result: { content: [{ type: 'text', text: JSON.stringify({ results: [RESULT] }) }] },
     }))
     vi.stubGlobal('fetch', fetchMock)
     expect(await search(provider(null))).toEqual({ sources: SOURCES, truncated: false })
-    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit]
+    const [url, init] = fetchMock.mock.calls[0]!
     expect(url).toBe(PARALLEL_SEARCH_MCP_URL)
     expect((init.headers as Record<string, string>)['x-api-key']).toBeUndefined()
     const body = JSON.parse(init.body as string) as { params: { name: string; arguments: Record<string, unknown> } }
