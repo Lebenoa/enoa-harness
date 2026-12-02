@@ -52,6 +52,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/host/home-import': { kind: 'none', reason: 'The migration routes serve the browser client and add no model input.' },
   'packages/client/ui-home-import': { kind: 'none', reason: 'The migration panel renders Host state in the browser and adds no model input.' },
+  'packages/experimental/bots': { kind: 'none', reason: 'The bot registry routes serve the browser panel and add no model input.' },
   'packages/experimental/im-bundle': { kind: 'indirect', reason: 'The application bundle delegates message context and tools to the IM packages.' },
   'packages/experimental/llm-mock': { kind: 'none', reason: 'The mock route answers every call with fixed text and sends no model request.' },
   'packages/shared-texture/shared-texture': { kind: 'none', reason: 'Shared-texture service definitions and renderer bridge types add no model input.' },

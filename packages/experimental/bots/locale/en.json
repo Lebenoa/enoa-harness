@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Bots",
+    "description": "Persistent bot teammates with a registry, per-bot instructions and memory, and a panel that creates and inspects them."
+  }
+}
