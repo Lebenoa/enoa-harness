@@ -8,7 +8,7 @@
 
 import { getDshRuntimeVersion, loadLayeredEnv, StartupError } from '@deepseek-ai/dsh-app-boot'
 import { adoptLegacyDshHome, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
-import { parseDshArgs } from './args.ts'
+import { parseDshArgs, takeAdoptLegacyHome } from './args.ts'
 import { reportStartupFailure } from './startup-diagnostics.ts'
 import type { RunProfileOptions } from './profile-boot.ts'
 
@@ -24,12 +24,15 @@ export type RunCliOptions = Pick<RunProfileOptions, 'packageManager'> & {
  * @returns a promise that settles when the selected command mode finishes.
  */
 export async function runCli(options: RunCliOptions = {}): Promise<void> {
-  // Resolve the user-data home before any layer reads it, so an upgrade from the
-  // pre-rename `~/.enoa` keeps writing to the same files.
-  adoptLegacyDshHome()
+  // Resolve the user-data home before any layer reads it. Isolation is the default:
+  // `~/.enoa` is used and an existing `~/.dsh` is left alone, so the pre-rename
+  // harness keeps working beside this one. Sharing that home is opt-in, because
+  // the newer build writes a session format the older one cannot open.
+  const { args, adoptLegacyHome } = takeAdoptLegacyHome(process.argv.slice(2))
+  if (adoptLegacyHome) adoptLegacyDshHome()
   const version = getDshRuntimeVersion()
   const { manageDesktopProfile, ...profileOptions } = options
-  const invocation = parseDshArgs(process.argv.slice(2), version, manageDesktopProfile)
+  const invocation = parseDshArgs(args, version, manageDesktopProfile)
 
   switch (invocation.mode) {
     case 'exit':
@@ -56,6 +59,18 @@ export async function runCli(options: RunCliOptions = {}): Promise<void> {
     case 'plugin': {
       const { runPlugin } = await import('./plugin.ts')
       process.exitCode = await runPlugin(invocation.profile, invocation.args, options.packageManager)
+      break
+    }
+    case 'home': {
+      const { runHomeImport } = await import('./home-import.ts')
+      process.exitCode = await runHomeImport({
+        dryRun: invocation.dryRun,
+        force: invocation.force,
+        source: invocation.source,
+      }, {
+        write: (line) => { process.stdout.write(`${line}\n`) },
+        writeError: (line) => { process.stderr.write(`${line}\n`) },
+      })
       break
     }
     case 'dump-config': {

@@ -1,5 +1,50 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseDshArgs } from '../src/args.ts'
+import { ADOPT_LEGACY_HOME_FLAG, parseDshArgs, takeAdoptLegacyHome } from '../src/args.ts'
+
+describe('legacy home adoption', () => {
+  it('leaves the pre-rename home alone by default, so both harnesses keep working', () => {
+    expect(takeAdoptLegacyHome(['--profile', 'web'])).toEqual({ args: ['--profile', 'web'], adoptLegacyHome: false })
+  })
+
+  it('shares the pre-rename home only when the flag is passed', () => {
+    expect(takeAdoptLegacyHome([ADOPT_LEGACY_HOME_FLAG, '--profile', 'web']))
+      .toEqual({ args: ['--profile', 'web'], adoptLegacyHome: true })
+  })
+
+  it('removes the flag wherever it appears, so the parsed invocation never sees it', () => {
+    expect(takeAdoptLegacyHome(['--profile', 'web', ADOPT_LEGACY_HOME_FLAG]))
+      .toEqual({ args: ['--profile', 'web'], adoptLegacyHome: true })
+  })
+
+  it('keeps inner arguments untouched, including a token that merely contains the flag name', () => {
+    const result = takeAdoptLegacyHome(['--profile', 'web', '--resume', '--adopt-legacy-home-prefix'])
+    expect(result).toEqual({ args: ['--profile', 'web', '--resume', '--adopt-legacy-home-prefix'], adoptLegacyHome: false })
+  })
+
+  it('parses normally after the flag is taken', () => {
+    const { args } = takeAdoptLegacyHome([ADOPT_LEGACY_HOME_FLAG, 'web', '--no-open'])
+    expect(parseDshArgs(args, '1.2.3', false)).toMatchObject({ mode: 'profile', profile: 'web', args: ['--no-open'] })
+  })
+})
+
+describe('enoa home import', () => {
+  it('reserves "home" so the profile abbreviation cannot swallow it', () => {
+    expect(parse(['home', 'import'])).toEqual({ mode: 'home', dryRun: false, force: false })
+  })
+
+  it('carries --dry-run and an explicit source', () => {
+    expect(parse(['home', 'import', '--dry-run', '--source', '/tmp/old']))
+      .toEqual({ mode: 'home', dryRun: true, force: false, source: '/tmp/old' })
+  })
+
+  it('carries --force for a source home that looks in use', () => {
+    expect(parse(['home', 'import', '--force'])).toEqual({ mode: 'home', dryRun: false, force: true })
+  })
+
+  it('keeps the plain abbreviation for every other word', () => {
+    expect(parse(['web'])).toMatchObject({ mode: 'profile', profile: 'web' })
+  })
+})
 
 const parse = (argv: string[], manageDesktopProfile = false) => parseDshArgs(argv, '1.2.3', manageDesktopProfile)
 

@@ -12,10 +12,37 @@
  *
  * `enoa <name>` abbreviates `enoa --profile <name>`; `plugin` manages a profile's
  * plugin dependencies by forwarding to pnpm.
+ * `enoa home import` carries a pre-rename home into the current one.
  * @module @deepseek-ai/dsh/args
  */
 
 import { Command, CommanderError, InvalidArgumentError } from 'commander'
+
+/** Launcher flag that opts into sharing the pre-rename `~/.dsh` home. */
+export const ADOPT_LEGACY_HOME_FLAG = '--adopt-legacy-home'
+
+/**
+ * Take the legacy-home flag out of the launcher's own arguments.
+ *
+ * The default is isolation: a fresh install writes `~/.enoa` and leaves an
+ * existing `~/.dsh` untouched, so both harnesses keep working. Sharing that
+ * home is opt-in because the newer build writes a session format the older one
+ * cannot open, and the older one rejects its settings.
+ * @param argv - the process arguments after the script path.
+ * @returns the arguments without the flag, and whether adoption was requested.
+ */
+export function takeAdoptLegacyHome(argv: readonly string[]): { args: string[]; adoptLegacyHome: boolean } {
+  const args: string[] = []
+  let adoptLegacyHome = false
+  for (const arg of argv) {
+    if (arg === ADOPT_LEGACY_HOME_FLAG) {
+      adoptLegacyHome = true
+      continue
+    }
+    args.push(arg)
+  }
+  return { args, adoptLegacyHome }
+}
 
 /** Boot a named profile and hand it the invocation's inner arguments. */
 interface ProfileInvocation {
@@ -27,6 +54,17 @@ interface ProfileInvocation {
   patches: string[]
   /** Everything after the launcher's own flags, verbatim, for injected app plugins. */
   args: string[]
+}
+
+/** Carry a pre-rename home into the current one. */
+interface HomeInvocation {
+  mode: 'home'
+  /** Print the plan without writing. */
+  dryRun: boolean
+  /** Explicit source home; defaults to the pre-rename home. */
+  source?: string | undefined
+  /** Copy even when the source home looks like another harness is writing to it. */
+  force: boolean
 }
 
 /** Print a composed profile tree and exit without booting. */
@@ -68,7 +106,13 @@ interface ExitInvocation {
 }
 
 /** The resolved `enoa` invocation. */
-export type DshInvocation = ProfileInvocation | DumpConfigInvocation | DumpConfigSchemaInvocation | PluginInvocation | ExitInvocation
+export type DshInvocation =
+  | ProfileInvocation
+  | DumpConfigInvocation
+  | DumpConfigSchemaInvocation
+  | PluginInvocation
+  | HomeInvocation
+  | ExitInvocation
 
 /** Launcher flags for profile boot and configuration dumps. */
 interface BootOptions {
@@ -194,6 +238,24 @@ export function parseDshArgs(argv: readonly string[], version: string, manageDes
       resolved = resolveBoot(program, profile, options, args)
     })
 
+  if (first === 'home') {
+    const home = program.command('home').description('manage the user-data home')
+    home
+      .command('import')
+      .description('copy sessions, credentials, attachments and plugins from a pre-rename home into the current one, leaving that home untouched')
+      .option('--dry-run', 'print the plan without copying anything')
+      .option('--source <path>', 'home to import from (defaults to the pre-rename home)')
+      .option('--force', 'copy even when the source home looks in use')
+      .action((options: { dryRun?: boolean; source?: string; force?: boolean }) => {
+        resolved = {
+          mode: 'home',
+          dryRun: options.dryRun === true,
+          force: options.force === true,
+          ...(options.source === undefined ? {} : { source: options.source }),
+        }
+      })
+  }
+
   if (first === 'plugin') {
     const plugin = program.command('plugin').description('manage a profile\'s plugins by forwarding the remaining arguments to pnpm in the profile directory')
     plugin
@@ -213,7 +275,7 @@ export function parseDshArgs(argv: readonly string[], version: string, manageDes
   }
 
   try {
-    const expanded = first !== undefined && !first.startsWith('-') && first !== 'plugin'
+    const expanded = first !== undefined && !first.startsWith('-') && first !== 'plugin' && first !== 'home'
       ? ['--profile', ...argv]
       : argv
     program.parse(expanded, { from: 'user' })
