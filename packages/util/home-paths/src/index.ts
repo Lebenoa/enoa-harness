@@ -278,3 +278,28 @@ export function dshHomeDisplay(resolvedHome: string): string {
 export function agentsHomeDisplay(resolvedHome: string): string {
   return rootDisplay(resolvedHome, defaultAgentsHome(), DEFAULT_AGENTS_HOME_DISPLAY, AGENTS_HOME_ENV)
 }
+
+/**
+ * Name one specific home for a person, distinguishing it from the other.
+ *
+ * {@link dshHomeDisplay} answers with the configured variable for any path once
+ * that variable is set, which labels two different homes identically. This names
+ * the two defaults symbolically and keeps every other path as given.
+ * @param path - absolute home path.
+ * @returns `~/.enoa` for the current default, `~/.dsh` for the pre-rename one, otherwise the path.
+ */
+export function describeHomePath(path: string): string {
+  if (path === legacyDshHome()) return LEGACY_DSH_HOME_DISPLAY
+  if (path === defaultDshHome()) return DEFAULT_DSH_HOME_DISPLAY
+  return path
+}
+
+export {
+  applyHomeImport,
+  detectHomeInUse,
+  HOME_IMPORT_CATEGORIES,
+  HomeImportError,
+  planHomeImport,
+  readHomeImportReceipt,
+} from './migration.ts'
+export type { HomeImportCategory, HomeImportPlan, HomeImportReceipt, HomeImportStep, HomeUseReport } from './migration.ts'

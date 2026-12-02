@@ -6,6 +6,7 @@ import {
   AGENTS_HOME_DIR_NAME,
   DEFAULT_AGENTS_HOME_DISPLAY,
   DEFAULT_DSH_HOME_DISPLAY,
+  describeHomePath,
   DSH_HOME_DIR_NAME,
   LEGACY_DSH_HOME_DIR_NAME,
   LEGACY_DSH_HOME_DISPLAY,
@@ -190,5 +191,11 @@ describe('enoa path helpers', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
+  })
+
+  it('names each default home distinctly and leaves other paths alone', () => {
+    expect(describeHomePath(defaultDshHome())).toBe(DEFAULT_DSH_HOME_DISPLAY)
+    expect(describeHomePath(legacyDshHome())).toBe(LEGACY_DSH_HOME_DISPLAY)
+    expect(describeHomePath(join(tmpdir(), 'somewhere-else'))).toBe(join(tmpdir(), 'somewhere-else'))
   })
 })
