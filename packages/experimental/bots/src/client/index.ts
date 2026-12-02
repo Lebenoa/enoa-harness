@@ -11,8 +11,8 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 // Type-only: loads the renderer-owned slots service declaration.
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { BotsPanel } from './BotsPanel.tsx'
 import { BotsIcon } from './BotsIcon.tsx'
+import { BotsPanel } from './BotsPanel.tsx'
 import { BotsSection } from './BotsSection.tsx'
 import { de, en, es, fr, ja, pt, ru, zh } from './locales.ts'
 
@@ -37,6 +37,7 @@ export function apply(ctx: ClientContext): void {
     id: 'bots',
     order: 10,
     locale: NS,
+    inject: () => ({ open: () => { ctx.layout.selectPanel(PANEL_ID) } }),
   }, BotsSection))
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
     name: 'sidebar.panellist',

@@ -1,20 +1,22 @@
 /**
- * The migration panel: what `enoa home import` would copy, and the action that
- * copies it. Reads the Host's migration routes so the panel and the command
- * report the same plan.
+ * The migration page: what would move, where from and to, and the action that
+ * copies it. Every decision comes from the Host's plan, so this page never
+ * scans a home itself.
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HomeImportKey } from './locales.ts'
+import css from './HomeImportPanel.module.css'
 
-/** One category the Host would copy or skip. */
+/** One category and the decision the Host reported. */
 interface Step {
   category: string
   action: 'copy' | 'skip'
   reason: 'absent' | 'exists' | null
 }
 
-/** The Host's answer to `GET /home-import/api/status`. */
+/** The Host's plan for one migration. */
 interface Status {
   source: string
   target: string
@@ -22,21 +24,28 @@ interface Status {
   alreadyImported: boolean
   importedAt: string | null
   inUse: boolean
-  reasons: string[]
   copyCount: number
   steps: Step[]
 }
 
-/** The one share this panel reads: translated copy for its own namespace. */
+/** The shares this page reads. */
 export interface HomeImportPanelProps {
   /** Resolves a key in this plugin's dictionary. */
   t: (key: HomeImportKey) => string
 }
 
+/** Apply result fields the page reports. */
+interface ApplyResult {
+  ok: boolean
+  code?: string
+  copied?: string[]
+  message?: string
+}
+
 /**
- * Render the plan, the in-use warning, and the import action.
- * @param props - locale seat supplying the translated copy.
- * @returns the panel element.
+ * Render the migration page.
+ * @param props - translated copy.
+ * @returns the page element.
  */
 export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
   const { t } = props
@@ -65,7 +74,7 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ force }),
       })
-      const result = await response.json() as { ok: boolean; code?: string; copied?: string[]; message?: string }
+      const result = await response.json() as ApplyResult
       if (result.ok) setMessage(t('applied').replace('{categories}', (result.copied ?? []).join(', ')))
       else if (result.code === 'in-use') setMessage(t('inUse'))
       else setMessage(t('failed').replace('{message}', result.message ?? result.code ?? ''))
@@ -77,56 +86,81 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
     }
   }, [load, t])
 
-  if (status === null) return <div>{message === '' ? t('panel') : message}</div>
+  if (status === null) {
+    return (
+      <div className={css.panel}>
+        <header className={css.header}>
+          <h2 className={css.title}>{t('panel')}</h2>
+        </header>
+        {message === '' ? null : <p className={css.muted} role="status">{message}</p>}
+      </div>
+    )
+  }
 
   const steps = status.steps.map((step, index) => (
-    <li key={`${step.category}-${index}`}>
-      {step.action === 'copy' ? t('stepCopy') : t('stepSkip')} <strong>{step.category}</strong>
+    <li className={css.step} key={`${step.category}-${index}`}>
+      <span className={css.category}>{step.category}</span>
+      <span className={[css.pill, step.action === 'copy' ? css.copy : css.skip].join(' ')}>
+        {step.action === 'copy' ? t('stepCopy') : t('stepSkip')}
+      </span>
       {step.action === 'skip' && step.reason !== null
-        ? ` — ${step.reason === 'absent' ? t('absent') : t('exists')}`
+        ? <span className={css.reason}>{step.reason === 'absent' ? t('absent') : t('exists')}</span>
         : null}
     </li>
   ))
 
-  const reason = status.alreadyImported && status.importedAt !== null
-    ? t('alreadyImported').replace('{when}', status.importedAt)
-    : status.copyCount === 0
-      ? t('nothing')
-      : null
+  const nothingToDo = status.copyCount === 0
 
   return (
-    <section>
-      <h2>{t('title')}</h2>
-      <p>{t('intro')}</p>
-      <dl>
-        <dt>{t('source')}</dt>
-        <dd>{status.source}</dd>
-        <dt>{t('target')}</dt>
-        <dd>{status.target}</dd>
-      </dl>
-      {reason === null ? <ul>{steps}</ul> : <p>{reason}</p>}
-      {status.inUse && status.copyCount > 0 ? <p role="alert">{t('inUse')}</p> : null}
-      {message === '' ? null : <p role="status">{message}</p>}
-      {status.copyCount > 0
-        ? (
-          <p>
-            <button type="button" disabled={busy || status.inUse} onClick={() => { void applyImport(false) }}>
-              {busy ? t('applying') : t('apply')}
-            </button>
-            {status.inUse
-              ? (
-                <button type="button" disabled={busy} onClick={() => { void applyImport(true) }}>
-                  {t('force')}
-                </button>
-              )
-              : null}
-          </p>
-        )
-        : (
-          <p>
-            <button type="button" disabled={busy} onClick={() => { void load() }}>{t('retry')}</button>
-          </p>
-        )}
-    </section>
+    <div className={css.panel}>
+      <header className={css.header}>
+        <h2 className={css.title}>{t('title')}</h2>
+        <p className={css.intro}>{t('intro')}</p>
+      </header>
+
+      <div className={css.transfer}>
+        <span className={css.endpoint}>
+          <span className={css.endpointLabel}>{t('source')}</span>
+          <span className={css.endpointPath}>{status.source}</span>
+        </span>
+        <span className={css.arrow} aria-hidden>→</span>
+        <span className={css.endpoint}>
+          <span className={css.endpointLabel}>{t('target')}</span>
+          <span className={css.endpointPath}>{status.target}</span>
+        </span>
+      </div>
+
+      {status.inUse ? <p className={css.notice}>{t('inUse')}</p> : null}
+      {status.alreadyImported && status.importedAt !== null
+        ? <p className={css.muted}>{t('alreadyImported').replace('{when}', status.importedAt)}</p>
+        : null}
+
+      {nothingToDo ? <p className={css.muted}>{t('nothing')}</p> : <ul className={css.steps}>{steps}</ul>}
+
+      <div className={css.actions}>
+        {nothingToDo
+          ? <Button variant="outline" onClick={() => { void load() }}>{t('retry')}</Button>
+          : (
+            <>
+              <Button
+                variant="primary"
+                disabled={busy || status.inUse}
+                onClick={() => { void applyImport(false) }}
+              >
+                {busy ? t('applying') : t('apply')}
+              </Button>
+              {status.inUse
+                ? (
+                  <Button variant="outline" disabled={busy} onClick={() => { void applyImport(true) }}>
+                    {t('force')}
+                  </Button>
+                )
+                : null}
+            </>
+          )}
+      </div>
+
+      {message === '' ? null : <p className={css.result} role="status">{message}</p>}
+    </div>
   )
 }

@@ -1,12 +1,13 @@
 /**
  * The first-run offer: when the Host reports a pre-rename home that has not been
- * imported, list a one-line entry above the Workspaces region. Dismissing is
- * remembered per browser profile, so the offer does not nag; the panel stays
- * reachable from the sidebar for anyone who wants it later.
+ * imported, offer it once above the workspace region. Dismissing hides it for
+ * this browser; the panel stays reachable from the navigation list.
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HomeImportKey } from './locales.ts'
+import css from './HomeImportBanner.module.css'
 
 /** Whether status says there is something worth offering. */
 interface Status {
@@ -27,8 +28,8 @@ const DISMISSED_KEY = 'home-import.banner.dismissed'
 
 /**
  * Render the offer, once.
- * @param props - locale seat and the callback that opens the panel.
- * @returns the banner, or null when there is nothing to offer.
+ * @param props - translated copy plus the callback that opens the page.
+ * @returns the offer, or null when there is nothing to offer.
  */
 export function HomeImportBanner(props: HomeImportBannerProps & { openPanel: () => void }): React.ReactNode {
   const { t, openPanel } = props
@@ -44,7 +45,7 @@ export function HomeImportBanner(props: HomeImportBannerProps & { openPanel: () 
         const body = await response.json() as Status
         if (live) setStatus(body)
       } catch {
-        // A banner that cannot read the Host stays invisible; the panel reports the error.
+        // An offer that cannot read the Host stays invisible; the page reports the error.
         return
       }
     })()
@@ -73,9 +74,18 @@ export function HomeImportBanner(props: HomeImportBannerProps & { openPanel: () 
   if (remembered === status.source) return null
 
   return (
-    <section aria-label={t('panel')}>
-      <button type="button" onClick={openPanel}>{t('bannerOffer').replace('{source}', status.source)}</button>
-      <button type="button" onClick={() => { dismiss(status.source) }}>{t('bannerDismiss')}</button>
+    <section className={css.offer} aria-label={t('panel')}>
+      <svg className={css.icon} viewBox="0 0 24 24" width={16} height={16} aria-hidden fill="none"
+        stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 11 8 7l5 4v7H3z" />
+        <path d="M12 10h5m0 0-2-2m2 2-2 2" />
+        <path d="M13 16h8v4h-8" />
+      </svg>
+      <span className={css.text}>{t('bannerOffer').replace('{source}', status.source)}</span>
+      <span className={css.actions}>
+        <Button size="sm" variant="primary" onClick={openPanel}>{t('apply')}</Button>
+        <Button size="sm" variant="ghost" onClick={() => { dismiss(status.source) }}>{t('bannerDismiss')}</Button>
+      </span>
     </section>
   )
 }

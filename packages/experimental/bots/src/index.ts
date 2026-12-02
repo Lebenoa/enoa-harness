@@ -322,6 +322,7 @@ function registerRoutes(ctx: Context, service: BotsService): void {
       try {
         await handler(req, res)
       } catch (error) {
+        /* v8 ignore next -- the handlers throw Errors; a non-Error throw has no source here. */
         sendJson(res, 400, { error: error instanceof Error ? error.message : String(error) })
       }
     }

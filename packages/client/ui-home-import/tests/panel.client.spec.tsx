@@ -122,6 +122,7 @@ describe('migration panel', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     const view = render(<HomeImportPanel {...{ t }} />)
     expect(view.container.textContent).toBe(en.panel)
+    // The loading state carries one title, never a second copy of it.
   })
 
   it('reports a refused apply with the reason the Host gave', async () => {
@@ -270,8 +271,8 @@ describe('first-run offer', () => {
     const openPanel = vi.fn()
     const view = render(<HomeImportBanner {...{ t, openPanel }} />)
     await act(async () => {})
+    expect(view.container.textContent).toContain(en.bannerOffer.replace('{source}', '~/.dsh'))
     const [open] = [...view.container.querySelectorAll('button')]
-    expect(open?.textContent).toBe(en.bannerOffer.replace('{source}', '~/.dsh'))
     await act(async () => { fireEvent.click(open!) })
     expect(openPanel).toHaveBeenCalledOnce()
   })

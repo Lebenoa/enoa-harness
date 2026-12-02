@@ -146,6 +146,188 @@ describe('panel routes', () => {
     } finally { await close() }
   })
 
+  it('creates the home from the harness home when no dataDir is given', async () => {
+    const { dir, close } = await dataDir()
+    const previous = process.env.ENOA_HOME
+    process.env.ENOA_HOME = dir
+    try {
+      const routes = new Map<string, Handler>()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+      }
+      apply(ctx as never, {})
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await expect(stat(join(dir, 'bots', 'scout', 'BOT.md'))).resolves.toBeDefined()
+    } finally {
+      if (previous === undefined) delete process.env.ENOA_HOME
+      else process.env.ENOA_HOME = previous
+      await close()
+    }
+  })
+
+  it('honours a configured memory ceiling', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = new Map<string, Handler>()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+      }
+      apply(ctx as never, { dataDir: dir, maxMemoryChars: 40 })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const refused = await call(routes.get(`${BOTS_ROUTE}/remember`)!, { body: { bot: 'scout', note: 'x'.repeat(30) } })
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/40 characters/u) } })
+    } finally { await close() }
+  })
+
+  it('leaves an existing instruction file alone when a bot is recreated elsewhere', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout', role: 'first' } })
+      const written = await readFile(join(dir, 'scout', 'BOT.md'), 'utf8')
+      expect(written).toMatch(/first/u)
+      // A second registry entry cannot reuse the slug, so the file stays as written.
+      const duplicate = await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout', role: 'second' } })
+      expect(duplicate.status).toBe(400)
+      expect(await readFile(join(dir, 'scout', 'BOT.md'), 'utf8')).toBe(written)
+    } finally { await close() }
+  })
+
+  it('refuses an empty memory note', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const empty = await call(routes.get(`${BOTS_ROUTE}/remember`)!, { body: { bot: 'scout', note: '   ' } })
+      expect(empty).toMatchObject({ status: 400, body: { error: expect.stringMatching(/cannot be empty/u) } })
+    } finally { await close() }
+  })
+
+  it('reads a bot whose memory file was removed, and writes it back on a note', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const { rm } = await import('node:fs/promises')
+      await rm(join(dir, 'scout', 'MEMORY.md'))
+      const read = await call(routes.get(`${BOTS_ROUTE}/bot`)!, { url: `${BOTS_ROUTE}/bot?name=scout` })
+      expect(read.body.memory).toBe('')
+      const noted = await call(routes.get(`${BOTS_ROUTE}/remember`)!, { body: { bot: 'scout', note: 'first' } })
+      expect(noted.status).toBe(200)
+      expect(await readFile(join(dir, 'scout', 'MEMORY.md'), 'utf8')).toMatch(/# Memory\n- .*first/u)
+    } finally { await close() }
+  })
+
+  it('refuses a body that is not a JSON object', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      const handler = routes.get(`${BOTS_ROUTE}/create`)!
+      const chunks = [Buffer.from('7')]
+      const request = Object.assign((async function* () { for (const chunk of chunks) yield chunk })(), { method: 'POST', url: '/' })
+      let body = ''
+      await handler(request, { writeHead: () => {}, end: (value: string) => { body = value } } as never)
+      expect(JSON.parse(body)).toMatchObject({ error: expect.stringMatching(/JSON object body/u) })
+    } finally { await close() }
+  })
+
+  it('keeps files a person already wrote in a bot home', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const { mkdir, writeFile } = await import('node:fs/promises')
+      await mkdir(join(dir, 'scout'), { recursive: true })
+      await writeFile(join(dir, 'scout', 'BOT.md'), '# mine\n', 'utf8')
+      await writeFile(join(dir, 'scout', 'MEMORY.md'), '# Memory\n- keep me\n', 'utf8')
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const read = await call(routes.get(`${BOTS_ROUTE}/bot`)!, { url: `${BOTS_ROUTE}/bot?name=scout` })
+      expect(read.body.identity).toBe('# mine\n')
+      expect(read.body.memory).toMatch(/keep me/u)
+    } finally { await close() }
+  })
+
+  it('reports an unreadable instruction file instead of pretending the bot is empty', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const { mkdir } = await import('node:fs/promises')
+      // A directory where the file belongs makes the read fail with something
+      // other than "absent", which must not read as an empty identity.
+      await mkdir(join(dir, 'scout', 'BOT.md'), { recursive: true })
+      const routes = mount(dir)
+      const created = await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      expect(created).toMatchObject({ status: 400, body: { error: expect.stringMatching(/EISDIR|illegal operation|directory/iu) } })
+    } finally { await close() }
+  })
+
+  it('reads a bot whose identity file was removed', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const { rm } = await import('node:fs/promises')
+      await rm(join(dir, 'scout', 'BOT.md'))
+      const read = await call(routes.get(`${BOTS_ROUTE}/bot`)!, { url: `${BOTS_ROUTE}/bot?name=scout` })
+      expect(read.body.identity).toBe('')
+    } finally { await close() }
+  })
+
+  it('refuses a note for a bot that is not registered', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      const refused = await call(routes.get(`${BOTS_ROUTE}/remember`)!, { body: { bot: 'ghost', note: 'x' } })
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/no bot named "ghost"/u) } })
+    } finally { await close() }
+  })
+
+  it('leaves the other bots untouched when one gains a note', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'atlas' } })
+      const noted = await call(routes.get(`${BOTS_ROUTE}/remember`)!, { body: { bot: 'scout', note: 'one' } })
+      expect(noted.status).toBe(200)
+      const listed = await call(routes.get(`${BOTS_ROUTE}/bots`)!, { method: 'GET' })
+      expect((listed.body.bots as { name: string }[]).map(bot => bot.name)).toEqual(['scout', 'atlas'])
+    } finally { await close() }
+  })
+
+  it('accepts an empty body and reports the missing name', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      const refused = await call(routes.get(`${BOTS_ROUTE}/create`)!)
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/at least one letter or digit/u) } })
+    } finally { await close() }
+  })
+
+  it('answers a request that carries no url or parameters', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const noName = await call(routes.get(`${BOTS_ROUTE}/bot`)!, { url: `${BOTS_ROUTE}/bot` })
+      expect(noName.status).toBe(400)
+      const noUrl = await call(routes.get(`${BOTS_ROUTE}/bots`)!, { method: 'GET', url: undefined })
+      expect(noUrl.status).toBe(200)
+    } finally { await close() }
+  })
+
+  it('treats an empty note body as an empty note', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const refused = await call(routes.get(`${BOTS_ROUTE}/remember`)!, { body: {} })
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/cannot be empty/u) } })
+    } finally { await close() }
+  })
+
   it('keeps a corrupt registry a failure instead of an empty one', async () => {
     const { dir, close } = await dataDir()
     try {
@@ -155,6 +337,20 @@ describe('panel routes', () => {
       const broken = await call(routes.get(`${BOTS_ROUTE}/bots`)!, { method: 'GET' })
       expect(broken).toMatchObject({ status: 400, body: { error: expect.stringMatching(/not a version 1 bot registry/u) } })
       await expect(stat(join(dir, 'scout', 'BOT.md'))).resolves.toBeDefined()
+    } finally { await close() }
+  })
+})
+
+describe('requests without a url', () => {
+  it('reads the route defaults instead of throwing', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      // No url property at all: the route falls back to '/', which carries no name.
+      const request = Object.assign((async function* () {})(), { method: 'GET' })
+      let body = ''
+      await routes.get(`${BOTS_ROUTE}/bot`)!(request, { writeHead: () => {}, end: (value: string) => { body = value } } as never)
+      expect(JSON.parse(body)).toMatchObject({ error: expect.stringMatching(/at least one letter or digit/u) })
     } finally { await close() }
   })
 })

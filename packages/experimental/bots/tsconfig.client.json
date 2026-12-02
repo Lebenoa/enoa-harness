@@ -6,7 +6,8 @@
     "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo"
   },
   "include": [
-    "src/client"
+    "src/client",
+    "src/css-modules.d.ts"
   ],
   "references": [
     {
@@ -26,6 +27,9 @@
     },
     {
       "path": "../../client/ui-slots"
+    },
+    {
+      "path": "../../client/ui-primitives"
     }
   ]
 }
