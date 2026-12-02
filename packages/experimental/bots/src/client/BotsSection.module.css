@@ -21,8 +21,8 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  align-self: stretch;
   gap: 8px;
-  width: 100%;
   min-height: 30px;
   padding: 4px 6px;
   border: 0;
