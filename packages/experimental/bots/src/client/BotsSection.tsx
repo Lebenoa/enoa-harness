@@ -36,19 +36,20 @@ export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerPr
   const [bots, setBots] = useState<Row[] | null>(null)
 
   useEffect(() => {
-    let live = true
+    // An object holds the flag so narrowing inside the callback cannot hide the check.
+    const state = { live: true }
     void (async () => {
       try {
         const response = await fetch('/bots/api/bots')
         if (!response.ok) return
         const body = await response.json() as { bots?: Row[] }
-        if (live && Array.isArray(body.bots)) setBots(body.bots)
+        if (state.live && Array.isArray(body.bots)) setBots(body.bots)
       } catch {
         // A row that cannot read the Host stays absent; the panel reports the error.
         return
       }
     })()
-    return () => { live = false }
+    return () => { state.live = false }
   }, [])
 
   if (bots === null || bots.length === 0) return null

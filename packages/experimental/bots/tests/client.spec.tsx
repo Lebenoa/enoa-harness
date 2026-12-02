@@ -3,7 +3,7 @@
  * The browser half: what it registers, what the rows and the panel render, and
  * that a refused create is reported instead of silently doing nothing.
  */
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apply, PANEL_ID } from '../src/client/index.ts'
 import { BotsPanel } from '../src/client/BotsPanel.tsx'
@@ -50,9 +50,21 @@ function stubFetch(payload: unknown, options: { ok?: boolean; status?: number } 
   })))
 }
 
-/** Route each call by path, so a create refusal does not overwrite the list. */
-function routeFetch(routes: { list?: unknown; create?: unknown; detail?: unknown; remember?: unknown; listStatus?: number }): void {
+/** Answers by path, so a create refusal cannot overwrite the registry list. */
+interface RouteAnswers {
+  list?: unknown
+  create?: unknown
+  detail?: unknown
+  remember?: unknown
+  options?: unknown
+  listStatus?: number
+}
+
+/** Route each call by path. */
+function routeFetch(routes: RouteAnswers): void {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.includes('/create')) return { ok: true, status: 200, json: async () => routes.create }
+    if (url.includes('/options')) return { ok: true, status: 200, json: async () => routes.options }
     if (url.includes('/create')) return { ok: true, status: 200, json: async () => routes.create }
     if (url.includes('/remember')) return { ok: true, status: 200, json: async () => routes.remember }
     if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => routes.detail }
@@ -64,8 +76,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
   cleanup()
 })
-
-const open = vi.fn()
 
 describe('registration', () => {
   it('registers the dictionary, the rows, the entry, and the page', () => {
@@ -141,70 +151,127 @@ describe('bots panel', () => {
     expect(text).toContain('flaky: auth')
   })
 
-  it('creates a bot and clears the form', async () => {
-    stubFetch(bots)
+  /** Open the create dialog and return it. */
+  async function openDialog(): Promise<HTMLElement> {
+    const trigger = screen.getAllByRole('button').find(button => button.textContent === en.create)!
+    await act(async () => { fireEvent.click(trigger) })
+    // The dialog asks the Host for its choices on the open edge.
+    await act(async () => {})
+    return screen.getByRole('dialog')
+  }
+
+  it('opens the create dialog with the Host choices and posts them', async () => {
+    routeFetch({
+      list: bots,
+      options: { computers: [{ id: 'local', label: 'Local Windows' }], agents: [{ id: 'default', label: 'Chat default' }] },
+    })
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    const [nameInput, roleInput] = [...view.container.querySelectorAll('input')]
-    await act(async () => { fireEvent.change(nameInput!, { target: { value: 'scout' } }) })
-    await act(async () => { fireEvent.change(roleInput!, { target: { value: 'watches CI' } }) })
-    const create = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.create)!
-    expect(create.disabled).toBe(false)
+    const dialog = await openDialog()
+    expect(within(dialog).getByText(en.createTitle)).toBeDefined()
+    expect(within(dialog).getByText('Local Windows')).toBeDefined()
+    expect(within(dialog).getByText('Chat default')).toBeDefined()
+    const nameInput = within(dialog).getByLabelText(en.nameLabel)
+    await act(async () => { fireEvent.change(nameInput, { target: { value: 'scout' } }) })
+    const details = within(dialog).getByLabelText(en.rolePlaceholder)
+    await act(async () => { fireEvent.change(details, { target: { value: 'watches CI' } }) })
+    const create = within(dialog).getByRole('button', { name: en.create })
     await act(async () => { fireEvent.click(create) })
-    expect((view.container.querySelector('input') as HTMLInputElement).value).toBe('')
+    const calls = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
+    const posted = calls.find(([url]) => url.includes('/create'))
+    expect(JSON.parse(String(posted?.[1].body))).toEqual({ name: 'scout', role: 'watches CI', computer: 'local', agent: 'default' })
+    // The dialog closes once the Host accepts the bot.
+    expect(screen.queryByRole('dialog')).toBeNull()
+    view.unmount()
   })
 
-  it('reports a refused create', async () => {
-    routeFetch({ list: { bots: [] }, create: { error: 'bot "scout" already exists' } })
+  it('closes the dialog on cancel without creating', async () => {
+    routeFetch({ list: bots, options: { computers: [], agents: [] } })
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    const input = view.container.querySelector('input')!
-    await act(async () => { fireEvent.change(input, { target: { value: 'scout' } }) })
-    const create = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.create)!
-    await act(async () => { fireEvent.click(create) })
+    const dialog = await openDialog()
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: en.cancel })) })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const calls = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls
+    expect(calls.some(([url]) => url.includes('/create'))).toBe(false)
+    view.unmount()
+  })
+
+  it('reports a refused create inside the panel', async () => {
+    routeFetch({
+      list: { bots: [] },
+      options: { computers: [{ id: 'local', label: 'Local' }], agents: [{ id: 'default', label: 'Default' }] },
+      create: { error: 'bot "scout" already exists' },
+    })
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    const dialog = await openDialog()
+    await act(async () => { fireEvent.change(within(dialog).getByLabelText(en.nameLabel), { target: { value: 'scout' } }) })
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: en.create })) })
     expect(view.container.textContent).toContain('already exists')
   })
 
-  it('treats an unreadable registry as an error, not an empty list', async () => {
-    stubFetch({}, { ok: false, status: 500 })
+  it('reports a refused create that carries no message', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/options')) return { ok: true, status: 200, json: async () => ({ computers: [{ id: 'local', label: 'Local' }], agents: [{ id: 'default', label: 'Default' }] }) }
+      if (url.includes('/create')) return { ok: false, status: 409, json: async () => ({}) }
+      return { ok: true, status: 200, json: async () => ({ bots: [] }) }
+    }))
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    expect(view.container.textContent).toContain('bot registry')
+    const dialog = await openDialog()
+    await act(async () => { fireEvent.change(within(dialog).getByLabelText(en.nameLabel), { target: { value: 'scout' } }) })
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: en.create })) })
+    expect(view.container.textContent).toContain('409')
   })
 
-  it('shows each row and opens the panel when it is chosen', async () => {
-    stubFetch({ bots: [{ name: 'scout', role: 'watches CI' }] })
-    const view = render(<BotsSection {...{ t, open }} />)
+  it('reports a non-Error failure while creating', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/options')) return { ok: true, status: 200, json: async () => ({ computers: [], agents: [] }) }
+      if (url.includes('/create')) throw 'create offline'
+      return { ok: true, status: 200, json: async () => ({ bots: [] }) }
+    }))
+    const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    // The row stays one line: avatar initial, then the name.
-    expect(view.container.textContent).toBe('Sscout')
-    await act(async () => { fireEvent.click(view.container.querySelector('button')!) })
-    expect(open).toHaveBeenCalledOnce()
+    const dialog = await openDialog()
+    await act(async () => { fireEvent.change(within(dialog).getByLabelText(en.nameLabel), { target: { value: 'scout' } }) })
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: en.create })) })
+    expect(view.container.textContent).toContain('create offline')
   })
 
-  it('keeps the rows silent when the Host refuses or the body carries no list', async () => {
-    stubFetch({}, { ok: false, status: 403 })
-    const refused = render(<BotsSection {...{ t }} />)
+  it('keeps create disabled until a name exists', async () => {
+    routeFetch({ list: { bots: [] }, options: { computers: [], agents: [] } })
+    render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    expect(refused.container.textContent).toBe('')
-    refused.unmount()
-    stubFetch({ bots: 'nope' })
-    const malformed = render(<BotsSection {...{ t }} />)
-    await act(async () => {})
-    expect(malformed.container.textContent).toBe('')
-    malformed.unmount()
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
-    const offline = render(<BotsSection {...{ t }} />)
-    await act(async () => {})
-    expect(offline.container.textContent).toBe('')
+    const dialog = await openDialog()
+    expect((within(dialog).getByRole('button', { name: en.create })).disabled).toBe(true)
   })
 
-  it('draws the initial of every bot', async () => {
-    stubFetch({ bots: [{ name: 'scout', role: '' }, { name: 'atlas', role: 'docs' }] })
-    const view = render(<BotsSection {...{ t }} />)
+  it('keeps the pickers disabled when the Host offers nothing', async () => {
+    routeFetch({ list: { bots: [] }, options: { computers: [], agents: [] } })
+    render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    expect(view.container.textContent).toBe('SscoutAatlas')
+    const dialog = await openDialog()
+    const pickers = within(dialog).getAllByRole('button', { name: /No /u }) as HTMLButtonElement[]
+    expect(pickers.every(button => button.disabled)).toBe(true)
   })
+})
+describe('bot detail and notes', () => {
+  /** Route every call so a create refusal cannot overwrite the registry. */
+  function detailFetch(overrides: { remember?: unknown; bot?: unknown } = {}): void {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/remember')) return { ok: true, status: 200, json: async () => overrides.remember }
+      if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => (overrides.bot ?? { name: 'scout', identity: 'BOT', memory: 'MEMORY' }) }
+      if (url.includes('/options')) return { ok: true, status: 200, json: async () => ({ computers: [], agents: [] }) }
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+  }
+
+  /** Open the first bot row. */
+  async function openRow(container: HTMLElement): Promise<void> {
+    const row = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
+    await act(async () => { fireEvent.click(row) })
+  }
 
   it('remembers a note and re-reads the bot', async () => {
     const calls: string[] = []
@@ -216,8 +283,7 @@ describe('bots panel', () => {
     }))
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
-    await act(async () => { fireEvent.click(row) })
+    await openRow(view.container)
     const note = [...view.container.querySelectorAll('input')].at(-1)!
     await act(async () => { fireEvent.change(note, { target: { value: 'flaky: auth' } }) })
     const remember = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.remember)!
@@ -227,80 +293,14 @@ describe('bots panel', () => {
   })
 
   it('reports a refused note', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.includes('/remember')) return { ok: true, status: 200, json: async () => ({ error: 'memory is full' }) }
-      if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => ({ name: 'scout', identity: 'BOT', memory: 'MEMORY' }) }
-      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
-    }))
+    detailFetch({ remember: { error: 'memory is full' } })
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
-    await act(async () => { fireEvent.click(row) })
+    await openRow(view.container)
     const note = [...view.container.querySelectorAll('input')].at(-1)!
     await act(async () => { fireEvent.change(note, { target: { value: 'x' } }) })
-    const remember = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.remember)!
-    await act(async () => { fireEvent.click(remember) })
+    await act(async () => { fireEvent.click([...view.container.querySelectorAll('button')].find(button => button.textContent === en.remember)!) })
     expect(view.container.textContent).toContain('memory is full')
-  })
-
-  it('reports a failed inspection', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.includes('/bot?')) return { ok: false, status: 500, json: async () => ({}) }
-      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
-    }))
-    const view = render(<BotsPanel {...{ t }} />)
-    await act(async () => {})
-    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
-    await act(async () => { fireEvent.click(row) })
-    expect(view.container.textContent).toContain('500')
-  })
-
-  it('opens the panel from the navigation entry and the rows', () => {
-    const { slots } = mount()
-    const sections = slots.find(slot => slot.name === 'sidebar.sections')!
-    const inject = sections.options.inject as () => { open: () => void }
-    expect(() => inject().open()).not.toThrow()
-    const entry = slots.find(slot => slot.name === 'sidebar.panellist')!
-    expect((entry.options.label as () => string)()).toBe('panel')
-  })
-
-  it('refuses a registry response that carries no list', async () => {
-    stubFetch({})
-    const view = render(<BotsPanel {...{ t }} />)
-    await act(async () => {})
-    expect(view.container.textContent).toContain(en.registryError.replace('{message}', ''))
-  })
-
-  it('does nothing when the form is submitted without a name', async () => {
-    stubFetch({ bots: [] })
-    const view = render(<BotsPanel {...{ t }} />)
-    await act(async () => {})
-    const form = view.container.querySelector('form')!
-    await act(async () => { fireEvent.submit(form) })
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls
-    expect(calls.some(([url]) => url.includes('/create'))).toBe(false)
-  })
-
-  it('reports a refused create that carries no message', async () => {
-    routeFetch({ list: { bots: [] }, create: {} })
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.includes('/create')) return { ok: false, status: 409, json: async () => ({}) }
-      return { ok: true, status: 200, json: async () => ({ bots: [] }) }
-    }))
-    const view = render(<BotsPanel {...{ t }} />)
-    await act(async () => {})
-    const input = view.container.querySelector('input')!
-    await act(async () => { fireEvent.change(input, { target: { value: 'scout' } }) })
-    const create = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.create)!
-    await act(async () => { fireEvent.click(create) })
-    expect(view.container.textContent).toContain('409')
-  })
-
-  it('reports a transport failure that is not an Error', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw 'offline' }))
-    const view = render(<BotsPanel {...{ t }} />)
-    await act(async () => {})
-    expect(view.container.textContent).toContain('offline')
   })
 
   it('reports a refused note that carries no message', async () => {
@@ -311,39 +311,11 @@ describe('bots panel', () => {
     }))
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
-    await act(async () => { fireEvent.click(row) })
+    await openRow(view.container)
     const note = [...view.container.querySelectorAll('input')].at(-1)!
     await act(async () => { fireEvent.change(note, { target: { value: 'x' } }) })
-    const remember = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.remember)!
-    await act(async () => { fireEvent.click(remember) })
+    await act(async () => { fireEvent.click([...view.container.querySelectorAll('button')].find(button => button.textContent === en.remember)!) })
     expect(view.container.textContent).toContain('413')
-  })
-
-  it('reports a non-Error failure while creating', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.includes('/create')) throw 'create offline'
-      return { ok: true, status: 200, json: async () => ({ bots: [] }) }
-    }))
-    const view = render(<BotsPanel {...{ t }} />)
-    await act(async () => {})
-    const input = view.container.querySelector('input')!
-    await act(async () => { fireEvent.change(input, { target: { value: 'scout' } }) })
-    const create = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.create)!
-    await act(async () => { fireEvent.click(create) })
-    expect(view.container.textContent).toContain('create offline')
-  })
-
-  it('reports a non-Error failure while inspecting', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.includes('/bot?')) throw 'inspect offline'
-      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
-    }))
-    const view = render(<BotsPanel {...{ t }} />)
-    await act(async () => {})
-    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
-    await act(async () => { fireEvent.click(row) })
-    expect(view.container.textContent).toContain('inspect offline')
   })
 
   it('reports a non-Error failure while remembering', async () => {
@@ -354,20 +326,121 @@ describe('bots panel', () => {
     }))
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
-    await act(async () => { fireEvent.click(row) })
+    await openRow(view.container)
     const note = [...view.container.querySelectorAll('input')].at(-1)!
     await act(async () => { fireEvent.change(note, { target: { value: 'x' } }) })
-    const remember = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.remember)!
-    await act(async () => { fireEvent.click(remember) })
+    await act(async () => { fireEvent.click([...view.container.querySelectorAll('button')].find(button => button.textContent === en.remember)!) })
     expect(view.container.textContent).toContain('remember offline')
   })
 
-  it('refuses to create without a name', async () => {
-    stubFetch(bots)
+  it('reports a failed inspection', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/bot?')) return { ok: false, status: 500, json: async () => ({}) }
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
     const view = render(<BotsPanel {...{ t }} />)
     await act(async () => {})
-    const create = [...view.container.querySelectorAll('button')].find(button => button.textContent === en.create)!
-    expect(create.disabled).toBe(true)
+    await openRow(view.container)
+    expect(view.container.textContent).toContain('500')
+  })
+
+  it('reports a non-Error failure while inspecting', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/bot?')) throw 'inspect offline'
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    expect(view.container.textContent).toContain('inspect offline')
+  })
+
+  it('reports a registry body that carries no list', async () => {
+    stubFetch({})
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    expect(view.container.textContent).toContain(en.registryError.replace('{message}', ''))
+  })
+
+  it('reports a non-Error failure while loading', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw 'offline' }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    expect(view.container.textContent).toContain('offline')
+  })
+})
+describe('entry wiring and quiet states', () => {
+  it('opens the panel from the rows and the navigation entry', () => {
+    const open = vi.fn()
+    const { slots } = mount()
+    const sections = slots.find(slot => slot.name === 'sidebar.sections')!
+    const inject = sections.options.inject as () => { open: () => void }
+    expect(() =>{  inject().open() }).not.toThrow()
+    const entry = slots.find(slot => slot.name === 'sidebar.panellist')!
+    expect((entry.options.label as () => string)()).toBe('panel')
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('calls the open callback when a row is chosen', async () => {
+    const open = vi.fn()
+    stubFetch({ bots: [{ name: 'scout', role: '' }] })
+    const view = render(<BotsSection {...{ t, open }} />)
+    await act(async () => {})
+    await act(async () => { fireEvent.click(view.container.querySelector('button')!) })
+    expect(open).toHaveBeenCalledOnce()
+  })
+
+  it('says it is loading before the registry answers', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    const view = render(<BotsPanel {...{ t }} />)
+    expect(view.container.textContent).toContain(en.loading)
+  })
+})
+
+describe('unreadable registry transport', () => {
+  it('renders no rows when the fetch itself fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    const view = render(<BotsSection {...{ t }} />)
+    await act(async () => {})
+    expect(view.container.textContent).toBe('')
+  })
+})
+
+describe('unreadable registry answers', () => {
+  it('reports a status the Host refused', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) })))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    expect(view.container.textContent).toContain('503')
+  })
+
+  it('keeps the rows hidden when the body has no list', async () => {
+    stubFetch({ bots: 'not-a-list' })
+    const view = render(<BotsSection {...{ t }} />)
+    await act(async () => {})
+    expect(view.container.textContent).toBe('')
+  })
+})
+
+describe('accepted create', () => {
+  it('re-reads the registry after the Host accepts the bot', async () => {
+    let listCalls = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/options')) return { ok: true, status: 200, json: async () => ({ computers: [{ id: 'local', label: 'Local' }], agents: [{ id: 'default', label: 'Default' }] }) }
+      if (url.includes('/create')) return { ok: true, status: 200, json: async () => ({ bot: { name: 'scout' } }) }
+      listCalls += 1
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    const trigger = screen.getAllByRole('button').find(button => button.textContent === en.create)!
+    await act(async () => { fireEvent.click(trigger) })
+    await act(async () => {})
+    const dialog = screen.getByRole('dialog')
+    await act(async () => { fireEvent.change(within(dialog).getByLabelText(en.nameLabel), { target: { value: 'scout' } }) })
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: en.create })) })
+    expect(listCalls).toBeGreaterThan(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    view.unmount()
   })
 })

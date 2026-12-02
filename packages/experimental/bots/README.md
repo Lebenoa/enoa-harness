@@ -30,18 +30,19 @@ Mount the plugin beside a Web server; the browser half ships in the same package
 | Route | Effect |
 |---|---|
 | `GET /bots/api/bots` | Lists bots with role and last change |
+| `GET /bots/api/options` | The computer and agent a new bot can start from |
 | `POST /bots/api/create` | Registers a bot and scaffolds its home; the only way a bot appears |
 | `GET /bots/api/bot?name=` | Reads one bot's `BOT.md` and `MEMORY.md` |
 | `POST /bots/api/remember` | Appends one durable note to a bot's memory |
 
-All four require an authenticated peer. Creating is refused for a duplicate name, and a note that would push `MEMORY.md` past `maxMemoryChars` is refused rather than truncated.
+All five require an authenticated peer. Creating is refused for a duplicate name, and a note that would push `MEMORY.md` past `maxMemoryChars` is refused rather than truncated.
 
 | Config key | Default | Meaning |
 |---|---|---|
 | `dataDir` | `<home>/bots` | Registry and bot homes |
 | `maxMemoryChars` | `4000` | Largest accepted `MEMORY.md` |
 
-The browser half contributes a sidebar navigation entry, one panel keyed `bots`, and the rows above the workspace region.
+The browser half contributes a sidebar navigation entry, one panel keyed `bots`, and the rows above the workspace region. Creating happens in a **New bot** dialog: a name, a description of what the bot owns, and the computer and agent its runs start from. The chosen ids are stored on the record as `computer` and `agent`, so a bot keeps them across reloads; a record written before those choices existed stays valid without them.
 
 ## Understand the implementation
 
@@ -58,6 +59,8 @@ None; this package neither assembles nor sends a provider request.
 ## Known Limitations and Deferred Work
 
 - The panel lists bots and their two files; rooms, delegated runs, and a per-bot token total are not part of this package.
+- The dialog offers one computer (this Host) and one agent (the default composition); picking among several needs a Host that reports them.
+- A bot has no avatar image and no template: the dialog shows a generated initial, and a new bot starts from the scaffolded `BOT.md`.
 - Creating and remembering are the only writes; removing a bot and editing `BOT.md` from the panel are deferred.
 - A bot is reachable only through the panel. Nothing in the agent loop reads `BOT.md` yet.
 

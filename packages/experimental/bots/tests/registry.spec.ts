@@ -86,6 +86,7 @@ describe('panel routes', () => {
         `${BOTS_ROUTE}/bot`,
         `${BOTS_ROUTE}/bots`,
         `${BOTS_ROUTE}/create`,
+        `${BOTS_ROUTE}/options`,
         `${BOTS_ROUTE}/remember`,
       ])
     } finally { await close() }
@@ -230,7 +231,7 @@ describe('panel routes', () => {
       const chunks = [Buffer.from('7')]
       const request = Object.assign((async function* () { for (const chunk of chunks) yield chunk })(), { method: 'POST', url: '/' })
       let body = ''
-      await handler(request, { writeHead: () => {}, end: (value: string) => { body = value } } as never)
+      await handler(request, { writeHead: () => {}, end: (value: string) => { body = value } })
       expect(JSON.parse(body)).toMatchObject({ error: expect.stringMatching(/JSON object body/u) })
     } finally { await close() }
   })
@@ -349,8 +350,56 @@ describe('requests without a url', () => {
       // No url property at all: the route falls back to '/', which carries no name.
       const request = Object.assign((async function* () {})(), { method: 'GET' })
       let body = ''
-      await routes.get(`${BOTS_ROUTE}/bot`)!(request, { writeHead: () => {}, end: (value: string) => { body = value } } as never)
+      await routes.get(`${BOTS_ROUTE}/bot`)!(request, { writeHead: () => {}, end: (value: string) => { body = value } })
       expect(JSON.parse(body)).toMatchObject({ error: expect.stringMatching(/at least one letter or digit/u) })
     } finally { await close() }
+  })
+})
+
+describe('creation choices', () => {
+  it('offers one computer and one agent, and stores the chosen ones', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      const options = await call(routes.get(`${BOTS_ROUTE}/options`)!, { method: 'GET' })
+      expect(options.status).toBe(200)
+      const body = options.body as { computers: { id: string }[]; agents: { id: string }[] }
+      expect(body.computers).toHaveLength(1)
+      expect(body.agents).toHaveLength(1)
+      const created = await call(routes.get(`${BOTS_ROUTE}/create`)!, {
+        body: { name: 'scout', role: 'watches CI', computer: 'local', agent: 'default' },
+      })
+      expect(created.body.bot).toMatchObject({ name: 'scout', computer: { id: 'local' }, agent: { id: 'default' } })
+      const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: { computer?: { id: string } }[] }
+      expect(stored.bots[0]?.computer?.id).toBe('local')
+    } finally { await close() }
+  })
+
+  it('starts a bot with no choices when the panel sends none', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      const created = await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      expect(created.body.bot).toMatchObject({ name: 'scout', computer: null, agent: null })
+      const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: { computer?: unknown }[] }
+      expect(stored.bots[0]?.computer).toBeUndefined()
+    } finally { await close() }
+  })
+})
+describe('host platform label', () => {
+  it('names the computer after the platform the Host runs on', async () => {
+    const { dir, close } = await dataDir()
+    const original = process.platform
+    try {
+      for (const [platform, label] of [['win32', 'Local Windows'], ['darwin', 'Local macOS'], ['linux', 'Local Linux']] as const) {
+        Object.defineProperty(process, 'platform', { value: platform, configurable: true })
+        const routes = mount(dir)
+        const body = (await call(routes.get(`${BOTS_ROUTE}/options`)!, { method: 'GET' })).body as { computers: { label: string }[] }
+        expect(body.computers[0]?.label).toBe(label)
+      }
+    } finally {
+      Object.defineProperty(process, 'platform', { value: original, configurable: true })
+      await close()
+    }
   })
 })

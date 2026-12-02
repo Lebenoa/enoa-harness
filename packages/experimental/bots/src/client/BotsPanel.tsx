@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { BotsCreateDialog } from './BotsCreateDialog.tsx'
 import { BotAvatar } from './BotAvatar.tsx'
 import type { BotsKey } from './locales.ts'
 import css from './BotsPanel.module.css'
@@ -38,10 +39,9 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
   const [bots, setBots] = useState<BotView[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [name, setName] = useState('')
-  const [role, setRole] = useState('')
   const [open, setOpen] = useState<BotDetail | null>(null)
   const [note, setNote] = useState('')
+  const [creating, setCreating] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -60,27 +60,20 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
 
   useEffect(() => { void load() }, [load])
 
-  const create = useCallback(async () => {
-    // Enter submits the form even while the submit button is disabled.
-    if (name.trim() === '') return
-    setBusy(true)
+  const create = useCallback(async (request: { name: string; role: string; computer: string; agent: string }) => {
     try {
       const response = await fetch('/bots/api/create', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, role }),
+        body: JSON.stringify(request),
       })
       const body = await response.json() as { error?: string }
       if (!response.ok || body.error !== undefined) throw new Error(body.error ?? String(response.status))
-      setName('')
-      setRole('')
       await load()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
-    } finally {
-      setBusy(false)
     }
-  }, [load, name, role])
+  }, [load])
 
   const inspect = useCallback(async (botName: string) => {
     try {
@@ -139,36 +132,18 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
         <p className={css.intro}>{t('intro')}</p>
       </header>
 
-      <form
-        className={css.create}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void create()
-        }}
-      >
-        <span className={css.field}>
-          <Input
-            value={name}
-            aria-label={t('nameLabel')}
-            placeholder={t('namePlaceholder')}
-            onChange={event => setName(event.target.value)}
-          />
-        </span>
-        <span className={css.field}>
-          <Input
-            value={role}
-            aria-label={t('rolePlaceholder')}
-            placeholder={t('rolePlaceholder')}
-            onChange={event => setRole(event.target.value)}
-          />
-        </span>
-        <Button type="submit" variant="primary" disabled={busy || name.trim() === ''}>
-          {busy ? t('creating') : t('create')}
-        </Button>
-      </form>
-
+      <div className={css.toolbar}>
+        <Button variant="primary" onClick={() =>{  setCreating(true) }}>{t('create')}</Button>
+      </div>
       {error === '' ? null : <p className={css.error} role="alert">{error}</p>}
       {registry}
+
+      <BotsCreateDialog
+        t={t}
+        open={creating}
+        onClose={() =>{  setCreating(false) }}
+        onCreate={create}
+      />
 
       {open === null
         ? null
@@ -192,7 +167,7 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
                   value={note}
                   aria-label={t('notePlaceholder')}
                   placeholder={t('notePlaceholder')}
-                  onChange={event => setNote(event.target.value)}
+                  onChange={(event) =>{  setNote(event.target.value) }}
                 />
               </span>
               <Button variant="outline" disabled={busy || note.trim() === ''} onClick={() => { void remember(open.name) }}>

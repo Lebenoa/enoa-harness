@@ -39,6 +39,14 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
+/** Where a bot runs, as the panel offers it. */
+export interface BotOption {
+  /** Stable id stored on the record. */
+  id: string
+  /** Shown label. */
+  label: string
+}
+
 /** One registered bot. */
 export interface BotRecord {
   /** Lower-case slug, also the home directory name. */
@@ -51,6 +59,10 @@ export interface BotRecord {
   createdAt: number
   /** Last change, epoch milliseconds. */
   updatedAt: number
+  /** Where it runs; absent on records written before the panel offered a choice. */
+  computer?: BotOption | undefined
+  /** Which agent composition it starts from; absent on older records. */
+  agent?: BotOption | undefined
 }
 
 
@@ -69,12 +81,15 @@ export const Config: z<Config> = z.object({
 })
 
 /** Durable-file validation: a corrupt registry must fail loudly, not silently reset. */
+const optionSchema = zod.object({ id: zod.string().min(1), label: zod.string().min(1) })
 const recordSchema = zod.object({
   name: zod.string().min(1),
   role: zod.string(),
   home: zod.string().min(1),
   createdAt: zod.number(),
   updatedAt: zod.number(),
+  computer: optionSchema.optional(),
+  agent: optionSchema.optional(),
 })
 const snapshotSchema = zod.object({ version: zod.literal(1), bots: zod.array(recordSchema) })
 
@@ -191,11 +206,25 @@ export class BotsService {
   }
 
   /**
+   * The choices the panel offers when a bot is created.
+   * @returns one computer (this Host) and one agent (the composition runs start from).
+   */
+  options(): { computers: BotOption[]; agents: BotOption[] } {
+    const platform = process.platform === 'win32' ? 'Local Windows' : process.platform === 'darwin' ? 'Local macOS' : 'Local Linux'
+    return { computers: [{ id: 'local', label: platform }], agents: [{ id: 'default', label: 'Chat default' }] }
+  }
+
+  /**
    * Register a bot and scaffold its home.
-   * @param request - name and role.
+   * @param request - name, role, and the chosen computer and agent.
    * @returns the stored record.
    */
-  async create(request: { name: string; role: string }): Promise<BotRecord> {
+  async create(request: {
+    name: string
+    role: string
+    computer?: BotOption | undefined
+    agent?: BotOption | undefined
+  }): Promise<BotRecord> {
     const name = slugOf(request.name)
     return this.exclusive(async () => {
       const bots = await this.list()
@@ -219,6 +248,8 @@ export class BotsService {
         await writeFile(join(home, MEMORY_FILE), '# Memory\n\n', 'utf8')
       }
       const record: BotRecord = { name, role: request.role, home, createdAt: now, updatedAt: now }
+      record.computer = request.computer
+      record.agent = request.agent
       await this.save([...bots, record])
       return record
     })
@@ -289,6 +320,15 @@ function sendJson(res: ServerResponse, status: number, value: unknown): void {
 }
 
 /**
+ * Read a request field that must be text.
+ * @param value - caller-supplied body field.
+ * @returns the string, or an empty string for any other JSON type.
+ */
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+/**
  * Read one JSON object body.
  * @param req - request to drain.
  * @returns the parsed object, or an empty object when the body is absent.
@@ -317,7 +357,7 @@ interface BotView {
  * @returns nothing.
  */
 function registerRoutes(ctx: Context, service: BotsService): void {
-  const guard = (handler: (req: IncomingMessage, res: ServerResponse) => Promise<void>) =>
+  const guard = (handler: (req: IncomingMessage, res: ServerResponse) => Promise<void> | void) =>
     async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
       try {
         await handler(req, res)
@@ -347,10 +387,25 @@ function registerRoutes(ctx: Context, service: BotsService): void {
     path: `${BOTS_ROUTE}/create`,
     handler: guard(async (req, res) => {
       const body = await readJsonBody(req)
-      const record = await service.create({ name: String(body.name ?? ''), role: String(body.role ?? '') })
-      sendJson(res, 200, { bot: { name: record.name, role: record.role } })
+      const options = service.options()
+      const record = await service.create({
+        name: textOf(body.name),
+        role: textOf(body.role),
+        computer: options.computers.find(computer => computer.id === body.computer),
+        agent: options.agents.find(agent => agent.id === body.agent),
+      })
+      sendJson(res, 200, { bot: { name: record.name, role: record.role, computer: record.computer ?? null, agent: record.agent ?? null } })
     }),
   }), 'bots: create')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    auth: 'required',
+    path: `${BOTS_ROUTE}/options`,
+    handler: guard((_req, res) => {
+      sendJson(res, 200, service.options())
+    }),
+  }), 'bots: options')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
@@ -369,7 +424,7 @@ function registerRoutes(ctx: Context, service: BotsService): void {
     path: `${BOTS_ROUTE}/remember`,
     handler: guard(async (req, res) => {
       const body = await readJsonBody(req)
-      const result = await service.remember(String(body.bot ?? ''), String(body.note ?? ''))
+      const result = await service.remember(textOf(body.bot), textOf(body.note))
       sendJson(res, 200, { name: result.record.name, memoryChars: result.memoryChars })
     }),
   }), 'bots: remember')

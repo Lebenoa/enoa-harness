@@ -1,6 +1,13 @@
 /** Copy for the bot list, the panel, and the sidebar rows. */
 export const en = {
   panel: 'Bots',
+  createTitle: 'New bot',
+  close: 'Close',
+  cancel: 'Cancel',
+  computer: 'Computer',
+  agent: 'Agent',
+  computerNone: 'No computer',
+  agentNone: 'No agent',
   title: 'Bot teammates',
   intro: 'A bot keeps its own home: standing instructions in BOT.md, notes in MEMORY.md. Create one here; it outlives the chat it was made in.',
   nameLabel: 'Bot name',
@@ -22,6 +29,13 @@ export const en = {
 /** Chinese counterpart of the bots dictionary. */
 export const zh: Record<keyof typeof en, string> = {
   panel: '机器人',
+  createTitle: '新建机器人',
+  close: '关闭',
+  cancel: '取消',
+  computer: '电脑',
+  agent: '智能体',
+  computerNone: '没有电脑',
+  agentNone: '没有智能体',
   title: '机器人队友',
   intro: '每个机器人都有自己的主目录：常驻指令写在 BOT.md，笔记写在 MEMORY.md。在这里创建，它会比创建它的对话活得更久。',
   nameLabel: '机器人名称',
@@ -43,6 +57,13 @@ export const zh: Record<keyof typeof en, string> = {
 /** Japanese counterpart of the bots dictionary. */
 export const ja: Record<keyof typeof en, string> = {
   panel: 'ボット',
+  createTitle: '新しいボット',
+  close: '閉じる',
+  cancel: 'キャンセル',
+  computer: 'コンピューター',
+  agent: 'エージェント',
+  computerNone: 'コンピューターなし',
+  agentNone: 'エージェントなし',
   title: 'ボットのチームメイト',
   intro: 'ボットは自分のホームを持ちます。常駐の指示は BOT.md、メモは MEMORY.md。ここで作成すると、作成した会話より長く残ります。',
   nameLabel: 'ボット名',
@@ -64,6 +85,13 @@ export const ja: Record<keyof typeof en, string> = {
 /** Spanish counterpart of the bots dictionary. */
 export const es: Record<keyof typeof en, string> = {
   panel: 'Bots',
+  createTitle: 'Nuevo bot',
+  close: 'Cerrar',
+  cancel: 'Cancelar',
+  computer: 'Equipo',
+  agent: 'Agente',
+  computerNone: 'Sin equipo',
+  agentNone: 'Sin agente',
   title: 'Compañeros bot',
   intro: 'Cada bot tiene su propio directorio: instrucciones en BOT.md y notas en MEMORY.md. Créalo aquí; vive más que el chat donde nació.',
   nameLabel: 'Nombre del bot',
@@ -85,6 +113,13 @@ export const es: Record<keyof typeof en, string> = {
 /** French counterpart of the bots dictionary. */
 export const fr: Record<keyof typeof en, string> = {
   panel: 'Bots',
+  createTitle: 'Nouveau bot',
+  close: 'Fermer',
+  cancel: 'Annuler',
+  computer: 'Ordinateur',
+  agent: 'Agent',
+  computerNone: 'Aucun ordinateur',
+  agentNone: 'Aucun agent',
   title: 'Équipiers bots',
   intro: 'Chaque bot a son dossier : consignes dans BOT.md, notes dans MEMORY.md. Créez-le ici ; il survit à la conversation qui l’a créé.',
   nameLabel: 'Nom du bot',
@@ -106,6 +141,13 @@ export const fr: Record<keyof typeof en, string> = {
 /** German counterpart of the bots dictionary. */
 export const de: Record<keyof typeof en, string> = {
   panel: 'Bots',
+  createTitle: 'Neuer Bot',
+  close: 'Schließen',
+  cancel: 'Abbrechen',
+  computer: 'Rechner',
+  agent: 'Agent',
+  computerNone: 'Kein Rechner',
+  agentNone: 'Kein Agent',
   title: 'Bot-Teamkollegen',
   intro: 'Jeder Bot hat ein eigenes Verzeichnis: Anweisungen in BOT.md, Notizen in MEMORY.md. Hier anlegen; er überlebt den Chat, in dem er entstand.',
   nameLabel: 'Bot-Name',
@@ -127,6 +169,13 @@ export const de: Record<keyof typeof en, string> = {
 /** Russian counterpart of the bots dictionary. */
 export const ru: Record<keyof typeof en, string> = {
   panel: 'Боты',
+  createTitle: 'Новый бот',
+  close: 'Закрыть',
+  cancel: 'Отмена',
+  computer: 'Компьютер',
+  agent: 'Агент',
+  computerNone: 'Нет компьютера',
+  agentNone: 'Нет агента',
   title: 'Боты-напарники',
   intro: 'У каждого бота свой каталог: указания в BOT.md, заметки в MEMORY.md. Создайте здесь — он переживёт чат, в котором появился.',
   nameLabel: 'Имя бота',
@@ -148,6 +197,13 @@ export const ru: Record<keyof typeof en, string> = {
 /** Portuguese counterpart of the bots dictionary. */
 export const pt: Record<keyof typeof en, string> = {
   panel: 'Bots',
+  createTitle: 'Novo bot',
+  close: 'Fechar',
+  cancel: 'Cancelar',
+  computer: 'Computador',
+  agent: 'Agente',
+  computerNone: 'Sem computador',
+  agentNone: 'Sem agente',
   title: 'Colegas bot',
   intro: 'Cada bot tem o próprio diretório: instruções em BOT.md, notas em MEMORY.md. Crie aqui; ele sobrevive à conversa em que nasceu.',
   nameLabel: 'Nome do bot',
