@@ -1,4 +1,4 @@
-/** Public dsh launch resolution for the TypeScript SDK. */
+/** Public enoa launch resolution for the TypeScript SDK. */
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,8 +32,8 @@ function manifestPair(dsh: object, client: object): { dshUrl: string; clientUrl:
   }
 }
 
-describe('SDK dsh launch resolution', () => {
-  it('resolves the same-version installed dsh entry by default', () => {
+describe('SDK enoa launch resolution', () => {
+  it('resolves the same-version installed enoa entry by default', () => {
     const bin = installedDshBin()
     expect(bin.endsWith(join('apps', 'cli', 'lib', 'bin.js'))).toBe(true)
     const launch = resolveDshLaunch()
@@ -46,7 +46,7 @@ describe('SDK dsh launch resolution', () => {
         '--patch', resolve(bin, '..', '..', 'src/sdk-source.cordis.patch.yml'),
       ])
     expect(launch.initializeTimeoutMs).toBe(DEFAULT_INITIALIZE_TIMEOUT_MS)
-    expect(launch.description).toBe('dsh profile "sdk"')
+    expect(launch.description).toBe('enoa profile "sdk"')
   })
 
   it('makes every filesystem input absolute before spawn and preserves patch order', () => {
@@ -57,7 +57,7 @@ describe('SDK dsh launch resolution', () => {
       patches: ['./first.yml', '../second.yml'],
       dshHome: './home',
       processCwd: './worker',
-      env: { PATH: '/bin', DSH_HOME: '/stale' },
+      env: { PATH: '/bin', ENOA_HOME: '/stale' },
       initializeTimeoutMs: 123,
       requestTimeoutMs: 456,
       shutdownTimeoutMs: 789,
@@ -73,14 +73,14 @@ describe('SDK dsh launch resolution', () => {
         '--patch', resolve(caller, '../second.yml'),
       ],
       cwd: join(caller, 'worker'),
-      description: 'dsh profile "custom-sdk"',
+      description: 'enoa profile "custom-sdk"',
       initializeTimeoutMs: 123,
       requestTimeoutMs: 456,
       shutdownTimeoutMs: 789,
       disposeEofGraceMs: 12,
       disposeGraceMs: 34,
     })
-    expect(launch.environment()).toEqual({ PATH: '/bin', DSH_HOME: join(caller, 'home') })
+    expect(launch.environment()).toEqual({ PATH: '/bin', ENOA_HOME: join(caller, 'home') })
   })
 
   it('falls back to the same package source entry through an absolute tsx loader', () => {
@@ -145,11 +145,11 @@ describe('SDK dsh launch resolution', () => {
   })
 
   it.each([2, '2.0.0'])(
-    'rejects a dsh version that differs from the client (%j)',
+    'rejects an enoa version that differs from the client (%j)',
     (version) => {
       const pair = manifestPair({ version, bin: 'bin.js' }, { version: '1.0.0' })
       expect(() => resolveDshBinFromManifests(pair.dshUrl, pair.clientUrl))
-        .toThrow(`requires the same dsh version, got ${String(version)}`)
+        .toThrow(`requires the same enoa version, got ${String(version)}`)
     },
   )
 
@@ -159,11 +159,11 @@ describe('SDK dsh launch resolution', () => {
   })
 
   it.each([null, {}, ''])(
-    'rejects a manifest without a usable dsh executable (%j)',
+    'rejects a manifest without a usable enoa executable (%j)',
     (bin) => {
       const pair = manifestPair({ version: '1.0.0', bin }, { version: '1.0.0' })
       expect(() => resolveDshBinFromManifests(pair.dshUrl, pair.clientUrl))
-        .toThrow('declares no dsh executable')
+        .toThrow('declares no enoa executable')
     },
   )
 })

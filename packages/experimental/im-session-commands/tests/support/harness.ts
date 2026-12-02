@@ -2,7 +2,7 @@
  * Test harness of the session-commands plugin: the sessions host from `packages/experimental/im/tests/support/sessions-harness.ts`
  * (real AgentLoop, scripted model, JSONL persistence, memory storage) plus a FakeAdapter-fed intake, so a command
  * arrives through the production `im/message` waterfall — including the core's outcome recording that makes
- * redelivery a no-op — and the dsh command registry the passthrough executes against.
+ * redelivery a no-op — and the enoa command registry the passthrough executes against.
  */
 import type { Context } from '@deepseek-ai/cordis'
 import { Satori, h } from '@deepseek-ai/cordis-plugin-im-core'

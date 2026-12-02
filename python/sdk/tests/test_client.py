@@ -1122,7 +1122,7 @@ with open(os.environ["SEEN"], "w") as seen:
 def _install_fake_bundled_dsh(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Install a fake runtime package that records dsh argv and serves lifecycle calls."""
+    """Install a fake runtime package that records enoa argv and serves lifecycle calls."""
     runtime = tmp_path / "dsh.py"
     runtime.write_text(
         """
@@ -1133,7 +1133,7 @@ import sys
 
 json.dump({
     "argv": sys.argv[1:],
-    "DSH_HOME": os.environ.get("DSH_HOME"),
+    "ENOA_HOME": os.environ.get("ENOA_HOME"),
     "DSH_CORDIS_CONFIG": os.environ.get("DSH_CORDIS_CONFIG"),
 }, open(os.environ["ENV_DUMP"], "w"))
 for line in sys.stdin:
@@ -1168,21 +1168,21 @@ def test_client_default_launch_uses_bundled_dsh_sdk_profile_and_explicit_home(
     patch.write_text("[]\n")
     _install_fake_bundled_dsh(tmp_path, monkeypatch)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("DSH_HOME", str(tmp_path / "ambient-home"))
+    monkeypatch.setenv("ENOA_HOME", str(tmp_path / "ambient-home"))
     monkeypatch.delenv("DSH_CORDIS_CONFIG", raising=False)
 
     with HarnessClient(HarnessConfig(
         profile="sdk",
         patches=("sdk.patch.yml",),
         dsh_home=str(home),
-        env={"ENV_DUMP": str(env_dump), "DSH_HOME": str(tmp_path / "env-home")},
+        env={"ENV_DUMP": str(env_dump), "ENOA_HOME": str(tmp_path / "env-home")},
     )) as client:
         init = client.initialize(provider="deepseek-official", cwd="/workspace", model="deepseek-v4-pro")
 
     assert init.serverInfo.name == "bundled-runtime"
     assert json.loads(env_dump.read_text()) == {
         "argv": ["--profile", "sdk", "--patch", str(patch)],
-        "DSH_HOME": str(home),
+        "ENOA_HOME": str(home),
         "DSH_CORDIS_CONFIG": None,
     }
 
@@ -1195,13 +1195,13 @@ def test_client_accepts_explicit_environment_dsh_home(
     _install_fake_bundled_dsh(tmp_path, monkeypatch)
 
     with HarnessClient(
-        HarnessConfig(profile="custom", env={"ENV_DUMP": str(env_dump), "DSH_HOME": str(home)})
+        HarnessConfig(profile="custom", env={"ENV_DUMP": str(env_dump), "ENOA_HOME": str(home)})
     ) as client:
         client.initialize(provider="deepseek-official", cwd="/workspace", model="deepseek-v4-pro")
 
     assert json.loads(env_dump.read_text()) == {
         "argv": ["--profile", "custom"],
-        "DSH_HOME": str(home),
+        "ENOA_HOME": str(home),
         "DSH_CORDIS_CONFIG": None,
     }
 
@@ -1210,9 +1210,9 @@ def test_client_rejects_an_implicit_default_dsh_home(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _install_fake_bundled_dsh(tmp_path, monkeypatch)
-    monkeypatch.delenv("DSH_HOME", raising=False)
+    monkeypatch.delenv("ENOA_HOME", raising=False)
 
-    with pytest.raises(ValueError, match="explicit dsh_home or non-empty DSH_HOME"):
+    with pytest.raises(ValueError, match="explicit dsh_home or non-empty ENOA_HOME"):
         HarnessClient(HarnessConfig(env={})).start()
 
 
@@ -1230,7 +1230,7 @@ def test_runtime_stderr_lines_reach_the_runtime_logger(tmp_path: Path, caplog: p
         """
 import sys
 
-print("dsh: fatal load failure: TypeError: boom", file=sys.stderr, flush=True)
+print("enoa: fatal load failure: TypeError: boom", file=sys.stderr, flush=True)
 print("    at node:internal/deps/undici/undici:6933:28", file=sys.stderr, flush=True)
 sys.exit(1)
 """.strip()
@@ -1247,6 +1247,6 @@ sys.exit(1)
 
     records = [record for record in caplog.records if record.name == "deepseek_harness.runtime"]
     assert [(record.levelno, record.getMessage()) for record in records] == [
-        (logging.INFO, f"dsh runtime[{pid}] stderr: dsh: fatal load failure: TypeError: boom"),
-        (logging.INFO, f"dsh runtime[{pid}] stderr:     at node:internal/deps/undici/undici:6933:28"),
+        (logging.INFO, f"enoa runtime[{pid}] stderr: enoa: fatal load failure: TypeError: boom"),
+        (logging.INFO, f"enoa runtime[{pid}] stderr:     at node:internal/deps/undici/undici:6933:28"),
     ]

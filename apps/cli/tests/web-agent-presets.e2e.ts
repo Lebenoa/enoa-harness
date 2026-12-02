@@ -117,7 +117,7 @@ async function bootWeb(
 ): Promise<Context> {
   const storageRoot = join(profileHome, 'storages')
   const overrides: PatchOptions[] = [
-    // storage-json's root is anchored to the real $DSH_HOME. Unpinned, this
+    // storage-json's root is anchored to the real $ENOA_HOME. Unpinned, this
     // file writes the developer's own `~/.dsh/storages/` — and then reads it
     // back on the next run, so a stored document from any other build decides
     // this test's boot.
@@ -177,7 +177,7 @@ async function bootWeb(
   await mkdir(profileDir, { recursive: true })
   if (surface === 'desktop') createPluginProfile(profileDir)
   else if (profileBundles === undefined) initProfile(profileDir, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
-  // Product Bundles are installed into the Profile, not the dsh app. Model
+  // Product Bundles are installed into the Profile, not the enoa app. Model
   // pnpm's package link for only the selected products; their own production
   // dependencies resolve from the linked workspace packages, while shared
   // peers still resolve through the installation fallback above.
@@ -803,8 +803,8 @@ describe('the shipped Web composition', () => {
 
   it('merges the global skill layer into a preset agent\'s catalog, keeping local discovery preset-side', async () => {
     const proj = await mkdtemp(join(tmpdir(), 'dsh-preset-skill-proj-'))
-    await mkdir(join(proj, '.dsh', 'skills', 'project-proof'), { recursive: true })
-    await writeFile(join(proj, '.dsh', 'skills', 'project-proof', 'SKILL.md'), [
+    await mkdir(join(proj, '.enoa', 'skills', 'project-proof'), { recursive: true })
+    await writeFile(join(proj, '.enoa', 'skills', 'project-proof', 'SKILL.md'), [
       '---',
       'name: project-proof',
       'description: Proves the preset layer discovers project skills beside global ones.',
@@ -842,7 +842,7 @@ describe('the shipped Web composition', () => {
         agent: handle.agent,
       })
       expect(loaded.isError).toBe(false)
-      expect(JSON.stringify(loaded.content)).toContain('powered by dsh')
+      expect(JSON.stringify(loaded.content)).toContain('powered by enoa')
     } finally {
       await handle.dispose()
     }
@@ -997,7 +997,7 @@ describe.each(['web', 'desktop'] as const)('%s native subagent bundles', (surfac
 describe('the standard preset documentation skill', () => {
   it.for([false, true])('loads the packaged skill without adding tools (badge skill: %s)', async (withBadge: boolean) => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-standard-doc-'))
-    vi.stubEnv('DSH_HOME', join(root, 'home'))
+    vi.stubEnv('ENOA_HOME', join(root, 'home'))
     vi.stubEnv('DSH_AGENTS_HOME', join(root, 'agents-home'))
     vi.stubEnv('DSH_BUNDLED_SKILL_DIR', join(root, 'bundled-skills'))
     let docCtx: Context | undefined
@@ -1109,7 +1109,7 @@ describe('the standard preset documentation skill', () => {
     const workspace = join(root, 'workspace')
     const projectAgents = join(root, 'project-agents')
     const projectDsh = join(root, 'project-dsh')
-    vi.stubEnv('DSH_HOME', home)
+    vi.stubEnv('ENOA_HOME', home)
     vi.stubEnv('DSH_AGENTS_HOME', agentsHome)
     vi.stubEnv('DSH_BUNDLED_SKILL_DIR', join(root, 'bundled-skills'))
     let priorityCtx: Context | undefined
@@ -1121,7 +1121,7 @@ describe('the standard preset documentation skill', () => {
         [join(agentsHome, 'skills'), 'User agents skill'],
         [join(projectAgents, '.agents/skills'), 'Project agents skill'],
         [join(projectDsh, '.agents/skills'), 'Lower priority project skill'],
-        [join(projectDsh, '.dsh/skills'), 'Project DSH skill'],
+        [join(projectDsh, '.enoa/skills'), 'Project DSH skill'],
       ] as const) {
         const skill = join(directory, 'dsh-doc')
         await mkdir(skill, { recursive: true })
@@ -1136,7 +1136,7 @@ describe('the standard preset documentation skill', () => {
       for (const [cwd, path] of [
         [workspace, join(REPO_ROOT, 'packages/preset/agent-preset/skills/dsh-doc/SKILL.md')],
         [projectAgents, join(projectAgents, '.agents/skills/dsh-doc/SKILL.md')],
-        [projectDsh, join(projectDsh, '.dsh/skills/dsh-doc/SKILL.md')],
+        [projectDsh, join(projectDsh, '.enoa/skills/dsh-doc/SKILL.md')],
       ] as const) {
         const skills = await testCtx.skills.list({ cwd, scope: handle.agent })
         expect(skills.filter(skill => skill.name === 'dsh-doc')).toHaveLength(1)

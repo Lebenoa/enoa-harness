@@ -58,7 +58,7 @@ exit $process.ExitCode
 // macOS packaged-application coverage is manual; the POSIX form needs no output capture workaround.
 it.skipIf(process.platform !== 'win32' || process.env.DSH_EXAMPLE_MODE !== 'lib')('reads archived documentation through the PowerShell form', { retry: 0 }, async () => {
   const electron = require('electron') as string
-  const root = await mkdtemp(join(tmpdir(), 'dsh 文档 asar-'))
+  const root = await mkdtemp(join(tmpdir(), 'enoa 文档 asar-'))
   try {
     const source = join(root, 'source')
     await mkdir(join(source, 'docs', 'upgrade-guide'), { recursive: true })

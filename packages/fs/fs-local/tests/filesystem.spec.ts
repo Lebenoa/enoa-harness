@@ -711,9 +711,9 @@ describe('writeBytes', () => {
   })
 
   it('creates missing parent directories', async () => {
-    const outcome = await fs.writeBytes(await fs.resolve('.dsh/im/12.2-report.pdf'), BINARY)
+    const outcome = await fs.writeBytes(await fs.resolve('.enoa/im/12.2-report.pdf'), BINARY)
     expect(outcome.operation).toBe('create')
-    expect(new Uint8Array(await readFile(join(dir, '.dsh/im/12.2-report.pdf')))).toEqual(BINARY)
+    expect(new Uint8Array(await readFile(join(dir, '.enoa/im/12.2-report.pdf')))).toEqual(BINARY)
   })
 
   it('overwrites an existing file and reports its post-write version', async () => {

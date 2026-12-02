@@ -21,4 +21,4 @@ Who observes it: prompts, skills, and evaluation sets that expect the tool or th
 3. To leave a worktree, call `exit_worktree()`. It returns the Session to the checkout the worktree was created or entered from. To return to an existing worktree, call `enter_worktree({ name })` from the checkout it was created from; the [worktree tool guide](../create-worktree-tool-merged/guide.md) covers that tool.
 4. Remove `cwd` from `subagent` and `subagent_oar` calls and name the subdirectory in the task. A Host that needs another start directory passes a path it chose itself to `ctx.subagents.start({ cwd })`.
 5. In a stored Session that resumed in its original project, call `enter_worktree({ name })` to return to its worktree.
-6. Confirm: `dsh --profile headless --dump-config` lists no `tool-working-directory` entry, and the tool list of a first request contains neither `working_directory` nor a `cwd` property on `subagent`.
+6. Confirm: `enoa --profile headless --dump-config` lists no `tool-working-directory` entry, and the tool list of a first request contains neither `working_directory` nor a `cwd` property on `subagent`.

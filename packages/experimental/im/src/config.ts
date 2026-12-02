@@ -67,7 +67,7 @@ export const Config = z.object({
     maxHistoryItems: z.natural().min(1).max(200).default(50),
     maxMembers: z.natural().min(1).max(1000).default(200),
     maxMemberPages: z.natural().min(1).max(100).default(10),
-    fileDir: z.string().default('.dsh/im'),
+    fileDir: z.string().default('.enoa/im'),
   }),
   defaultDispatch: z.union([Dispatcher, z.const(undefined)]),
 })

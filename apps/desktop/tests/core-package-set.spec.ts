@@ -57,7 +57,7 @@ afterEach(() => {
 })
 
 describe('desktop core package set', () => {
-  it('pins the direct dsh dependency and every internal package to local tarballs', () => {
+  it('pins the direct enoa dependency and every internal package to local tarballs', () => {
     const { root } = packageSetProject()
     const packageSet = verifyDesktopCorePackageSet(root, '1.2.3')
     expect(desktopDshPackageSpec(packageSet)).toBe('file:./desktop-packages/dsh.tgz')

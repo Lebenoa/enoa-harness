@@ -4,18 +4,25 @@
  * @module @deepseek-ai/dsh-home-paths
  */
 
+import { existsSync } from 'node:fs'
 import { opendir, realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 
 /** Directory name for the default Enoa Harness home under the OS home. */
-export const DSH_HOME_DIR_NAME = '.dsh'
+export const DSH_HOME_DIR_NAME = '.enoa'
+
+/** Directory name the Harness used for its home before the rename to Enoa Harness. */
+export const LEGACY_DSH_HOME_DIR_NAME = '.dsh'
 
 /** Stable user-facing display form for the default Enoa Harness home. */
 export const DEFAULT_DSH_HOME_DISPLAY = `~/${DSH_HOME_DIR_NAME}`
 
+/** Stable user-facing display form for a home adopted from the pre-rename default. */
+export const LEGACY_DSH_HOME_DISPLAY = `~/${LEGACY_DSH_HOME_DIR_NAME}`
+
 /** Environment variable that overrides the default Enoa Harness home. */
-export const DSH_HOME_ENV = 'DSH_HOME'
+export const DSH_HOME_ENV = 'ENOA_HOME'
 
 /** Directory name for the default shared agent configuration root under the OS home. */
 export const AGENTS_HOME_DIR_NAME = '.agents'
@@ -72,6 +79,38 @@ export function defaultDshHome(): string {
 }
 
 /**
+ * Resolve the home directory the Harness used before the rename.
+ * @returns the absolute pre-rename harness home path.
+ */
+export function legacyDshHome(): string {
+  return join(homedir(), LEGACY_DSH_HOME_DIR_NAME)
+}
+
+/**
+ * Adopt the pre-rename home for this process when it is the only one present.
+ *
+ * An upgrade keeps working only when the process resolves the same home the
+ * previous version wrote: an existing `~/.enoa` therefore wins over the absent
+ * `~/.enoa` default. The adopted path is exported as `$ENOA_HOME`, so every
+ * later resolution and every child process sees that one home. Creating
+ * `~/.enoa`, or setting `$ENOA_HOME`, ends the adoption.
+ * @param env - environment to read `$ENOA_HOME` from and to export the adopted home into.
+ * @param homes - the candidate homes: the current default and the pre-rename default.
+ * @returns the adopted home, or `undefined` when the default home applies.
+ */
+export function adoptLegacyDshHome(
+  env: NodeJS.ProcessEnv = process.env,
+  homes: { current: string; legacy: string } = { current: defaultDshHome(), legacy: legacyDshHome() },
+): string | undefined {
+  const configured = env[DSH_HOME_ENV]
+  if (configured !== undefined && configured.trim().length > 0) return undefined
+  if (existsSync(homes.current)) return undefined
+  if (!existsSync(homes.legacy)) return undefined
+  env[DSH_HOME_ENV] = homes.legacy
+  return homes.legacy
+}
+
+/**
  * Resolve the default shared agent configuration root using Node's platform path rules.
  * @returns the absolute default shared agent configuration root.
  */
@@ -124,12 +163,12 @@ function rootDisplay(resolvedRoot: string, defaultRoot: string, defaultLabel: st
 /**
  * Resolve the single-root Enoa Harness home.
  *
- * Precedence, highest first: an explicit configured path, `$DSH_HOME`, then
- * `~/.dsh`. The harness keeps all user data under one root. An empty or
- * whitespace-only `$DSH_HOME` is treated as unset, so a blank override never
+ * Precedence, highest first: an explicit configured path, `$ENOA_HOME`, then
+ * `~/.enoa`. The harness keeps all user data under one root. An empty or
+ * whitespace-only `$ENOA_HOME` is treated as unset, so a blank override never
  * resolves the home to the current working directory.
  * @param configured - explicit harness-home override, which has highest precedence.
- * @param env - environment mapping used to read `DSH_HOME`.
+ * @param env - environment mapping used to read `ENOA_HOME`.
  * @returns the normalized absolute harness home path.
  */
 export function resolveDshHome(configured?: string, env: Record<string, string | undefined> = process.env): string {
@@ -175,7 +214,7 @@ export function dshCachePath(optionsOrSegment: { dshHome?: string } | string = {
 
 /**
  * Category directory under the Harness home, named after the XDG Base Directory
- * kinds. A new file kept under `$DSH_HOME` belongs to exactly one category, and
+ * kinds. A new file kept under `$ENOA_HOME` belongs to exactly one category, and
  * the category directory name equals the category. Existing top-level entries,
  * such as `sessions/`, `profiles/`, and `.credentials.yaml`, keep their current
  * locations; the [home path categories proposal](../../../../.agents/notes/proposed/architecture/2026-11-04-dsh-home-path-categories.md)
@@ -196,7 +235,7 @@ export type DshHomeCategory = 'config' | 'data' | 'state' | 'cache' | 'backup'
 export interface DshPathLocation {
   /** Category directory to join under. */
   category: DshHomeCategory
-  /** Explicit harness-home override, resolved by {@link resolveDshHome}; omission uses `$DSH_HOME`, then `~/.dsh`. */
+  /** Explicit harness-home override, resolved by {@link resolveDshHome}; omission uses `$ENOA_HOME`, then `~/.enoa`. */
   dshHome?: string | undefined
 }
 
@@ -217,12 +256,15 @@ export function dshPath(location: DshHomeCategory | DshPathLocation, ...segments
  * Describe a resolved harness home symbolically for user-facing display.
  *
  * It never returns an absolute machine path: the default home is labelled
- * `~/.dsh`, and any configured home is labelled `$DSH_HOME`.
+ * `~/.enoa`, an adopted pre-rename home keeps its `~/.enoa` label, and any other
+ * home is labelled `$ENOA_HOME`.
  * @param resolvedHome - the absolute path returned by {@link resolveDshHome}.
- * @returns `~/.dsh` for the default home, otherwise `$DSH_HOME`.
+ * @returns `~/.enoa` for the default home, `~/.enoa` for an adopted pre-rename home, otherwise `$ENOA_HOME`.
  */
 export function dshHomeDisplay(resolvedHome: string): string {
-  return rootDisplay(resolvedHome, defaultDshHome(), DEFAULT_DSH_HOME_DISPLAY, DSH_HOME_ENV)
+  const resolved = resolve(resolvedHome)
+  if (resolved === resolve(legacyDshHome())) return LEGACY_DSH_HOME_DISPLAY
+  return rootDisplay(resolved, defaultDshHome(), DEFAULT_DSH_HOME_DISPLAY, DSH_HOME_ENV)
 }
 
 /**

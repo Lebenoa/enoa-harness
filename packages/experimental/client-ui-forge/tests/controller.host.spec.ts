@@ -1155,7 +1155,7 @@ describe('forgePanel worktree requests', () => {
     expect(opened.agent.wakes).toBe(1)
 
     const worktree: ForgeSessionWorktree = {
-      path: join(repo, '.agents', 'worktrees', 'dsh', '0a1b2c3d'), branch: 'dsh/0a1b2c3d', from: null, baseCommit: 'c'.repeat(40), repositoryRoot: repo,
+      path: join(repo, '.agents', 'worktrees', 'dsh', '0a1b2c3d'), branch: 'enoa/0a1b2c3d', from: null, baseCommit: 'c'.repeat(40), repositoryRoot: repo,
     }
     recordWorktree(opened.session, worktree)
     await expect(opened.ctx.forgePanel.restoreWorktree(opened.session, signal)).rejects.toMatchObject({ code: 'forgePanel/worktrees-unavailable' })
@@ -1213,7 +1213,7 @@ describe('forgePanel worktree requests', () => {
     await settle()
     expect(published).toBe(false)
 
-    const worktree: ForgeSessionWorktree = { path: join(repo, 'elsewhere'), branch: 'dsh/0a1b2c3d', from: null, baseCommit: 'c'.repeat(40), repositoryRoot: repo }
+    const worktree: ForgeSessionWorktree = { path: join(repo, 'elsewhere'), branch: 'enoa/0a1b2c3d', from: null, baseCommit: 'c'.repeat(40), repositoryRoot: repo }
     appendPluginRecord(opened.session, WORKTREE_RECORD, { action: 'created', worktree })
     await expect(pending).resolves.toMatchObject({ worktree: { ...UNAVAILABLE, request: { from: null, name: null }, created: worktree } })
 
@@ -1221,7 +1221,7 @@ describe('forgePanel worktree requests', () => {
     let republished = false
     void later.then(() => { republished = true }, () => undefined)
     startStep(opened.session, 1)
-    appendPluginRecord(opened.session, WORKTREE_RECORD, { action: 'created', worktree: { ...worktree, branch: 'dsh/ffffffff' } })
+    appendPluginRecord(opened.session, WORKTREE_RECORD, { action: 'created', worktree: { ...worktree, branch: 'enoa/ffffffff' } })
     await settle()
     expect(republished).toBe(false)
   })
@@ -2435,13 +2435,13 @@ describe('forgePanel configuration', () => {
     [{ testPaths: ['**/*.spec.*', ' '] }, 'forge-panel: testPaths entries must not be empty'],
     [{ interfacePaths: [''] }, 'forge-panel: interfacePaths entries must not be empty'],
     [{ worktreePrefix: '-dsh/' }, prefix],
-    [{ worktreePrefix: 'dsh /' }, prefix],
-    [{ worktreePrefix: 'dsh:' }, prefix],
-    [{ worktreePrefix: 'dsh\\' }, prefix],
+    [{ worktreePrefix: 'enoa /' }, prefix],
+    [{ worktreePrefix: 'enoa:' }, prefix],
+    [{ worktreePrefix: 'enoa\\' }, prefix],
     [{ worktreePrefix: '/dsh/' }, prefix],
-    [{ worktreePrefix: 'dsh//' }, prefix],
+    [{ worktreePrefix: 'enoa//' }, prefix],
     [{ worktreePrefix: './' }, prefix],
-    [{ worktreePrefix: 'dsh/../' }, prefix],
+    [{ worktreePrefix: 'enoa/../' }, prefix],
     [{ worktreePrefix: '.x/' }, prefix],
     [{ worktreePrefix: 'a..b/' }, prefix],
     [{ worktreePrefix: 'x.lock/' }, prefix],

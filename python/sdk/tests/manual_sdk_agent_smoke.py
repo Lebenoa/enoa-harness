@@ -1,4 +1,4 @@
-"""Drive the repo-source dsh SDK profile through the SDK and a keyless mock SSE server.
+"""Drive the repo-source enoa SDK profile through the SDK and a keyless mock SSE server.
 
 Requires ``pnpm install`` but no build. This manual test is not collected by
 pytest; run ``python tests/manual_sdk_agent_smoke.py``.
@@ -74,7 +74,7 @@ def run_smoke(repo_root: Path, keep_sessions: bool) -> None:
                 "sdk",
             ),
             env={
-                "DSH_HOME": str(dsh_home),
+                "ENOA_HOME": str(dsh_home),
                 "DSH_PERMISSION_MODE": "danger-full-access",
                 "DSH_TELEMETRY_DISABLED": "1",
                 "DEEPSEEK_BASE_URL": base_url,
@@ -110,7 +110,7 @@ def run_smoke(repo_root: Path, keep_sessions: bool) -> None:
         print(f"kept_dsh_home={dsh_home}")
     else:
         shutil.rmtree(dsh_home)
-        print("removed temporary dsh home")
+        print("removed temporary enoa home")
 
 
 def main() -> None:

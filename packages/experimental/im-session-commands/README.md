@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Execute slash commands in IM chats without sending the command text to the model. `/stop` cancels running turns bound to the chat, `/clear` and `/new` reset the session whose home is the chat to a fresh context, `/status` reports session identity, model, run state, queued messages, and last activity age, `/help` lists available commands, and configured passthrough commands such as `/compact` run against the `dsh` command registry. The plugin registers at the head of the `im/message` waterfall, replies directly in the chat, and forwards non-command messages to the next listener. Privileged commands can be restricted to configured administrator user ids.
+Execute slash commands in IM chats without sending the command text to the model. `/stop` cancels running turns bound to the chat, `/clear` and `/new` reset the session whose home is the chat to a fresh context, `/status` reports session identity, model, run state, queued messages, and last activity age, `/help` lists available commands, and configured passthrough commands such as `/compact` run against the `enoa` command registry. The plugin registers at the head of the `im/message` waterfall, replies directly in the chat, and forwards non-command messages to the next listener. Privileged commands can be restricted to configured administrator user ids.
 
 ## Table of Contents
 

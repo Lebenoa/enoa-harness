@@ -1,6 +1,6 @@
 /**
  * Behaviour of the session-commands plugin: the addressed gate, `/stop` thread selection, `/clear`+`/new` resets,
- * `/status`, `/help`, dsh command passthrough, permissions, locale and the redelivery contract of the core waterfall.
+ * `/status`, `/help`, enoa command passthrough, permissions, locale and the redelivery contract of the core waterfall.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'

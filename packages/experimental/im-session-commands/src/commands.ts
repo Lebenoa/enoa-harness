@@ -1,5 +1,5 @@
 /**
- * Command dispatch of session-commands: one class over the IM session host, the dsh command registry, the agent
+ * Command dispatch of session-commands: one class over the IM session host, the enoa command registry, the agent
  * registry, and durable command receipts (`im_session_commands`). Each handled command persists its first reply and
  * session list before calling `event.reply`, so a redelivery after a transient `store.settle` failure or restart
  * replays the original reply instead of recomputing against mutated session state.
@@ -72,7 +72,7 @@ function inThread(record: ImSessionRecord, thread: string): boolean {
 
 /**
  * Answers the commands the plugin owns (`/stop`, `/clear`, `/new`, `/status`, `/help`) and forwards configured names
- * to the dsh command registry, persisting and replaying each handled message's first reply and outcome.
+ * to the enoa command registry, persisting and replaying each handled message's first reply and outcome.
  *
  * One instance per plugin row; `handle` is its `im/message` waterfall listener.
  */
@@ -302,7 +302,7 @@ export class SessionCommands {
     return { reply: lines.join('\n'), sessions: [home.sessionId] }
   }
 
-  /** A passthrough name: run the registered dsh command against the chat's home session. */
+  /** A passthrough name: run the registered enoa command against the chat's home session. */
   private async forward(
     message: ImMessage,
     records: ImSessionRecord[],

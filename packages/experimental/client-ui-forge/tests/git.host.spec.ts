@@ -327,7 +327,7 @@ describe('hasBranch', () => {
     const ctx = await context(record, repo)
 
     await expect(hasBranch(ctx, CONFIG, session(repo), repo, 'newer', live())).resolves.toBe(true)
-    await expect(hasBranch(ctx, CONFIG, session(repo), repo, 'dsh/0a1b2c3d', live())).resolves.toBe(false)
+    await expect(hasBranch(ctx, CONFIG, session(repo), repo, 'enoa/0a1b2c3d', live())).resolves.toBe(false)
 
     expect(record.calls.map(call => call.argv.slice(1 + GIT_PREFIX.length).join(' '))).toEqual([
       'show-ref --verify --quiet refs/heads/newer',

@@ -133,17 +133,17 @@ export function checkout(overrides: Partial<ForgeCheckout> = {}): ForgeCheckout 
 
 /** Worktree the panel created at `/work/repo-dsh` from the checkout `/work/repo`, on a new branch started from `main`. */
 export function created(overrides: Partial<ForgeSessionWorktree> = {}): ForgeSessionWorktree {
-  return { path: '/work/repo-dsh', branch: 'dsh/0a1b2c3d', from: 'main', baseCommit: 'c'.repeat(40), repositoryRoot: '/work/repo', ...overrides }
+  return { path: '/work/repo-dsh', branch: 'enoa/0a1b2c3d', from: 'main', baseCommit: 'c'.repeat(40), repositoryRoot: '/work/repo', ...overrides }
 }
 
 /** Running creation of the branch `dsh/0a1b2c3d` from `main`, in its preparation step, that a message waits for. */
 export function creation(overrides: Partial<ForgeWorktreeCreation> = {}): ForgeWorktreeCreation {
-  return { phase: 'prepare', branch: 'dsh/0a1b2c3d', from: 'main', fetch: false, held: true, ...overrides }
+  return { phase: 'prepare', branch: 'enoa/0a1b2c3d', from: 'main', fetch: false, held: true, ...overrides }
 }
 
 /** Failed attempt to create the branch `dsh/0a1b2c3d` from `main`, in its preparation step. */
 export function failure(overrides: Partial<ForgeWorktreeFailure> = {}): ForgeWorktreeFailure {
-  return { branch: 'dsh/0a1b2c3d', from: 'main', fetch: false, phase: 'prepare', message: 'fatal: invalid reference: main', exists: false, ...overrides }
+  return { branch: 'enoa/0a1b2c3d', from: 'main', fetch: false, phase: 'prepare', message: 'fatal: invalid reference: main', exists: false, ...overrides }
 }
 
 /**

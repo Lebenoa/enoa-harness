@@ -206,7 +206,7 @@ it('starts with no exemptions and a warning when the permission file is unparsab
   writeFileSync(join(f.dir, PROFILE_COMPATIBILITY_FILENAME), '{ not json')
   expect(await f.run(insert('denied-plugin'))).toEqual([])
   expect(f.warnings.join('\n')).toContain('is not valid JSON')
-  expect(f.warnings.join('\n')).toContain('is incompatible with dsh')
+  expect(f.warnings.join('\n')).toContain('is incompatible with enoa')
 })
 
 describe('manifest resolution', () => {
@@ -297,8 +297,8 @@ describe('manifest resolution', () => {
     // A preset declaration may omit the id that the Loader type requires.
     prepareProfileEntries(context(f), [{ name: 'denied-plugin' } as EntryOptions], base)
     expect(f.warnings).toEqual([
-      expect.stringMatching(/^dsh: disabling profile plugin row "row": Plugin denied-plugin@1\.0\.0 /),
-      expect.stringMatching(/^dsh: disabling profile plugin denied-plugin: Plugin denied-plugin@1\.0\.0 /),
+      expect.stringMatching(/^enoa: disabling profile plugin row "row": Plugin denied-plugin@1\.0\.0 /),
+      expect.stringMatching(/^enoa: disabling profile plugin denied-plugin: Plugin denied-plugin@1\.0\.0 /),
     ])
   })
 
@@ -366,7 +366,7 @@ it('reuses the documented literal Include dialect when reading included entries'
 describe('bundle rows of a profile whose node_modules holds another copy of their package', () => {
   /**
    * An installation whose base bundle inserts a `storage-domain` row, and a `web` profile selecting that bundle.
-   * `plugin` writes one copy of a package; a copy with `peer` requires a dsh this runtime does not provide.
+   * `plugin` writes one copy of a package; a copy with `peer` requires a enoa this runtime does not provide.
    */
   function installation() {
     const f = fixture()
@@ -417,7 +417,7 @@ export function apply() {
     const installAnchor = join(install, 'package.json')
     /** Every patch layer of the profile: its bundles in order, then its own patch file. */
     const patches = () => {
-      const profile = loadProfileDirectory('dsh', profileDir, installAnchor)
+      const profile = loadProfileDirectory('enoa', profileDir, installAnchor)
       return [...profile.layers.flatMap(layer => layer.patches), ...profile.patches]
     }
     const userPatch = (text: string): void => { write(join(profileDir, 'cordis.patch.yml'), text) }
@@ -431,12 +431,12 @@ export function apply() {
     async function launch(selection: boolean) {
       rmSync(join(f.dir, 'effects'), { force: true })
       f.warnings.length = 0
-      const profile = loadProfileDirectory('dsh', profileDir, installAnchor)
+      const profile = loadProfileDirectory('enoa', profileDir, installAnchor)
       const computed = await createRuntimeResolution({ installAnchor, profile, home: f.dir })
       const { profilesDir, profileDir: dir, localPackageNames, entries, linkedRoots } = computed
       const resolution = selection ? computed : { profilesDir, profileDir: dir, localPackageNames, entries, linkedRoots }
       const context: ProfileContext = { ...f.profile, name: 'web', dir: profileDir, installAnchor }
-      const ctx = await boot('dsh', join(profileDir, 'cordis.yml'), patches(), async (host) => {
+      const ctx = await boot('enoa', join(profileDir, 'cordis.yml'), patches(), async (host) => {
         host.provide('profileContext', context)
         await host.plugin(PluginPackages, { resolution })
       })
@@ -663,7 +663,7 @@ export function apply() {
     expect(computed.bundlePlugins).toEqual([])
 
     f.select(['@deepseek-ai/dsh-base'])
-    await expect(recomposeProfile(ctx, f.patches(), 'dsh')).resolves.toEqual({ warnings: [] })
+    await expect(recomposeProfile(ctx, f.patches(), 'enoa')).resolves.toEqual({ warnings: [] })
     // The installation already supplies the bundle and its dependencies, so only the bundle plugins differ.
     const published = ctx.get('pluginPackages')?.resolution
     expect(published?.bundlePlugins?.map(plugin => plugin.name)).toEqual(['storage-domain'])

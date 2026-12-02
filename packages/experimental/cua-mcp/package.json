@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-cua-mcp",
-  "description": "Computer Use as an MCP stdio server: a dsh profile bundle that exposes cua_run_code to external agent harnesses",
+  "description": "Computer Use as an MCP stdio server: an enoa profile bundle that exposes cua_run_code to external agent harnesses",
   "version": "0.2.3-alpha.3",
   "icon": "./icon.svg",
   "publishConfig": {

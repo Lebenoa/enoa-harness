@@ -158,7 +158,7 @@ export type DingtalkPage = ConnectorAccountRegistration<DingtalkState>
 export interface DingtalkHost {
   readonly ctx: Context
   readonly subprocess: ScriptedSubprocess
-  /** The temporary `DSH_HOME`, whose `cache/dingtalk` the plugin installs into. */
+  /** The temporary `ENOA_HOME`, whose `cache/dingtalk` the plugin installs into. */
   readonly home: string
   /** The `binDir` to load the plugin with. */
   readonly binDir: string
@@ -172,7 +172,7 @@ export interface DingtalkHost {
 
 /**
  * Start a Host with the skill registry, a scripted subprocess runtime, the system prompt, a Plugins page registry that
- * records registrations, and the CLI account Service with a 5-second command deadline, and point `DSH_HOME` at a
+ * records registrations, and the CLI account Service with a 5-second command deadline, and point `ENOA_HOME` at a
  * temporary directory.
  * @returns the Host; the caller loads the DingTalk plugin with `binDir`, and ends with {@link closeHost}.
  */
@@ -183,7 +183,7 @@ export async function createHost(): Promise<DingtalkHost> {
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   const home = await mkdtemp(join(tmpdir(), 'dsh-dingtalk-home-'))
-  vi.stubEnv('DSH_HOME', home)
+  vi.stubEnv('ENOA_HOME', home)
   const host: DingtalkHost = {
     ctx, subprocess: ctx.subprocess as ScriptedSubprocess, home, binDir: await createBinDir(), skillsDir: await createSkillsDir(),
     pages: [], withdrawn: 0,
@@ -199,7 +199,7 @@ export async function createHost(): Promise<DingtalkHost> {
 }
 
 /**
- * Dispose a Host's plugins, restore `DSH_HOME`, and remove the Host's temporary directories.
+ * Dispose a Host's plugins, restore `ENOA_HOME`, and remove the Host's temporary directories.
  * @param host - the Host {@link createHost} returned.
  */
 export async function closeHost(host: DingtalkHost): Promise<void> {

@@ -58,7 +58,7 @@ export class DesktopUpdateCoordinator {
    * @param downloadResult - Once per completed download attempt, including platform preparation failures.
    * @param channel - Initial runtime channel; omitted test/local callers retain nightly.
    * @param discard - Clears settled library targets and platform resources before another channel is used.
-   * @param feedState - Samples current settings config generation, unlock status, and bundled dsh version for feed headers.
+   * @param feedState - Samples current settings config generation, unlock status, and bundled enoa version for feed headers.
    */
   constructor(
     private readonly publish: (state: DesktopUpdateState) => DesktopUpdateState,

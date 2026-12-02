@@ -19,7 +19,7 @@ bundle 把包声明在 `peerDependencies` 或 `devDependencies` 下、或者完�
 
 要在 profile 里替换 bundle 的行所用的包：
 
-1. 找到要替换的行：运行 `dsh --profile <name> --dump-config`，记下它的 `id`。
+1. 找到要替换的行：运行 `enoa --profile <name> --dump-config`，记下它的 `id`。
 2. 在 `<profile>/cordis.patch.yml` 里禁用这一行，并插入一行按路径指名你的副本。路径选中的就是那个文件；包名选中的是 bundle 的包。
 
    ```yaml

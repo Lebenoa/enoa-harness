@@ -567,7 +567,7 @@ describe('liveshare owner host', () => {
   }, 20_000)
 
   it('leaves restored shares unregistered while another live host holds the owner state', async () => {
-    // A second dsh on the same home must not move the holder's Relay registrations: the holder's next
+    // A second enoa on the same home must not move the holder's Relay registrations: the holder's next
     // authority read would then answer for a registration the Relay has already replaced.
     const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
     await new Promise<void>((resolve) => { holder.once('spawn', resolve) })

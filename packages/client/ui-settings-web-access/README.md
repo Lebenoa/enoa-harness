@@ -1,5 +1,5 @@
 ---
-description: "The Web access settings page on the dsh web client: the advertised HTTP(S) root and the trusted request authorities, persisted through the profile Cordis patch."
+description: "The Web access settings page on the enoa web client: the advertised HTTP(S) root and the trusted request authorities, persisted through the profile Cordis patch."
 kind: "package-reference"
 ---
 
@@ -55,7 +55,7 @@ A changed advertised URL changes the runtime-context section of later requests t
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- The listener host, port, and TLS are not editable here; they remain composition and `dsh web` flag values.
+- The listener host, port, and TLS are not editable here; they remain composition and `enoa web` flag values.
 - The startup URL line and the browser handoff keep the values read at launch.
 
 ### Dev Note

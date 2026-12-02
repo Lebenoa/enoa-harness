@@ -1,4 +1,4 @@
-/** Plugin dsh requirement checks prefer engines.dsh, retain exact mismatches, and never inherit exemption entries. */
+/** Plugin enoa requirement checks prefer engines.dsh, retain exact mismatches, and never inherit exemption entries. */
 
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,7 @@ function check(peerDependencies: object) {
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('dsh runtime version', () => {
+describe('enoa runtime version', () => {
   it('reads the exact version with a string path accepted by executable virtual filesystems', () => {
     const { version: expected } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
     const read = vi.spyOn(fs, 'readFileSync')
@@ -28,7 +28,7 @@ describe('dsh runtime version', () => {
   it.each([{}, { version: null }, { version: 1 }, { version: '' }, { version: 'not-semver' }])(
     'rejects an invalid or absent package version: %j', (manifest) => {
       vi.spyOn(fs, 'readFileSync').mockReturnValueOnce(JSON.stringify(manifest))
-      expect(() => getDshRuntimeVersion()).toThrow('Invalid dsh runtime version')
+      expect(() => getDshRuntimeVersion()).toThrow('Invalid enoa runtime version')
     },
   )
 
@@ -62,7 +62,7 @@ describe('plugin compatibility', () => {
     expect(check({ '@deepseek-ai/dsh-session': range })).toBeUndefined()
   })
 
-  it('checks the intersection of dsh requirements and returns only mismatches', () => {
+  it('checks the intersection of enoa requirements and returns only mismatches', () => {
     expect(check({
       '@deepseek-ai/dsh': '^0.1.0',
       '@deepseek-ai/dsh-session': '>=0.2.0',
@@ -76,7 +76,7 @@ describe('plugin compatibility', () => {
     })
   })
 
-  it.each(['^0.2.0', '>=0.1.7', 'broken', '', ' ', 'workspace:>=0.2.0', 'file:../dsh', 'npm:dsh@*'])(
+  it.each(['^0.2.0', '>=0.1.7', 'broken', '', ' ', 'workspace:>=0.2.0', 'file:../dsh', 'npm:enoa@*'])(
     'fails closed for an incompatible or malformed range %j', (range) => {
       expect(check({ '@deepseek-ai/dsh': range })?.requirements).toEqual({ '@deepseek-ai/dsh': range })
     },
@@ -120,7 +120,7 @@ describe('plugin compatibility', () => {
   })
 
   it('rejects an invalid explicit runtime even when no peers are declared', () => {
-    expect(() => evaluatePluginCompatibility({}, {}, 'invalid')).toThrow('Invalid dsh runtime version')
+    expect(() => evaluatePluginCompatibility({}, {}, 'invalid')).toThrow('Invalid enoa runtime version')
   })
 
   it('rejects array plugin manifests', () => {
@@ -157,7 +157,7 @@ describe('engines.dsh', () => {
     expect(() => engines(value, passingPeers)).toThrow('Plugin manifest engines.dsh must be a string')
   })
 
-  it('falls back to peers when engines has no own dsh member', () => {
+  it('falls back to peers when engines has no own enoa member', () => {
     const inherited = Object.create({ dsh: '*' }) as object
     for (const value of [{}, { node: '>=99' }, inherited]) {
       expect(evaluatePluginCompatibility({ ...identity, engines: value, peerDependencies: failingPeers }, {}, runtime)?.requirements)
@@ -213,12 +213,12 @@ describe('compatibility warning', () => {
       ...identity, runtimeVersion: runtime,
       requirements: { '@deepseek-ai/dsh': '^0.2.0', '@deepseek-ai/dsh-session': 'broken' }, exempted,
     })).toBe(
-      'Plugin @example/plugin@2.0.0 is incompatible with dsh 0.1.7-alpha.1: '
+      'Plugin @example/plugin@2.0.0 is incompatible with enoa 0.1.7-alpha.1: '
       + 'requirements {"@deepseek-ai/dsh":"^0.2.0","@deepseek-ai/dsh-session":"broken"}. '
       + 'Running it may cause crashes or data loss. '
-      + 'Update the plugin or install a plugin version compatible with this dsh runtime. '
-      + 'To accept this risk explicitly, grant the exact-version exemption for @example/plugin@2.0.0 on dsh 0.1.7-alpha.1 '
-      + 'with `dsh plugin allow-version` or the plugin manager, then retry the installation or restart dsh. '
+      + 'Update the plugin or install a plugin version compatible with this enoa runtime. '
+      + 'To accept this risk explicitly, grant the exact-version exemption for @example/plugin@2.0.0 on enoa 0.1.7-alpha.1 '
+      + 'with `enoa plugin allow-version` or the plugin manager, then retry the installation or restart dsh. '
       + `Exact-version exemption: ${exempted ? 'active' : 'not active'}.`,
     )
   })

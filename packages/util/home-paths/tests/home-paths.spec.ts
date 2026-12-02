@@ -7,6 +7,9 @@ import {
   DEFAULT_AGENTS_HOME_DISPLAY,
   DEFAULT_DSH_HOME_DISPLAY,
   DSH_HOME_DIR_NAME,
+  LEGACY_DSH_HOME_DIR_NAME,
+  LEGACY_DSH_HOME_DISPLAY,
+  adoptLegacyDshHome,
   agentsHomeDisplay,
   canonicalizeWatchPath,
   defaultAgentsHome,
@@ -16,6 +19,7 @@ import {
   dshHomePath,
   dshPath,
   expandHomePath,
+  legacyDshHome,
   resolveAgentsHome,
   resolveDshHome,
 } from '@deepseek-ai/dsh-home-paths'
@@ -24,43 +28,78 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe('dsh path helpers', () => {
+describe('enoa path helpers', () => {
   it('owns the shared default DSH home directory name', () => {
-    expect(DSH_HOME_DIR_NAME).toBe('.dsh')
-    expect(DEFAULT_DSH_HOME_DISPLAY).toBe('~/.dsh')
-    expect(defaultDshHome()).toBe(join(homedir(), '.dsh'))
+    expect(DSH_HOME_DIR_NAME).toBe('.enoa')
+    expect(DEFAULT_DSH_HOME_DISPLAY).toBe('~/.enoa')
+    expect(defaultDshHome()).toBe(join(homedir(), '.enoa'))
+    expect(LEGACY_DSH_HOME_DIR_NAME).toBe('.dsh')
+    expect(LEGACY_DSH_HOME_DISPLAY).toBe('~/.dsh')
+    expect(legacyDshHome()).toBe(join(homedir(), '.dsh'))
   })
 
   it('expands tilde paths without changing non-tilde paths', () => {
     expect(expandHomePath('~')).toBe(homedir())
-    expect(expandHomePath('~/.dsh')).toBe(join(homedir(), '.dsh'))
-    expect(expandHomePath('~\\.dsh')).toBe(join(homedir(), '.dsh'))
-    expect(expandHomePath('/tmp/.dsh')).toBe('/tmp/.dsh')
-    expect(expandHomePath('~other/.dsh')).toBe('~other/.dsh')
+    expect(expandHomePath('~/.enoa')).toBe(join(homedir(), '.enoa'))
+    expect(expandHomePath('~\\.enoa')).toBe(join(homedir(), '.enoa'))
+    expect(expandHomePath('/tmp/.enoa')).toBe('/tmp/.enoa')
+    expect(expandHomePath('~other/.enoa')).toBe('~other/.enoa')
   })
 
-  it('resolves explicit path before DSH_HOME and the default', () => {
+  it('resolves explicit path before ENOA_HOME and the default', () => {
     const envHome = join(homedir(), 'env-dsh')
 
-    expect(resolveDshHome('/tmp/explicit-dsh', { DSH_HOME: '~/env-dsh' })).toBe(resolve('/tmp/explicit-dsh'))
-    expect(resolveDshHome(undefined, { DSH_HOME: '~/env-dsh' })).toBe(envHome)
+    expect(resolveDshHome('/tmp/explicit-dsh', { ENOA_HOME: '~/env-dsh' })).toBe(resolve('/tmp/explicit-dsh'))
+    expect(resolveDshHome(undefined, { ENOA_HOME: '~/env-dsh' })).toBe(envHome)
     expect(resolveDshHome(undefined, {})).toBe(defaultDshHome())
   })
 
-  it('treats an empty or whitespace-only DSH_HOME as unset', () => {
-    expect(resolveDshHome(undefined, { DSH_HOME: '' })).toBe(defaultDshHome())
-    expect(resolveDshHome(undefined, { DSH_HOME: '   ' })).toBe(defaultDshHome())
+  it('treats an empty or whitespace-only ENOA_HOME as unset', () => {
+    expect(resolveDshHome(undefined, { ENOA_HOME: '' })).toBe(defaultDshHome())
+    expect(resolveDshHome(undefined, { ENOA_HOME: '   ' })).toBe(defaultDshHome())
   })
 
-  it('joins child segments onto the resolved DSH_HOME', () => {
-    vi.stubEnv('DSH_HOME', '~/env-dsh')
+  it('joins child segments onto the resolved ENOA_HOME', () => {
+    vi.stubEnv('ENOA_HOME', '~/env-dsh')
     expect(dshHomePath()).toBe(join(homedir(), 'env-dsh'))
     expect(dshHomePath('storages', 'cache')).toBe(join(homedir(), 'env-dsh', 'storages', 'cache'))
   })
 
-  it('labels a resolved home by whether it is the default root', () => {
-    expect(dshHomeDisplay(resolve(defaultDshHome()))).toBe('~/.dsh')
-    expect(dshHomeDisplay('/some/other/root')).toBe('$DSH_HOME')
+  it('labels the default, adopted, and configured homes', () => {
+    expect(dshHomeDisplay(resolve(defaultDshHome()))).toBe('~/.enoa')
+    expect(dshHomeDisplay(resolve(legacyDshHome()))).toBe('~/.dsh')
+    expect(dshHomeDisplay('/some/other/root')).toBe('$ENOA_HOME')
+  })
+
+  it('adopts the pre-rename home only when it is the sole candidate', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-home-adopt-'))
+    const current = join(root, '.enoa')
+    const legacy = join(root, '.dsh')
+    try {
+      await mkdir(legacy)
+      const adopted = { ENOA_HOME: undefined } as NodeJS.ProcessEnv
+      expect(adoptLegacyDshHome(adopted, { current, legacy })).toBe(legacy)
+      // The adopted home is exported, so later resolutions and child processes agree.
+      expect(adopted.ENOA_HOME).toBe(legacy)
+
+      expect(adoptLegacyDshHome({ ENOA_HOME: '~/elsewhere' }, { current, legacy })).toBeUndefined()
+
+      await mkdir(current)
+      expect(adoptLegacyDshHome({}, { current, legacy })).toBeUndefined()
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('leaves the default home when the pre-rename home is absent', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-home-absent-'))
+    try {
+      const env = {} as NodeJS.ProcessEnv
+      expect(adoptLegacyDshHome(env, { current: join(root, '.enoa'), legacy: join(root, '.dsh') })).toBeUndefined()
+      expect(env.ENOA_HOME).toBeUndefined()
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 
   it('owns the shared default agents home directory name', () => {
@@ -88,13 +127,13 @@ describe('dsh path helpers', () => {
   })
 
   it.each([
-    [undefined, join(homedir(), '.dsh')],
-    ['', join(homedir(), '.dsh')],
-    ['   ', join(homedir(), '.dsh')],
+    [undefined, join(homedir(), '.enoa')],
+    ['', join(homedir(), '.enoa')],
+    ['   ', join(homedir(), '.enoa')],
     ['~/env-dsh', join(homedir(), 'env-dsh')],
     ['./relative-dsh', resolve('./relative-dsh')],
-  ] as const)('resolves cache paths with DSH_HOME=%j', (home, expectedHome) => {
-    vi.stubEnv('DSH_HOME', home)
+  ] as const)('resolves cache paths with ENOA_HOME=%j', (home, expectedHome) => {
+    vi.stubEnv('ENOA_HOME', home)
     try {
       expect(dshCachePath()).toBe(join(expectedHome, 'cache'))
       expect(dshCachePath('models', 'index.json')).toBe(join(expectedHome, 'cache', 'models', 'index.json'))
@@ -104,7 +143,7 @@ describe('dsh path helpers', () => {
   })
 
   it('resolves configured cache homes before the environment', () => {
-    vi.stubEnv('DSH_HOME', '~/env-dsh')
+    vi.stubEnv('ENOA_HOME', '~/env-dsh')
     try {
       expect(dshCachePath({ dshHome: '~/explicit-dsh' })).toBe(join(homedir(), 'explicit-dsh', 'cache'))
       expect(dshCachePath({ dshHome: './explicit-dsh' }, 'attachments', 'request-images'))
@@ -116,12 +155,12 @@ describe('dsh path helpers', () => {
   })
 
   it.each([
-    [undefined, join(homedir(), '.dsh')],
-    ['', join(homedir(), '.dsh')],
+    [undefined, join(homedir(), '.enoa')],
+    ['', join(homedir(), '.enoa')],
     ['~/env-dsh', join(homedir(), 'env-dsh')],
     ['./relative-dsh', resolve('./relative-dsh')],
-  ] as const)('resolves category paths with DSH_HOME=%j', (home, expectedHome) => {
-    vi.stubEnv('DSH_HOME', home)
+  ] as const)('resolves category paths with ENOA_HOME=%j', (home, expectedHome) => {
+    vi.stubEnv('ENOA_HOME', home)
     for (const category of ['config', 'data', 'state', 'cache', 'backup'] as const) {
       expect(dshPath(category)).toBe(join(expectedHome, category))
       expect(dshPath(category, 'owner', 'file.json')).toBe(join(expectedHome, category, 'owner', 'file.json'))
@@ -129,7 +168,7 @@ describe('dsh path helpers', () => {
   })
 
   it('resolves a configured category home before the environment', () => {
-    vi.stubEnv('DSH_HOME', '~/env-dsh')
+    vi.stubEnv('ENOA_HOME', '~/env-dsh')
     expect(dshPath({ category: 'state', dshHome: '~/explicit-dsh' }, 'logs')).toBe(join(homedir(), 'explicit-dsh', 'state', 'logs'))
     expect(dshPath({ category: 'data', dshHome: undefined })).toBe(join(homedir(), 'env-dsh', 'data'))
   })

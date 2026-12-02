@@ -44,7 +44,7 @@ import {
  * @param {NodeJS.ProcessEnv} env - Packaging environment.
  * @param {NodeJS.Platform} hostPlatform - Build-host platform used when no explicit target is present.
  * @param {string} hostArch - Build-host architecture used when no explicit target is present.
- * @param {string | undefined} preparedRuntime - Optional isolated dsh runtime directory; omitted uses the target tree.
+ * @param {string | undefined} preparedRuntime - Optional isolated enoa runtime directory; omitted uses the target tree.
  * @returns {object} electron-builder configuration.
  */
 export function createElectronBuilderConfig(

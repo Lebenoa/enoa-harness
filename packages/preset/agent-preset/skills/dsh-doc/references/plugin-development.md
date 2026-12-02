@@ -2,7 +2,7 @@
 
 A plugin change is a bundle: author its package in ordinary workspace files, then install it with `plugin_manager` `action: install_bundle` and the absolute package directory as `target`. Changes affect every session in the profile and survive restart. Read `references/compositions.md` for agent preset changes.
 
-Do not write the profile's `package.json` or `cordis.patch.yml`, create packages under `$DSH_HOME`, or run pnpm in the profile directory: `install_bundle` performs those steps, and each hand-made write outside the workspace needs its own approval. Every `plugin_manager` action, including `list_plugins` and `list_bundles`, also needs approval without Full access, so call it only when its result decides the next step. When `plugin_manager` is not among your tools, finish the bundle in the workspace, then tell the user its directory and that **Plugins** > **Add plugin** installs a local directory; do not change a preset to gain the tool.
+Do not write the profile's `package.json` or `cordis.patch.yml`, create packages under `$ENOA_HOME`, or run pnpm in the profile directory: `install_bundle` performs those steps, and each hand-made write outside the workspace needs its own approval. Every `plugin_manager` action, including `list_plugins` and `list_bundles`, also needs approval without Full access, so call it only when its result decides the next step. When `plugin_manager` is not among your tools, finish the bundle in the workspace, then tell the user its directory and that **Plugins** > **Add plugin** installs a local directory; do not change a preset to gain the tool.
 
 ## Design or review
 
@@ -10,7 +10,7 @@ Read the applicable references and check the proposed or existing plugin against
 
 ## Enable a shipped plugin
 
-A shipped bundle can resolve a plugin row and leave it `disabled`. The row id and its reason are in the shipped patch, `packages/bundle/*/cordis.patch.yml` in a source checkout. Write a workspace bundle whose patch overrides that row with `disabled: false` and inserts the Host rows it depends on; a source checkout's `apps/cli/config/examples/<feature>/cordis.yml` lists them for opt-in features. Packages shipped with dsh resolve from the dsh installation, so the bundle declares no dependencies on them. Install it with `install_bundle`.
+A shipped bundle can resolve a plugin row and leave it `disabled`. The row id and its reason are in the shipped patch, `packages/bundle/*/cordis.patch.yml` in a source checkout. Write a workspace bundle whose patch overrides that row with `disabled: false` and inserts the Host rows it depends on; a source checkout's `apps/cli/config/examples/<feature>/cordis.yml` lists them for opt-in features. Packages shipped with enoa resolve from the enoa installation, so the bundle declares no dependencies on them. Install it with `install_bundle`.
 
 ## Deliver a working plugin first
 
@@ -23,4 +23,4 @@ A shipped bundle can resolve a plugin row and leave it `disabled`. The row id an
 
 ## Profile facts
 
-`DSH_PROFILE` (profile name) and `DSH_PROFILE_DIR` (its directory, whose `node_modules` holds only profile-installed bundles) are set in every shell call of a profile-launched Harness and absent when the Harness was booted without a profile. Bash reads them as `$DSH_PROFILE`; PowerShell reads them as `$env:DSH_PROFILE`. With `dsh` on the PATH, `dsh --profile "$DSH_PROFILE" --dump-config` prints the composed profile. Bundled packages resolve from the dsh installation and profile-installed bundles from the profile, so never guess a package path from `$DSH_PROFILE_DIR`.
+`DSH_PROFILE` (profile name) and `DSH_PROFILE_DIR` (its directory, whose `node_modules` holds only profile-installed bundles) are set in every shell call of a profile-launched Harness and absent when the Harness was booted without a profile. Bash reads them as `$DSH_PROFILE`; PowerShell reads them as `$env:DSH_PROFILE`. With `enoa` on the PATH, `enoa --profile "$DSH_PROFILE" --dump-config` prints the composed profile. Bundled packages resolve from the enoa installation and profile-installed bundles from the profile, so never guess a package path from `$DSH_PROFILE_DIR`.

@@ -30,7 +30,7 @@ kind: "package-bundle"
 将本包作为 bundle 安装，例如在 Web 侧栏的**插件**页面安装，或使用 CLI：
 
 ```sh
-dsh plugin --profile web add @deepseek-ai/dsh-tencent-docs
+enoa plugin --profile web add @deepseek-ai/dsh-tencent-docs
 ```
 
 bundle patch 在 profile 其他层之后插入 `tencent-docs` 行。插件需要 `mcpManager` 与 `systemPrompt` 服务：[base bundle](../../bundle/base/README.zh.md) 提供 `systemPrompt`，Web 与 Desktop 组合通过 [`dsh-web-app`](../../bundle/web-app/README.zh.md) 补上 MCP 管理器。在没有 MCP 管理器的 profile（例如 `headless`）中，插件不会激活，启动时会打印一条警告，指出缺少 `mcpManager` 服务。
@@ -54,7 +54,7 @@ bundle patch 在 profile 其他层之后插入 `tencent-docs` 行。插件需要
 
 ### 停用与卸载
 
-在 Plugin Manager 中关闭该行或卸载本包都会结束注册：腾讯文档工具从模型的工具集中撤下，已保存的 grant 留在凭据存储中，因此重新安装会复用它。要删除 grant，请在插件加载期间退出登录，或按[本地凭据提供方](../../credentials/credentials-local/README.zh.md)的说明，从 `$DSH_HOME/.credentials.yaml` 中删除 `mcp-client/tencent-docs` 记录。
+在 Plugin Manager 中关闭该行或卸载本包都会结束注册：腾讯文档工具从模型的工具集中撤下，已保存的 grant 留在凭据存储中，因此重新安装会复用它。要删除 grant，请在插件加载期间退出登录，或按[本地凭据提供方](../../credentials/credentials-local/README.zh.md)的说明，从 `$ENOA_HOME/.credentials.yaml` 中删除 `mcp-client/tencent-docs` 记录。
 
 ### 配置
 

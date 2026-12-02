@@ -20,8 +20,8 @@ description: "Cordis Loader 1.0.0-rc.9 与 Include 1.2.0 按 YAML 1.2 解析、�
 ## 迁移
 
 1. 必须保持为数字的二进制整数改写为十进制或十六进制。
-2. 对每个 profile 运行 `dsh --dump-config`。解析错误现在会给出行号和列号；按提示修正对应的值。
+2. 对每个 profile 运行 `enoa --dump-config`。解析错误现在会给出行号和列号；按提示修正对应的值。
 3. 给每个缺少 `config` 的 `group: true` 条目加上 `config: []`，例如子条目全部来自 patch `insert` 的 group。启动 profile，检查日志中的 `invalid entry options` 和 `invalid config`，在给出的位置修正列出的每个路径。
 4. 如果后续 patch 针对的是某个 group 的子条目，而该 group 的 `config` 已被前面的 patch 替换，确认该子条目现在会应用这个 patch。
 5. 在代码中读取 `applyEntryPatches(...).data`；如果 patch 列表必须保持不变，传入 `structuredClone(patches)`。捕获解析错误时不要依赖 js-yaml 的类型；`entryYamlErrorPosition(error)` 仍会返回错误位置。
-6. 确认 `dsh --dump-config` 输出预期的条目，且 profile 启动时不再出现上述诊断。
+6. 确认 `enoa --dump-config` 输出预期的条目，且 profile 启动时不再出现上述诊断。

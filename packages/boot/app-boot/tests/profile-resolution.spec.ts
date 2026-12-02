@@ -141,12 +141,12 @@ function fixture(name = '@deepseek-ai/dsh-core'): {
   installed: string
   profile: Profile
 } {
-  // root plays $DSH_HOME; the running dsh lives in a global install outside the profiles tree.
+  // root plays $ENOA_HOME; the running enoa lives in a global install outside the profiles tree.
   // Node reports resolved module paths through the native realpath: /private/var for a macOS tmpdir under /var,
   // and the long directory name for a Windows tmpdir spelled with an 8.3 short name.
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-profile-resolution-')))
   roots.push(root)
-  const installDir = join(root, 'global', 'node_modules', '@deepseek-ai', 'dsh')
+  const installDir = join(root, 'global', 'node_modules', '@deepseek-ai', 'enoa')
   const installed = join(installDir, 'node_modules', name)
   const installAnchor = pkg(installDir, '@deepseek-ai/dsh', 0, { [name]: '*' })
   pkg(installed, name, 1)
@@ -1218,7 +1218,7 @@ describe('runtime resolution', { concurrent: false }, () => {
       dsh: { profile: { bundles: ['bundle-b'] } },
     }))
 
-    const profile = loadProfile('dsh', 'web', f.installAnchor, f.root)
+    const profile = loadProfile('enoa', 'web', f.installAnchor, f.root)
     expect(profile.layers.map(layer => layer.packageName)).toEqual(['bundle-b'])
     expect(existsSync(join(profileDir, '.dsh-module-fallback'))).toBe(false)
     expect(existsSync(join(modules, plugin))).toBe(false)
@@ -2110,7 +2110,7 @@ describe('runtime resolution', { concurrent: false }, () => {
     writeManifest(peerDependencies)
     file(join(linkedRoot, 'index.js'), 'export const marker = 30\n')
     file(join(linkedRoot, 'index.cjs'), 'module.exports = { marker: 30 }\n')
-    // The devDependency copy a type checker needs, the plugin's own third-party version, and a dsh package
+    // The devDependency copy a type checker needs, the plugin's own third-party version, and a enoa package
     // declared as a plain dependency.
     pkg(join(linkedRoot, 'node_modules', '@deepseek-ai', 'dsh-core'), '@deepseek-ai/dsh-core', 21)
     pkg(join(linkedRoot, 'node_modules', 'zod'), 'zod', 22)
@@ -2572,7 +2572,7 @@ describe('runtime resolution', { concurrent: false }, () => {
     // A cache-busting query on the importer, as hot module replacement re-imports it, changes nothing.
     expect(resolveFrom('@deepseek-ai/dsh-core', `${parent}?t=1`)).toBe(pathToFileURL(join(f.installed, 'index.js')).href)
     expect(resolveFrom('zod', `${parent}?t=1`)).toBe(pathToFileURL(join(linkedRoot, 'node_modules', 'zod', 'index.js')).href)
-    // Plain dependencies keep the plugin's own copies, including a dsh package declared as one.
+    // Plain dependencies keep the plugin's own copies, including a enoa package declared as one.
     await expectResolution('zod', join(linkedRoot, 'node_modules', 'zod'), 22)
     await expectResolution('@deepseek-ai/dsh-util', join(linkedRoot, 'node_modules', '@deepseek-ai', 'dsh-util'), 23)
     // An undeclared name without an entry follows the real ancestor chain.

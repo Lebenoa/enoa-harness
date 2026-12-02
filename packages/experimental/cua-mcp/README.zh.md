@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-这个实验性组合包独立组成 `cua-mcp` profile，即 Computer Use 的 MCP stdio 服务器。每个 DSH 安装都自带它；只选本组合包的 profile manifest 就能让 `dsh --profile cua-mcp` 向一个 MCP 客户端提供 `cua_get_api_reference`、`cua_run_code` 与 `cua_reset`。该 profile 只由本组合包构成：不加载任何模型适配器、提示侧工具或遥测行。一个连接拥有一个 Agent，其程序在多次调用之间于内存中保留应用与窗口对象。应用与指针访问的授权可无人值守放行，或作为 elicitation 转发给客户端；模型归接入的 harness 所有。
+这个实验性组合包独立组成 `cua-mcp` profile，即 Computer Use 的 MCP stdio 服务器。每个 DSH 安装都自带它；只选本组合包的 profile manifest 就能让 `enoa --profile cua-mcp` 向一个 MCP 客户端提供 `cua_get_api_reference`、`cua_run_code` 与 `cua_reset`。该 profile 只由本组合包构成：不加载任何模型适配器、提示侧工具或遥测行。一个连接拥有一个 Agent，其程序在多次调用之间于内存中保留应用与窗口对象。应用与指针访问的授权可无人值守放行，或作为 elicitation 转发给客户端；模型归接入的 harness 所有。
 
 ## 目录
 
@@ -28,14 +28,14 @@ kind: "package-bundle"
 
 ### 启动服务器
 
-组合包是 `dsh` 安装的运行时依赖，因此只选它这一层的 profile 直接从安装中加载它；不涉及 pnpm、registry 或网络。在 Harness home（`$DSH_HOME`，默认 `~/.dsh`）下创建一次 profile，之后 `dsh --profile cua-mcp` 就是 stdio 命令，源码检出在 `pnpm run build` 之后通过 `pnpm dsh` 运行它。不要把组合包加进已经组合了 `dsh-base` 的 profile（例如 `dsh plugin --profile cua-mcp add` 创建的那种）：两套组合声明同样的行 id，Web 插件页也因此隐藏本组合包，而 Host 清单仍把它报告为可选组合包。
+组合包是 `enoa` 安装的运行时依赖，因此只选它这一层的 profile 直接从安装中加载它；不涉及 pnpm、registry 或网络。在 Harness home（`$ENOA_HOME`，默认 `~/.enoa`）下创建一次 profile，之后 `enoa --profile cua-mcp` 就是 stdio 命令，源码检出在 `pnpm run build` 之后通过 `pnpm enoa` 运行它。不要把组合包加进已经组合了 `dsh-base` 的 profile（例如 `enoa plugin --profile cua-mcp add` 创建的那种）：两套组合声明同样的行 id，Web 插件页也因此隐藏本组合包，而 Host 清单仍把它报告为可选组合包。
 
 ```sh
-mkdir -p "${DSH_HOME:-$HOME/.dsh}/profiles/cua-mcp"
-printf '%s\n' '{ "name": "dsh-profile-cua-mcp", "private": true, "dependencies": {}, "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-cua-mcp"] } } }' > "${DSH_HOME:-$HOME/.dsh}/profiles/cua-mcp/package.json"
+mkdir -p "${ENOA_HOME:-$HOME/.enoa}/profiles/cua-mcp"
+printf '%s\n' '{ "name": "dsh-profile-cua-mcp", "private": true, "dependencies": {}, "enoa": { "profile": { "bundles": ["@deepseek-ai/dsh-cua-mcp"] } } }' > "${ENOA_HOME:-$HOME/.enoa}/profiles/cua-mcp/package.json"
 ```
 
-Python runtime wheel 自带同一份安装：在 harness 以 `DSH_HOME` 传入的 home 下写入同样的 manifest，然后把它的可执行程序用作 stdio 命令：
+Python runtime wheel 自带同一份安装：在 harness 以 `ENOA_HOME` 传入的 home 下写入同样的 manifest，然后把它的可执行程序用作 stdio 命令：
 
 ```python
 from deepseek_harness_runtime import resolve_bundled_launch_args
@@ -45,13 +45,13 @@ command = [*resolve_bundled_launch_args(), "--profile", "cua-mcp"]  # the MCP st
 
 ### 接入客户端
 
-`dsh --profile cua-mcp` 就是 stdio 命令，`--help` 打印它自己的帮助。客户端配置项以绝对路径指向安装的 `dsh` 可执行程序，传入 `--profile cua-mcp`，在服务器应使用非默认 Harness home 时设置 `DSH_HOME`，用 `DSH_CUA_CONSENT` 设置授权模式，并在程序应工作于默认工作区之外的目录时设置 `DSH_CUA_WORKSPACE`；源码检出在 `pnpm run build` 之后以 `node` 为命令、`<checkout>/apps/cli/lib/bin.js` 为首个参数。Codex 在 `~/.codex/config.toml` 中加入：
+`enoa --profile cua-mcp` 就是 stdio 命令，`--help` 打印它自己的帮助。客户端配置项以绝对路径指向安装的 `enoa` 可执行程序，传入 `--profile cua-mcp`，在服务器应使用非默认 Harness home 时设置 `ENOA_HOME`，用 `DSH_CUA_CONSENT` 设置授权模式，并在程序应工作于默认工作区之外的目录时设置 `DSH_CUA_WORKSPACE`；源码检出在 `pnpm run build` 之后以 `node` 为命令、`<checkout>/apps/cli/lib/bin.js` 为首个参数。Codex 在 `~/.codex/config.toml` 中加入：
 
 ```toml
 [mcp_servers.dsh_cua]
 command = "/absolute/path/to/dsh"
 args = ["--profile", "cua-mcp"]
-env = { DSH_HOME = "/absolute/path/to/dsh-home", DSH_CUA_CONSENT = "elicit" }
+env = { ENOA_HOME = "/absolute/path/to/dsh-home", DSH_CUA_CONSENT = "elicit" }
 required = true
 startup_timeout_sec = 120
 tool_timeout_sec = 600
@@ -69,7 +69,7 @@ output_token_limit = 25000
 Claude Code 以十分钟工具超时注册同一配置项：
 
 ```sh
-claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","args":["--profile","cua-mcp"],"env":{"DSH_HOME":"/absolute/path/to/dsh-home","DSH_CUA_CONSENT":"elicit"},"timeout":600000,"alwaysLoad":true}'
+claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","args":["--profile","cua-mcp"],"env":{"ENOA_HOME":"/absolute/path/to/dsh-home","DSH_CUA_CONSENT":"elicit"},"timeout":600000,"alwaysLoad":true}'
 ```
 
 其他客户端在 `mcpServers` 下使用同样的 `command`、`args` 与 `env`。Claude Code、`dsh-mcp-client` 与 Codex 三条配置都经真实 macOS 桌面验证，其中 Codex 是在 codex-cli 0.153.2 与 0.166.0-alpha.5.1 上通过 `codex exec` 并以 `DSH_CUA_CONSENT=allow` 验证的；没有客户端经本 profile 操作过 Windows 桌面。Codex 的交互式审批提示及其 elicitation 转发未在此实测；按 Codex 配置参考，截至 2026-11-11，Codex 只有在 `approval_policy.granular.mcp_elicitations = true` 时才转发 elicitation。DSH 自己的 `dsh-mcp-client` 未声明 elicitation 能力，Claude Code 2.1 的 print 模式会拒绝 elicitation，因此经这两类客户端的无人值守运行需要 `DSH_CUA_CONSENT=allow`。

@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-以 [`dsh-base`](../base/README.zh.md) 为基础的 SDK stdio 应用 `dsh` profile 组合包。它继承 base 默认禁用模块 HMR（热模块替换）的策略；其 patch 挂载应用自有的零选项命令提供方，并且只在该提供方接受调用后启动 [`dsh-sdk-jsonrpc-server`](../../sdk/server/README.zh.md)。因此，`dsh --profile sdk --help` 会写出 help 并退出，不会占用 stdin 或 stdout。独立的 [`sdk-minimal`](../sdk-minimal/README.zh.md) bundle 复用同一个启动提供方，并提供自己的 profile 名称。
+以 [`dsh-base`](../base/README.zh.md) 为基础的 SDK stdio 应用 `enoa` profile 组合包。它继承 base 默认禁用模块 HMR（热模块替换）的策略；其 patch 挂载应用自有的零选项命令提供方，并且只在该提供方接受调用后启动 [`dsh-sdk-jsonrpc-server`](../../sdk/server/README.zh.md)。因此，`enoa --profile sdk --help` 会写出 help 并退出，不会占用 stdin 或 stdout。独立的 [`sdk-minimal`](../sdk-minimal/README.zh.md) bundle 复用同一个启动提供方，并提供自己的 profile 名称。
 
 ## 目录
 
@@ -41,7 +41,7 @@ Python 运行时向本 profile 提供显式下载的创作资源和 Office sidec
 
 标准 SDK profile 默认列出 `official-plugins` 和 `personalized-pages`。调用方在最终回答中收到 `action-card` 围栏代码块。训练时可传入含有 `- {id: action-cards, config: {enabled: false}}` 的 YAML patch，同时从目录移除这两个 Skill 并关闭按名加载。
 
-本 profile 以 `mcp-manager` 行挂载 [`dsh-mcp-manager`](../../mcp/mcp-manager/README.zh.md)，配置与 Desktop 相同。在 SDK profile patch、home patch `$DSH_HOME/cordis.patch.yml` 或 `patches` 文件中配置它的 `servers`；Desktop Settings 写入 Desktop profile patch，SDK 不读取它。已安装的插件（如 Linear 连接器）向同一个管理器注册自己的服务器。OAuth 服务器使用同一 DSH home 中已保存的授权连接，例如在 Desktop 中授权之后。本 profile 不挂载插件页账号行 `mcp-account`，因为 SDK 不服务浏览器。
+本 profile 以 `mcp-manager` 行挂载 [`dsh-mcp-manager`](../../mcp/mcp-manager/README.zh.md)，配置与 Desktop 相同。在 SDK profile patch、home patch `$ENOA_HOME/cordis.patch.yml` 或 `patches` 文件中配置它的 `servers`；Desktop Settings 写入 Desktop profile patch，SDK 不读取它。已安装的插件（如 Linear 连接器）向同一个管理器注册自己的服务器。OAuth 服务器使用同一 DSH home 中已保存的授权连接，例如在 Desktop 中授权之后。本 profile 不挂载插件页账号行 `mcp-account`，因为 SDK 不服务浏览器。
 
 -----
 
@@ -72,7 +72,7 @@ profile 继承 base 系统提示词，包括 `You are an AI agent powered by Eno
 - **定时任务依赖运行时生命周期**：投递需要运行中的进程及其持久化 Session 存储。
 - **profile 可能省略 SDK server**：TypeScript client 选择的自定义 profile 必须保留本组合包或另一个 `dsh-sdk-jsonrpc-server` 配置项；没有 peer 响应时，client 初始化会失败。
 - **用户插件可以破坏 stdout 纯净性**：profile 与逐次启动 patch 属于受信任应用组合。随附组合包不会向 stdout 写入非协议内容，但无法约束任意插入插件。
-- **插件变更共享 profile** — 保存的变更影响 `<DSH_HOME>/profiles/sdk`，以及使用同一 home 的其他嵌入方的下次启动；独立组合应使用不同的 `dshHome` 目录。Python 启动器使用所选下载运行时中的 Node/pnpm；没有该载荷或外部 pnpm 时，包操作会失败。
+- **插件变更共享 profile** — 保存的变更影响 `<ENOA_HOME>/profiles/sdk`，以及使用同一 home 的其他嵌入方的下次启动；独立组合应使用不同的 `dshHome` 目录。Python 启动器使用所选下载运行时中的 Node/pnpm；没有该载荷或外部 pnpm 时，包操作会失败。
 - **配置变化需要重启**：`sdk-app` 组合包在 YAML 中禁用 HMR，因此一个 stdio 连接不会观察到 server 或 agent 依赖被替换。
 - **MCP 服务器可能错过首次 prompt**：本 profile 把 `sdk-jsonrpc-server.startupWaitMs` 设为 5000，因此 `initialize` 最多等待 5 秒，让受管服务器完成首次连接尝试；profile patch 可以修改该值，`0` 表示不等待。超过该时间仍在连接或之后才加入的服务器，连上后才加入工具列表，因此更早的请求到达模型时没有它的工具。
 - **SDK 中无法进行 OAuth 授权**：发起授权需要 Web server；请在使用同一 DSH home 的 Desktop 中授权该服务器，或改用请求头模板。

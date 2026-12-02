@@ -93,8 +93,8 @@ it.each([
   const failure = vi.fn()
   const request = vi.fn(async () => undefined)
   const host = hostWith(`process.send(${envelope}); setInterval(() => {}, 1000)`, request, failure)
-  await expect(host.start()).rejects.toThrow('dsh desktop host sent invalid shared-texture control')
-  expect(failure).toHaveBeenCalledWith(new Error('dsh desktop host sent invalid shared-texture control'))
+  await expect(host.start()).rejects.toThrow('enoa desktop host sent invalid shared-texture control')
+  expect(failure).toHaveBeenCalledWith(new Error('enoa desktop host sent invalid shared-texture control'))
   expect(request).not.toHaveBeenCalled()
 })
 

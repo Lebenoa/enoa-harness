@@ -83,12 +83,12 @@ function selectHome(local: string, home: string, userDataDirs: readonly string[]
 /**
  * Resolve development state. Browser data and the local development home live under `.desktop-dev`, which `pnpm run clean` keeps;
  * a missing one receives the state an earlier launcher left under `.desktop-build/development` unless a running Harness Dev still
- * owns that browser profile. Without `DSH_HOME`, the Harness home is the default home, into which a nonempty local home moves while
+ * owns that browser profile. Without `ENOA_HOME`, the Harness home is the default home, into which a nonempty local home moves while
  * the default home is missing or empty; when both hold data, the local home stays in use.
- * A nonblank `DSH_HOME` resolves as in every other mode, and `DSH_HOME` and `DSH_DESKTOP_USER_DATA_DIR` move nothing.
+ * A nonblank `ENOA_HOME` resolves as in every other mode, and `ENOA_HOME` and `DSH_DESKTOP_USER_DATA_DIR` move nothing.
  * @param appRoot - Desktop application directory.
  * @param environment - Launch environment with optional location overrides.
- * @param defaultHome - Harness home used without `DSH_HOME`.
+ * @param defaultHome - Harness home used without `ENOA_HOME`.
  * @returns Harness home and Electron user-data directories.
  */
 export function prepareDevelopmentState(

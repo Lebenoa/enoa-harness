@@ -40,7 +40,7 @@ export class OwnerHostClaimHeldError extends Error {
    * @param holderPid - Process that holds the claim, or this process when its own claim blocks it.
    */
   constructor(readonly holderPid: number) {
-    super(`the LiveShare owner state is held by dsh pid ${String(holderPid)}`)
+    super(`the LiveShare owner state is held by enoa pid ${String(holderPid)}`)
     this.name = 'OwnerHostClaimHeldError'
   }
 }

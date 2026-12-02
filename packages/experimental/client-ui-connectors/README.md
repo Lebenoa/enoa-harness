@@ -94,7 +94,7 @@ The tab adds no model context. Installing a connector, or switching it on or off
 - The list names only connectors that DSH releases; a new connector adds its package name, copy, and icon here. A row's title and description are this package's copy and must follow the connector's own display title; no check compares the two.
 - Rows show no account connection state; the connector's page shows it. The account guidance a connector offers after **Enable now** appears on the Installed tab.
 - Switching a connector on from the tab shows no account guidance, and a change that waits for a restart shows no restart notice; the switch on the connector's Installed card shows both. The tab's switch sends no `plugin_toggle` analytics event.
-- Installing needs the connector package published at the running DSH version; a development build installs connectors with `dsh plugin add` instead.
+- Installing needs the connector package published at the running DSH version; a development build installs connectors with `enoa plugin add` instead.
 - A custom server cannot share its name with a server that a loaded connector registers, because the manager refuses the second registration of a name: a save under that name is refused, and when such a connector loads beside an existing custom server, whichever of the two registers second does not start. Both would keep their OAuth grant under `mcp-client/<name>`.
 - The section shows a row's config as written, so a secret that a composition file holds as a plain value, instead of a credential reference, appears in the form.
 - A row whose config a home patch or a command-line overlay overrides cannot be saved, and a switch that such a layer decides does not change.

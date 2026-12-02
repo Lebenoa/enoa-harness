@@ -1,5 +1,5 @@
 /**
- * `/stop`, `/clear`, `/new`, `/status`, `/help` and dsh command passthrough (`/compact` …) for IM chats.
+ * `/stop`, `/clear`, `/new`, `/status`, `/help` and enoa command passthrough (`/compact` …) for IM chats.
  *
  * The plugin sits at the head of the `im/message` waterfall (`prepend: true`) and acts only on a parsed
  * `message.command` of an addressed message — the intake parses commands in groups regardless of addressing, so
@@ -20,7 +20,7 @@ export type { ImSessionCommandsDomain, StoredCommandReceipt } from './commands.t
 export type { SessionCommandStrings, SessionCommandsLocale } from './locale.ts'
 
 export const name = 'session-commands'
-/** The IM host, the dsh command registry, the agent registry, and durable receipt storage. */
+/** The IM host, the enoa command registry, the agent registry, and durable receipt storage. */
 export const inject = ['im', 'commands', 'agents', 'storageDomain']
 
 /**

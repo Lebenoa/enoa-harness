@@ -8,6 +8,7 @@
  */
 
 import type { Duplex, Readable, Writable } from 'node:stream'
+import { DSH_HOME_ENV } from '@deepseek-ai/dsh-home-paths'
 
 /** Namespace prefix reserved for Enoa Harness-managed child environment facts. */
 export const DSH_ENV_PREFIX = 'DSH_' as const
@@ -15,8 +16,14 @@ export const DSH_ENV_PREFIX = 'DSH_' as const
 /** One environment key inside the managed {@link DSH_ENV_PREFIX} namespace. */
 export type DshEnvironmentKey = `${typeof DSH_ENV_PREFIX}${string}`
 
-/** Trusted Enoa Harness variables for one child-process execution. */
-export type DshEnvironment = Readonly<Record<DshEnvironmentKey, string>>
+/**
+ * Trusted Enoa Harness variables for one child-process execution: the
+ * {@link DSH_ENV_PREFIX} namespace plus the product-named harness home, which
+ * a child resolves exactly as this process does.
+ */
+export type DshEnvironment = Readonly<
+  Record<DshEnvironmentKey, string> & Partial<Record<typeof DSH_HOME_ENV, string>>
+>
 
 /** One captured stream: the (possibly truncated) text plus recovery info. */
 export interface CollectedOutput {

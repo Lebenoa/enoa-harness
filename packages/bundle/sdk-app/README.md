@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The SDK stdio application as a `dsh` profile bundle over [`dsh-base`](../base/README.md). It inherits the base's disabled module-HMR policy; its patch mounts an app-owned zero-option command provider, and starts [`dsh-sdk-jsonrpc-server`](../../sdk/server/README.md) only after that provider accepts the invocation. `dsh --profile sdk --help` therefore writes help and exits without claiming stdin or stdout. The standalone [`sdk-minimal`](../sdk-minimal/README.md) bundle reuses the same startup provider with its own profile name.
+The SDK stdio application as a `enoa` profile bundle over [`dsh-base`](../base/README.md). It inherits the base's disabled module-HMR policy; its patch mounts an app-owned zero-option command provider, and starts [`dsh-sdk-jsonrpc-server`](../../sdk/server/README.md) only after that provider accepts the invocation. `enoa --profile sdk --help` therefore writes help and exits without claiming stdin or stdout. The standalone [`sdk-minimal`](../sdk-minimal/README.md) bundle reuses the same startup provider with its own profile name.
 
 ## Table of Contents
 
@@ -41,7 +41,7 @@ The Python runtime exposes explicitly downloaded authoring resources and Office 
 
 The standard SDK profile lists `official-plugins` and `personalized-pages` by default. A proposal reaches the caller as a fenced `action-card` block in the final response. For training, pass a YAML patch containing `- {id: action-cards, config: {enabled: false}}` to omit both skills from the catalog and prevent loading them by name.
 
-The profile mounts [`dsh-mcp-manager`](../../mcp/mcp-manager/README.md) as the `mcp-manager` row with the same configuration as Desktop. Configure its `servers` in the SDK profile patch, the home patch `$DSH_HOME/cordis.patch.yml`, or a `patches` file; Desktop Settings writes the Desktop profile patch, which the SDK does not read. Installed plugins, such as the Linear connector, register their servers with the same manager. OAuth servers connect with grants saved in the same DSH home, for example after authorizing them in Desktop. The profile omits the Plugins page account row `mcp-account`, because the SDK serves no browser.
+The profile mounts [`dsh-mcp-manager`](../../mcp/mcp-manager/README.md) as the `mcp-manager` row with the same configuration as Desktop. Configure its `servers` in the SDK profile patch, the home patch `$ENOA_HOME/cordis.patch.yml`, or a `patches` file; Desktop Settings writes the Desktop profile patch, which the SDK does not read. Installed plugins, such as the Linear connector, register their servers with the same manager. OAuth servers connect with grants saved in the same DSH home, for example after authorizing them in Desktop. The profile omits the Plugins page account row `mcp-account`, because the SDK serves no browser.
 
 -----
 
@@ -72,7 +72,7 @@ Enabling `plugin_manager` changes the tool-schema prefix from earlier SDK versio
 - **Schedules share the runtime lifetime** — delivery needs a running process and its persistent Session storage.
 - **A profile can omit the SDK server** — a custom profile selected by the TypeScript client must retain this bundle or another `dsh-sdk-jsonrpc-server` row; client initialization fails when no peer answers.
 - **User plugins can violate stdout purity** — profile and per-launch patches are trusted application composition. The shipped bundle writes no non-protocol stdout, but it cannot contain an arbitrary inserted plugin.
-- **Plugin changes share a profile** — saved changes affect `<DSH_HOME>/profiles/sdk` and other embeddings using that home on their next launch; use separate `dshHome` directories for independent compositions. The Python launcher uses Node/pnpm from its selected downloaded runtime; without that payload or an external pnpm, package operations fail.
+- **Plugin changes share a profile** — saved changes affect `<ENOA_HOME>/profiles/sdk` and other embeddings using that home on their next launch; use separate `dshHome` directories for independent compositions. The Python launcher uses Node/pnpm from its selected downloaded runtime; without that payload or an external pnpm, package operations fail.
 - **Configuration changes require restart** — the `sdk-app` bundle disables HMR in YAML so one stdio connection never observes a replacement server or Agent dependency.
 - **MCP servers can miss the first prompt** — the profile sets `sdk-jsonrpc-server.startupWaitMs` to 5000, so `initialize` waits at most 5 seconds for managed servers in their first connection attempt; a profile patch can change it, and `0` skips the wait. A server still connecting after that, or added later, joins the tool list when it connects, so earlier requests reach the model without its tools.
 - **No OAuth authorization in the SDK** — starting an authorization requires a Web server; authorize the server in Desktop with the same DSH home, or configure a header template instead.

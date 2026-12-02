@@ -1,7 +1,7 @@
 /**
  * Minimal real-profile base for the three-mode acceptance driver.
  *
- * A normal `dsh` profile starts with real Session, controller, Agent, permissions and file tools in
+ * A normal `enoa` profile starts with real Session, controller, Agent, permissions and file tools in
  * a private temp home; one completed turn runs through that pipeline with a deterministic keyless
  * model, and the real `write` tool must have created a file inside the run's workspace before every
  * resource is reclaimed. Only the model is a fixture: execution, authorization, the controller and
@@ -23,7 +23,7 @@ const dshBinScript = fileURLToPath(new URL('../../../../apps/cli/src/bin.ts', im
 const tsconfigPath = fileURLToPath(new URL('../../../../tsconfig.json', import.meta.url))
 const fixturePlugin = pathToFileURL(fileURLToPath(new URL('./fixtures/base-llm.mjs', import.meta.url))).href
 
-/** One `dsh` run against the private home; the model is the only fixture. */
+/** One `enoa` run against the private home; the model is the only fixture. */
 async function run(cwd: string, home: string, args: readonly string[]) {
   const launch = resolveExampleLaunch({
     srcBin: dshBinScript,
@@ -32,7 +32,7 @@ async function run(cwd: string, home: string, args: readonly string[]) {
     // Source diagnostics use the hook the launch contract names; artifact acceptance uses built lib.
     sourceImport: 'tsx/esm',
     env: {
-      DSH_HOME: home,
+      ENOA_HOME: home,
       DSH_AGENTS_HOME: join(cwd, '.agents'),
       DSH_TELEMETRY_DISABLED: '1',
       DEEPSEEK_API_KEY: '',
@@ -84,7 +84,7 @@ describe('three-mode acceptance: real-profile base', () => {
   it('completes one real turn, writes through the real tool, and reclaims the workspace', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'liveshare-profile-'))
     try {
-      const home = join(cwd, '.dsh')
+      const home = join(cwd, '.enoa')
       const sessions = join(home, 'sessions')
       const profileDir = join(home, 'profiles', 'headless')
       await mkdir(profileDir, { recursive: true })

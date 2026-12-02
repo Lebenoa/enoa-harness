@@ -189,7 +189,7 @@ class HarnessClient:
             )
         except TimeoutError as error:
             self.close()
-            raise TimeoutError(f"{error}\nselected dsh profile {self.config.profile!r}") from error
+            raise TimeoutError(f"{error}\nselected enoa profile {self.config.profile!r}") from error
         except BaseException as error:
             self.close()
             diagnostics = self._runtime_diagnostics()
@@ -464,7 +464,7 @@ class HarnessClient:
         for line in proc.stderr:
             text = line.rstrip()
             self._stderr_lines.append(text)
-            _runtime_logger.info("dsh runtime[%d] stderr: %s", proc.pid, text)
+            _runtime_logger.info("enoa runtime[%d] stderr: %s", proc.pid, text)
 
     def _handle_message(self, message: object) -> None:
         if not isinstance(message, dict):
@@ -613,7 +613,7 @@ class HarnessClient:
                 from deepseek_harness_runtime import resolve_bundled_launch_args
             except ImportError as exc:
                 raise FileNotFoundError(
-                    "Unable to locate the bundled DeepSeek Harness dsh runtime. "
+                    "Unable to locate the bundled DeepSeek Harness enoa runtime. "
                     "Install deepseek-harness-runtime-bin."
                 ) from exc
             base = resolve_bundled_launch_args()
@@ -623,11 +623,11 @@ class HarnessClient:
         if self.config.dsh_home is not None:
             if not self.config.dsh_home.strip():
                 raise ValueError("HarnessConfig requires a non-empty dsh_home")
-            env["DSH_HOME"] = str(Path(self.config.dsh_home).expanduser().resolve())
-        elif not env.get("DSH_HOME", "").strip():
+            env["ENOA_HOME"] = str(Path(self.config.dsh_home).expanduser().resolve())
+        elif not env.get("ENOA_HOME", "").strip():
             raise ValueError(
-                "HarnessConfig requires an explicit dsh_home or non-empty DSH_HOME; "
-                "the Python SDK never uses ~/.dsh implicitly"
+                "HarnessConfig requires an explicit dsh_home or non-empty ENOA_HOME; "
+                "the Python SDK never uses ~/.enoa implicitly"
             )
 
         patches = tuple(

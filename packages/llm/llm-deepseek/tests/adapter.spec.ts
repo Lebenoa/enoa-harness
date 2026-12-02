@@ -51,7 +51,7 @@ async function endpoint(...args: Parameters<typeof server>) {
 async function context() {
   const home = await mkdtemp(join(tmpdir(), 'dsh-messages-test-'))
   cleanup.push(() => rm(home, { recursive: true, force: true }))
-  vi.stubEnv('DSH_HOME', home)
+  vi.stubEnv('ENOA_HOME', home)
   const ctx = new Context()
   cleanup.push(() => ctx.fiber.dispose())
   return { ctx, home }
@@ -412,7 +412,7 @@ describe('Cordis provider composition', () => {
 
   it.each(['deepseek-account', 'deepseek-official'].flatMap(provider => [
     { provider, body: JSON.stringify({ error: { type: 'authentication_error', message: 'API key is invalid' } }) },
-    { provider, body: JSON.stringify({ error: { message: 'Authentication Fails (invalid dsh token)' } }) },
+    { provider, body: JSON.stringify({ error: { message: 'Authentication Fails (invalid enoa token)' } }) },
     { provider, body: 'Unauthorized' },
     { provider, body: '' },
   ]))('handles $provider HTTP 401 independently of the response body ($body)', async ({ provider, body }) => {
@@ -445,7 +445,7 @@ describe('Cordis provider composition', () => {
   it('finishes the active account turn when rejected credentials publish sign-out', async () => {
     const { ctx } = await boot((response) => {
       response.writeHead(401)
-      response.end(JSON.stringify({ error: { message: 'Authentication Fails (invalid dsh token)' } }))
+      response.end(JSON.stringify({ error: { message: 'Authentication Fails (invalid enoa token)' } }))
     })
     ctx.provide('deepseekAccount', accountStub({ token: () => 'fixture-token', reject: () => { ctx.emit('deepseek-account/signed-out') } }))
     const agent = await ctx.agentLoop.create(brandString<SessionId>('inference-account-expiry'), { provider: 'deepseek-account', model: MODEL })
@@ -459,7 +459,7 @@ describe('Cordis provider composition', () => {
   it('preserves the inference error when rejected credential removal fails', async () => {
     const { ctx } = await boot((response) => {
       response.writeHead(401)
-      response.end(JSON.stringify({ error: { message: 'Authentication Fails (invalid dsh token)' } }))
+      response.end(JSON.stringify({ error: { message: 'Authentication Fails (invalid enoa token)' } }))
     })
     ctx.provide('deepseekAccount', accountStub({ token: () => 'fixture-token', reject: () => { throw new Error('credential storage unavailable') } }))
     expect((await chunks(ctx.llm.stream(options({ provider: 'deepseek-account' })))).at(-1)).toMatchObject({

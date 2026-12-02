@@ -529,7 +529,7 @@ describe('CheckoutRow', () => {
     expect(element.hasAttribute('data-missing')).toBe(true)
     // A removed worktree has no directory to act on, so the row has no menu part.
     expect(rowParts(element)).toBe('body(icon content) trailing')
-    expect(within(element).getByText('dsh/0a1b2c3d')).toBeTruthy()
+    expect(within(element).getByText('enoa/0a1b2c3d')).toBeTruthy()
     expect(within(element).getByText(en['missing.title'])).toBeTruthy()
     expect(b.renderFactorySlot).not.toHaveBeenCalledWith('contextMenu.button', expect.anything())
     fireEvent.click(within(element).getByRole('button', { name: en['checkout.restore'] }))

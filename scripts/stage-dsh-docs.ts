@@ -1,4 +1,4 @@
-/** Stage the published documentation inside the published `dsh` package. */
+/** Stage the published documentation inside the published `enoa` package. */
 
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'

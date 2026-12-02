@@ -25,7 +25,7 @@ export function writePackage(modules: string, name: string, fields: Record<strin
 /**
  * Seal a minimal release containing Host entry files and a shared Cordis package.
  * @param root - New runtime directory.
- * @param version - Shell and dsh version.
+ * @param version - Shell and enoa version.
  * @param nodeVersion - Bundled Node version recorded in resource metadata.
  * @returns Sealed runtime metadata.
  */

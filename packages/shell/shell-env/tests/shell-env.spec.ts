@@ -46,12 +46,12 @@ describe('ShellEnvRegistry', () => {
     const registry = new ShellEnvRegistry(ctx, { dshHome: './test-dsh-home' })
 
     expect(registry.collect(execution())).toEqual({
-      DSH_HOME: resolve('./test-dsh-home'),
+      ENOA_HOME: resolve('./test-dsh-home'),
       DSH_NODE_EXECUTABLE: process.execPath,
       DSH_SHELL: '1',
     })
     expect(registry.collect(execution('session-a'))).toEqual({
-      DSH_HOME: resolve('./test-dsh-home'),
+      ENOA_HOME: resolve('./test-dsh-home'),
       DSH_NODE_EXECUTABLE: process.execPath,
       DSH_SESSION_ID: 'session-a',
       DSH_SHELL: '1',
@@ -87,14 +87,14 @@ describe('ShellEnvRegistry', () => {
     }
   })
 
-  it('resolves DSH_HOME from the ambient override or the user-home default', () => {
-    vi.stubEnv('DSH_HOME', './ambient-dsh-home')
+  it('resolves ENOA_HOME from the ambient override or the user-home default', () => {
+    vi.stubEnv('ENOA_HOME', './ambient-dsh-home')
     const fromEnvironment = new ShellEnvRegistry(new Context())
-    expect(fromEnvironment.collect(execution()).DSH_HOME).toBe(resolve('./ambient-dsh-home'))
+    expect(fromEnvironment.collect(execution()).ENOA_HOME).toBe(resolve('./ambient-dsh-home'))
 
-    vi.stubEnv('DSH_HOME', undefined)
+    vi.stubEnv('ENOA_HOME', undefined)
     const fromDefault = new ShellEnvRegistry(new Context())
-    expect(fromDefault.collect(execution()).DSH_HOME).toBe(join(homedir(), '.dsh'))
+    expect(fromDefault.collect(execution()).ENOA_HOME).toBe(join(homedir(), '.enoa'))
   })
 
   it('collects declared contributor variables and omits unavailable values', () => {
@@ -173,7 +173,7 @@ describe('ShellEnvRegistry', () => {
     })).toThrow(/invalid key/)
     expect(() => registry.register({
       name: 'reserved-key',
-      variables: { DSH_HOME: { description: 'Reserved key.' } },
+      variables: { DSH_SHELL: { description: 'Reserved key.' } },
       resolve: () => ({}),
     })).toThrow(/reserved key/)
     expect(() => registry.register({

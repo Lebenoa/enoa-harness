@@ -232,7 +232,7 @@ describe('experimental workspace constraints', () => {
     },
   )
 
-  it('allows the dsh installation to ship the optional bundles the launcher names, and nothing else experimental', () => {
+  it('allows the enoa installation to ship the optional bundles the launcher names, and nothing else experimental', () => {
     const listed = { '@deepseek-ai/dsh-experimental-prototype': 'workspace:^' }
     const installation = { dir: 'apps/cli', manifest: { name: '@deepseek-ai/dsh', dependencies: listed } } satisfies WorkspaceManifest
     expect(checkExperimentalDependencyIsolation([experimental, installation], ['@deepseek-ai/dsh-experimental-prototype'])).toEqual([])
@@ -275,7 +275,7 @@ describe('experimental workspace constraints', () => {
   })
 })
 
-describe('dsh family version coherence', () => {
+describe('enoa family version coherence', () => {
   it('rejects a package carrying a stale shared version', () => {
     expect(checkDshFamilyVersion(
       { name: '@deepseek-ai/dsh-http-proxy', version: '0.1.2-alpha.5' },

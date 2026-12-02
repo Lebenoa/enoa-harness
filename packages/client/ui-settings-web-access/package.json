@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-settings-web-access",
-  "description": "Web access settings section for the dsh web client: the advertised HTTP(S) root and the trusted request authorities, persisted through the profile Cordis patch",
+  "description": "Web access settings section for the enoa web client: the advertised HTTP(S) root and the trusted request authorities, persisted through the profile Cordis patch",
   "version": "0.2.3-alpha.3",
   "publishConfig": {
     "access": "public"

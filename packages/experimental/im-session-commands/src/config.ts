@@ -16,7 +16,7 @@ export interface SessionCommandsConfig {
    * (`ou_xxx`), or `botId|userId` to pin one platform.
    */
   admins: string[]
-  /** Command names forwarded to the dsh command registry (`/compact` by default). */
+  /** Command names forwarded to the enoa command registry (`/compact` by default). */
   passthrough: string[]
   /** Session owners `/clear` and `/new` may reset (the default dispatch session is owned by `dispatcher`). */
   resettable: string[]

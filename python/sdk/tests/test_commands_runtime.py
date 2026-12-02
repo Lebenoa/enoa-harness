@@ -1,6 +1,6 @@
 """Exercise Session commands through Python and the real sdk profile with a local model.
 
-The default carrier is the repository's built dsh CLI. Set
+The default carrier is the repository's built enoa CLI. Set
 DSH_COMMANDS_TEST_RUNTIME=installed to run these same cases against the imported
 SDK wheel and its bundled runtime, including from outside the repository.
 """
@@ -237,7 +237,7 @@ def _dsh_bin() -> str | None:
     node = shutil.which("node")
     binary = repo / "apps/cli/lib/bin.js"
     if node is None or not binary.is_file():
-        pytest.skip("requires Node and built dsh CLI, or DSH_COMMANDS_TEST_RUNTIME=installed")
+        pytest.skip("requires Node and built enoa CLI, or DSH_COMMANDS_TEST_RUNTIME=installed")
     return str(binary)
 
 

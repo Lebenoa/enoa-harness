@@ -149,7 +149,7 @@ it('reports an unusable API key and propagates credential store failures', async
 it('invalidates a rejected account sign-in and reports a rejected API key', async () => {
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
   onTestFinished(() => { errors.mockRestore() })
-  const { baseURL, endpoint } = await serviceDouble(failed(401, 'Authentication Fails (invalid dsh token)'))
+  const { baseURL, endpoint } = await serviceDouble(failed(401, 'Authentication Fails (invalid enoa token)'))
   const user = account(true)
   const signedIn = await host({ baseURL, account: user.service })
   await vi.waitFor(() => { expect(signedIn.state()).toEqual({ phase: 'ready' }) })

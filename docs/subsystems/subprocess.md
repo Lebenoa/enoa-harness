@@ -20,8 +20,14 @@ type DshEnvironmentKey = `${typeof DSH_ENV_PREFIX}${string}`
 ```
 
 ```ts type-equiv
-/** Trusted Enoa Harness variables for one child-process execution. */
-type DshEnvironment = Readonly<Record<DshEnvironmentKey, string>>
+/**
+ * Trusted Enoa Harness variables for one child-process execution: the
+ * {@link DSH_ENV_PREFIX} namespace plus the product-named harness home, which
+ * a child resolves exactly as this process does.
+ */
+type DshEnvironment = Readonly<
+  Record<DshEnvironmentKey, string> & Partial<Record<typeof DSH_HOME_ENV, string>>
+>
 ```
 
 ```ts type-equiv

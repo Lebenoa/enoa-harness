@@ -45,7 +45,7 @@ inline bool Normalize(LPCWSTR input, std::wstring& result) {
     return true;
 }
 
-// DSH_HOME accepts Node's tilde and separator spellings; relative roots remain
+// The harness home accepts Node's tilde and separator spellings; relative roots remain
 // unverifiable because the application's working directory is not available here.
 inline bool NormalizeHome(LPCWSTR input, std::wstring& result) {
     std::wstring value = input ? input : L"";

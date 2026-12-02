@@ -21,4 +21,4 @@ Session 的目录现在只通过 Host 操作改变：`enter_worktree`、新增�
 3. 离开工作树时调用 `exit_worktree()`。它把 Session 送回创建或进入该工作树时所在的检出目录。要回到已有的工作树，在创建它的检出目录中调用 `enter_worktree({ name })`；[工作树工具指南](../create-worktree-tool-merged/guide.zh.md)说明该工具。
 4. 从 `subagent` 与 `subagent_oar` 调用中移除 `cwd`，把子目录写进任务。需要其他起始目录的 Host 把自己选定的路径传给 `ctx.subagents.start({ cwd })`。
 5. 在原始项目中恢复的已存储 Session 里，调用 `enter_worktree({ name })` 回到它的工作树。
-6. 确认：`dsh --profile headless --dump-config` 不再列出 `tool-working-directory` 条目，首个请求的工具列表中既没有 `working_directory`，`subagent` 也没有 `cwd` 属性。
+6. 确认：`enoa --profile headless --dump-config` 不再列出 `tool-working-directory` 条目，首个请求的工具列表中既没有 `working_directory`，`subagent` 也没有 `cwd` 属性。

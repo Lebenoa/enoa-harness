@@ -168,7 +168,7 @@ it('reports an unusable API key and a credential store failure', async () => {
 
 it('invalidates a rejected account sign-in and reports a rejected API key', async () => {
   const errors = quietErrors()
-  const { baseURL, endpoint } = await serviceDouble(failed(401, 'Authentication Fails (invalid dsh token)'))
+  const { baseURL, endpoint } = await serviceDouble(failed(401, 'Authentication Fails (invalid enoa token)'))
   const user = account(true)
   const signedIn = await host({ baseURL, account: user.service })
   await vi.waitFor(() => { expect(signedIn.state()).toEqual({ phase: 'ready' }) })

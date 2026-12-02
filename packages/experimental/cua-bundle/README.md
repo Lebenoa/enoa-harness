@@ -32,7 +32,7 @@ Native preparation and access requirements belong to the [macOS provider](../cua
 
 ```sh
 pnpm run build
-pnpm dsh web
+pnpm enoa web
 ```
 
 For the source Desktop launcher and its separate development profile, follow [Desktop development](../../../apps/desktop/README.md). Enable Computer Use in each profile that needs it.

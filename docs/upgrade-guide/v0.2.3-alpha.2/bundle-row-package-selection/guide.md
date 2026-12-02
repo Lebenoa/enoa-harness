@@ -19,7 +19,7 @@ Three groups are affected. A profile that installed a second copy of a package i
 
 To replace the package of a bundle's row in a profile:
 
-1. Find the row to replace: run `dsh --profile <name> --dump-config` and note its `id`.
+1. Find the row to replace: run `enoa --profile <name> --dump-config` and note its `id`.
 2. In `<profile>/cordis.patch.yml`, disable that row and insert a row that names your copy by path. A path selects exactly that file; a package name selects the bundle's package.
 
    ```yaml

@@ -64,14 +64,14 @@ async function prepareWorkspace(workspace: string): Promise<void> {
  * process through the launcher's bounded shutdown.
  * @param ctx - Profile context carrying the command line, readiness, exit request, and profile identity.
  * @param config - Validated consent mode and workspace directory.
- * @throws Error when the plugin runs outside the dsh profile launcher.
+ * @throws Error when the plugin runs outside the enoa profile launcher.
  */
 export function apply(ctx: Context, config: Config): void {
   const ready = ctx.get('appReady')
   const exit = ctx.get('appExit')
   const profile = ctx.get('profileContext')
-  if (ready === undefined || exit === undefined || profile === undefined) throw new Error('Computer Use MCP requires the dsh profile launcher')
-  const commandName = `dsh --profile ${profile.name}`
+  if (ready === undefined || exit === undefined || profile === undefined) throw new Error('Computer Use MCP requires the enoa profile launcher')
+  const commandName = `enoa --profile ${profile.name}`
   const program = new Command(commandName)
     .description('Serve Enoa Harness Computer Use to an MCP client over stdio.')
     .addHelpText('after', `
@@ -98,7 +98,7 @@ Examples:
       void opening.catch((error: unknown) => {
         if (lifetime.signal.aborted) return
         // The profile mounts no log sink, and stdout belongs to the protocol: stderr is the only place a client or its user sees this.
-        internals.stderr.write(`dsh: MCP startup failed: ${error instanceof Error ? error.message : String(error)}\n`)
+        internals.stderr.write(`enoa: MCP startup failed: ${error instanceof Error ? error.message : String(error)}\n`)
         exit(1)
       })
     })

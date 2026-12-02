@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-Enoa Harness is a fork of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`), an open-source agent harness built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis). The architecture and its design rationale are described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+Enoa Harness is a fork of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`enoa`), an open-source agent harness built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis). The architecture and its design rationale are described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
 ## What this fork changes, and why
 
@@ -32,10 +32,10 @@ git clone https://github.com/Lebenoa/enoa-harness.git
 cd enoa-harness
 pnpm install
 pnpm run build
-pnpm dsh web
+pnpm enoa web
 ```
 
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` starts the Web UI at `http://127.0.0.1:3080` by default, uses those built artifacts without rebuilding, and opens the page in the default browser for a local launch; pass `--no-open` to run the server without opening a browser.
+`pnpm run build` prepares the repository artifacts. `pnpm enoa web` starts the Web UI at `http://127.0.0.1:3080` by default, uses those built artifacts without rebuilding, and opens the page in the default browser for a local launch; pass `--no-open` to run the server without opening a browser.
 
 Review the [safety notice](SAFETY.md) before running the project. The harness is in _developer preview_ and iterating rapidly; **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
 

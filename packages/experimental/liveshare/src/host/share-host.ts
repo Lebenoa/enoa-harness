@@ -668,13 +668,13 @@ function takeOwnerStateClaim(dir: string): OwnerHostClaim | undefined {
     return claimOwnerHost(dir)
   } catch (error: unknown) {
     if (!(error instanceof OwnerHostClaimHeldError)) throw error
-    console.warn(`[liveshare] the owner state is held by dsh pid ${String(error.holderPid)}; this instance reads the shares without registering them`)
+    console.warn(`[liveshare] the owner state is held by enoa pid ${String(error.holderPid)}; this instance reads the shares without registering them`)
     return undefined
   }
 }
 
 function defaultOwnerStateFile(): string {
-  const dshHome = nonEmpty(process.env.DSH_HOME) ?? join(homedir(), '.dsh')
+  const dshHome = nonEmpty(process.env.ENOA_HOME) ?? join(homedir(), '.enoa')
   return join(dshHome, 'liveshare', 'owner-shares.json')
 }
 

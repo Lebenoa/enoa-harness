@@ -102,7 +102,7 @@ async function upstream() {
 async function boot(origin: string) {
   const home = await mkdtemp(join(tmpdir(), 'dsh-account-signout-'))
   cleanup.push(() => rm(home, { recursive: true, force: true }))
-  vi.stubEnv('DSH_HOME', home)
+  vi.stubEnv('ENOA_HOME', home)
   vi.stubEnv('DEEPSEEK_BASE_URL', '')
   const ctx = new Context()
   cleanup.push(() => ctx.fiber.dispose())

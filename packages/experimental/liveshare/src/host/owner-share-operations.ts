@@ -298,7 +298,7 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
   function assertOwnerStateFree(): void {
     if (!ownerStateHeld()) return
     throw new RemoteError('liveshareShares/owner-state-held',
-      'another running dsh instance owns the LiveShare share state; stop it or manage the shares there', {})
+      'another running enoa instance owns the LiveShare share state; stop it or manage the shares there', {})
   }
 
   function reconnectableShare(shareId: string): OwnerShare {

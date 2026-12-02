@@ -25,7 +25,7 @@ Add experimental IM automation to an existing profile such as `web`. This bundle
 <a id="use-this-package"></a>
 ## Use this package
 
-Install the bundle into a long-running profile with `dsh plugin --profile web add @deepseek-ai/dsh-im-bundle`. The IM rows run while that profile's process runs and stop with it.
+Install the bundle into a long-running profile with `enoa plugin --profile web add @deepseek-ai/dsh-im-bundle`. The IM rows run while that profile's process runs and stop with it.
 
 ### Configure a deployment
 
@@ -65,7 +65,7 @@ The Feishu adapter row (`im-feishu`) configures connection settings and tenant c
 
 The QQ adapter row (`im-qq`) is disabled by default. To use QQ, set `DSH_QQ_APP_ID` and `DSH_QQ_APP_SECRET`, enable the `im-qq` row (`disabled: false`), and add a matching `qq:<appId>` source in `im`.
 
-Put these rows in the profile's own `cordis.patch.yml`, or pass the file with `--patch`. Keep `$DSH_HOME` on persistent storage across restarts so Session logs and the `im_*` storage domains recover together. The profile's sandbox and approval policies apply to the shared session; an approval request waits for the profile's own approval surface.
+Put these rows in the profile's own `cordis.patch.yml`, or pass the file with `--patch`. Keep `$ENOA_HOME` on persistent storage across restarts so Session logs and the `im_*` storage domains recover together. The profile's sandbox and approval policies apply to the shared session; an approval request waits for the profile's own approval surface.
 
 Each message delivered to the shared session carries an `<im-chat key="…" />` header naming its chat, and the session answers in that chat with `im_reply` or `im_send`. The session publishes nothing else: no turn renderer is mounted, so a user sees an answer only when the agent calls `im_send`, `im_reply`, or `im_send_file`. `delivery: steer` (the default) delivers messages that arrive during a running turn into that turn's next step, `followup` queues a new turn, and `inject` adds context without waking an idle session. Users in the chat can send `/stop` to cancel the running turn, `/clear` or `/new` to reset the shared session from its home chat, `/status` to inspect session state, `/help` to list commands, and `/compact` to compact the session history (all handled by [`session-commands`](../im-session-commands/README.md)).
 
@@ -113,7 +113,7 @@ The following constraints apply to this bundle:
 - **Manual setup** — the bundle has no Plugins page entry or configuration form: credentials come from environment variables and sources from a profile patch.
 - **WebSocket long connections only** — the bundle does not include an incoming webhook server or automatic history backfill.
 - **QQ adapter ships disabled** — enabling `im-qq` requires QQ bot credentials, gateway intent permissions, and a single active gateway session per QQ application.
-- **Single-process ownership** — each `$DSH_HOME` and its IM storage domains must be used by one process at a time.
+- **Single-process ownership** — each `$ENOA_HOME` and its IM storage domains must be used by one process at a time.
 
 <a id="dev-note"></a>
 ### Dev Note

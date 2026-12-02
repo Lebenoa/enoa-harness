@@ -25,7 +25,7 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用方式
 
-使用 `dsh plugin --profile web add @deepseek-ai/dsh-im-bundle` 把本组合包安装到常驻运行的 profile 中。IM 条目随该 profile 的进程运行，并随之停止。
+使用 `enoa plugin --profile web add @deepseek-ai/dsh-im-bundle` 把本组合包安装到常驻运行的 profile 中。IM 条目随该 profile 的进程运行，并随之停止。
 
 ### 配置部署
 
@@ -65,7 +65,7 @@ kind: "package-bundle"
 
 QQ 适配器条目（`im-qq`）默认关闭。如需启用 QQ，请设置环境变量 `DSH_QQ_APP_ID` 与 `DSH_QQ_APP_SECRET`，将 `im-qq` 设为 `disabled: false`，并在 `im` 中添加对应的 `qq:<appId>` 接纳来源。
 
-把这些条目写入该 profile 自己的 `cordis.patch.yml`，或通过 `--patch` 传入。重启时请保持 `$DSH_HOME` 目录不变，使会话日志与 `im_*` 存储域能够一致恢复。共享会话沿用该 profile 的沙箱与审批策略；审批请求由该 profile 自身的审批界面处理。
+把这些条目写入该 profile 自己的 `cordis.patch.yml`，或通过 `--patch` 传入。重启时请保持 `$ENOA_HOME` 目录不变，使会话日志与 `im_*` 存储域能够一致恢复。共享会话沿用该 profile 的沙箱与审批策略；审批请求由该 profile 自身的审批界面处理。
 
 每条投递到共享会话的消息都附带标明来源聊天的 `<im-chat key="…" />` 头部，会话通过 `im_reply` 或 `im_send` 在该聊天中作答。会话不会发布其他内容：由于没有挂载轮次渲染器，只有 agent 调用 `im_send`、`im_reply` 或 `im_send_file` 时用户才会看到回答。默认的 `delivery: steer` 会将轮次运行期间收到的新消息在下一步注入当前轮次，`followup` 会排队启动新轮次，`inject` 仅添加上下文而不唤醒空闲会话。聊天成员可发送 `/stop` 停止当前轮次，在共享会话的 home 聊天中发送 `/clear` 或 `/new` 重置会话上下文，发送 `/status` 查看会话状态，发送 `/help` 列出可用命令，发送 `/compact` 压缩会话历史（均由 [`session-commands`](../im-session-commands/README.zh.md) 处理）。
 
@@ -113,7 +113,7 @@ QQ 适配器条目（`im-qq`）默认关闭。如需启用 QQ，请设置环境�
 - **需要手动配置** — 本组合包没有插件页入口或配置表单：凭据来自环境变量，接纳来源来自 profile 补丁。
 - **仅支持 WebSocket 长连接** — 不包含入站 Webhook 服务器或历史消息自动回填。
 - **QQ 适配器默认关闭** — 启用 `im-qq` 需要配置 QQ 机器人凭据与网关事件权限，且每个 QQ 应用同一时间只能运行一个网关连接会话。
-- **单进程独占存储** — 每个 `$DSH_HOME` 及其 IM 存储域同一时间只能由单个进程读写。
+- **单进程独占存储** — 每个 `$ENOA_HOME` 及其 IM 存储域同一时间只能由单个进程读写。
 
 <a id="dev-note"></a>
 ### 开发备注

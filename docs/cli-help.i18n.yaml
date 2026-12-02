@@ -5,30 +5,30 @@
 /:
   en: d11ca88bdc409249
   zh: d11ca88bdc409249
-/dsh-cli-help:
-  en: b7174eab3476579d
-  zh: 5ddab967320e3cff
-/dsh-cli-help/contents:
-  en: 00308bcc6dc90afd
-  zh: 16f7442b76686a02
-/dsh-cli-help/dsh:
-  en: e0695abcf7d8b521
-  zh: 712c23b3c8a115ca
-/dsh-cli-help/dsh-plugin:
-  en: adad99c125d0ac51
-  zh: f11024971184f737
-/dsh-cli-help/dsh-acp:
-  en: bcb0f84577ce5f03
-  zh: 4382e617006849db
-/dsh-cli-help/dsh-headless:
-  en: 878a1dd78017964d
-  zh: bb43d91b4beb9bda
-/dsh-cli-help/dsh-sdk:
-  en: 701f239c5157dedb
-  zh: ee11be2932b05ce4
-/dsh-cli-help/dsh-sdk-minimal:
-  en: 8f0d7548d299ffd3
-  zh: fa2262e70d6819a0
-/dsh-cli-help/dsh-web:
-  en: 5d073104e8954cc8
-  zh: 91cd28f7c6ac96ac
+/enoa-cli-help:
+  en: 9b6e066876e8384a
+  zh: 37a2a83d10e75e66
+/enoa-cli-help/contents:
+  en: 8699dfe744c10e07
+  zh: 276db047903cab4f
+/enoa-cli-help/enoa:
+  en: 3748b3d3516dbaa7
+  zh: 2f31a887c0df6617
+/enoa-cli-help/enoa-plugin:
+  en: 4d1120e9e298480e
+  zh: dae29801c0ff281a
+/enoa-cli-help/enoa-acp:
+  en: 8b874e7dc10d22a7
+  zh: 55ad2814f928e391
+/enoa-cli-help/enoa-headless:
+  en: cda5de005bf1a702
+  zh: 15bd74c55948404c
+/enoa-cli-help/enoa-sdk:
+  en: a091bfdaa15a7db7
+  zh: 44c34031a4f2696d
+/enoa-cli-help/enoa-sdk-minimal:
+  en: a21a04959101a3b5
+  zh: 5098cb34b325846a
+/enoa-cli-help/enoa-web:
+  en: 9fb96167e121f6ae
+  zh: f47b06f1cfd664d2

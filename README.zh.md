@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-Enoa Harness 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）的一个 fork。上游是构建于**一切皆插件**架构之上、由 [Cordis](https://github.com/cordiverse/cordis) 驱动的开源 agent harness（智能体框架），其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
+Enoa Harness 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`enoa`）的一个 fork。上游是构建于**一切皆插件**架构之上、由 [Cordis](https://github.com/cordiverse/cordis) 驱动的开源 agent harness（智能体框架），其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
 ## 这个 fork 改了什么，为什么
 
@@ -32,10 +32,10 @@ git clone https://github.com/Lebenoa/enoa-harness.git
 cd enoa-harness
 pnpm install
 pnpm run build
-pnpm dsh web
+pnpm enoa web
 ```
 
-`pnpm run build` 会准备仓库产物。`pnpm dsh web` 默认在 `http://127.0.0.1:3080` 启动 Web UI，直接使用这些已构建产物而不重新构建，本机启动时还会用默认浏览器打开页面；传入 `--no-open` 可仅运行服务器而不打开浏览器。
+`pnpm run build` 会准备仓库产物。`pnpm enoa web` 默认在 `http://127.0.0.1:3080` 启动 Web UI，直接使用这些已构建产物而不重新构建，本机启动时还会用默认浏览器打开页面；传入 `--no-open` 可仅运行服务器而不打开浏览器。
 
 运行本项目前，请阅读[安全说明](SAFETY.zh.md)。本框架处于 _开发者预览_ 阶段，正在快速迭代；**未来将出现破坏兼容性的变更。**
 

@@ -21,4 +21,4 @@ English | [中文](guide.zh.md)
    ```
 
 2. If your profile supplies its own base, add `@deepseek-ai/dsh-agent-preset-registry` to its dependencies and insert a row with that plugin name. The registry can read saved selections without a configured default.
-3. From the original working directory, run `dsh --profile <profile> --session-id <id> "continue"` with an existing headless Session ID. The runner should resume that Session.
+3. From the original working directory, run `enoa --profile <profile> --session-id <id> "continue"` with an existing headless Session ID. The runner should resume that Session.

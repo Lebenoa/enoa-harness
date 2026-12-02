@@ -68,14 +68,14 @@ describe('cua-mcp bundle', () => {
   })
 
   it('keeps programs in a workspace inside the Harness home unless DSH_CUA_WORKSPACE names another directory', () => {
-    const dshHomePath = (...segments: string[]) => ['/home/me/.dsh', ...segments].join('/')
+    const dshHomePath = (...segments: string[]) => ['/home/me/.enoa', ...segments].join('/')
     // The directory the client launched the server from is never the workspace.
     const launched = { env: {}, cwd: () => '/' }
     const pinned = { env: { DSH_CUA_WORKSPACE: '/projects/desk' }, cwd: () => '/' }
     // The frontend row sets the Agent's working directory, which is a program's workspace-write root; the policy
     // row's root is the fallback for calls without a Session, so both rows resolve the same directory.
     for (const value of [(row('cua-mcp')?.config as { workspace: unknown }).workspace, (row('sandbox-policy')?.config as { workspaceRoot: unknown }).workspaceRoot]) {
-      expect(interpolate({ process: launched, dshHomePath }, value)).toBe('/home/me/.dsh/cua-mcp/workspace')
+      expect(interpolate({ process: launched, dshHomePath }, value)).toBe('/home/me/.enoa/cua-mcp/workspace')
       expect(interpolate({ process: pinned, dshHomePath }, value)).toBe('/projects/desk')
     }
   })

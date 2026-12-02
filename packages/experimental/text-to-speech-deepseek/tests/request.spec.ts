@@ -22,7 +22,7 @@ it('requests raw PCM for plain text and returns the audio body of a success', as
 })
 
 it('classifies a rejected credential from the status alone', async () => {
-  const { endpoint } = await serviceDouble(failed(401, 'Authentication Fails (invalid dsh token)'))
+  const { endpoint } = await serviceDouble(failed(401, 'Authentication Fails (invalid enoa token)'))
   expect(await openSynthesis(call(endpoint), never)).toEqual({ kind: 'credentials-rejected', diagnostic: 'HTTP 401' })
 })
 

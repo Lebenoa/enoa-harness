@@ -187,7 +187,7 @@ it.each(['service', 'cli'] as const)('reports unsupported activation through %s 
   expect(result.exitCode).toBe(1)
   expect(result.output).toContain('restricted: Bundle supports Host platforms')
   expect(result.output).toContain('installed dependencies remain; bundle selection is unchanged')
-  expect(result.output).toContain('dsh plugin remove <package>')
+  expect(result.output).toContain('enoa plugin remove <package>')
   expect(readFileSync(result.logPath, 'utf8')).toContain(result.output)
   expect(messages.join('')).toContain(result.output)
   expect(readProfileManifest('test', dir).dependencies).toMatchObject({ supported: '1', restricted: '1' })
@@ -213,7 +213,7 @@ function installGuarded(dir: string, dependency: string, name = dependency, vers
   }))
 }
 
-/** A path spec whose manifest declares a peer requirement the running dsh does not satisfy. */
+/** A path spec whose manifest declares a peer requirement the running enoa does not satisfy. */
 function writePathSpec(home: string, peer: string): void {
   mkdirSync(join(home, 'plugin'), { recursive: true })
   writeFileSync(join(home, 'plugin', 'package.json'), JSON.stringify({
@@ -530,7 +530,7 @@ it('reports an unrepaired node_modules when the restoring install fails', async 
   })
   expect(outcome).toMatchObject({ exitCode: 1 })
   expect(outcome.output).toContain('node_modules could not be reinstalled')
-  expect(outcome.output).toContain("run 'dsh plugin install'")
+  expect(outcome.output).toContain("run 'enoa plugin install'")
 })
 
 it('detects a version update that keeps the dependency spec and removes a lockfile the run created', async () => {
@@ -834,7 +834,7 @@ it.each(['not json', 'null', '{"pid":0,"grouped":false}', '{"pid":12,"grouped":"
     writeFileSync(runRecord(dir), record)
     const outcome = await runProfilePnpm(context, ['add', './extra'], { execution: 'service', outputBytes: 8192 })
     expect(outcome).toMatchObject({ exitCode: 1 })
-    expect(outcome.output).toBe(`dsh: ${runRecord(dir)} does not name a package run; delete it once no earlier package operation is still running in this profile\n`)
+    expect(outcome.output).toBe(`enoa: ${runRecord(dir)} does not name a package run; delete it once no earlier package operation is still running in this profile\n`)
     expect(command.run).not.toHaveBeenCalled()
   },
 )

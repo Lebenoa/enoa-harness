@@ -78,7 +78,7 @@ export function createProcessShutdown(
       void start(code, true)
     },
     restart() {
-      if (pending !== undefined || restarting) throw new Error('dsh: process shutdown is already in progress')
+      if (pending !== undefined || restarting) throw new Error('enoa: process shutdown is already in progress')
       restarting = true
       timeout = setTimeout(() => { forceExitOnce(1) }, timeoutMs)
       pending = Promise.resolve().then(dispose).then(() => restartProcess()).then(

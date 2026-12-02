@@ -1,6 +1,6 @@
-# dsh Badge
+# enoa Badge
 
-Add the official “powered by dsh” badge without recreating or restyling it.
+Add the official “powered by enoa” badge without recreating or restyling it.
 
 ## Assets
 

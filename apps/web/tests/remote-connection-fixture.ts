@@ -31,7 +31,7 @@ async function stop(child: ChildProcess, closed: Promise<void>): Promise<void> {
 }
 
 /**
- * Launch the built `dsh web` profile; browsers map qr-login.test to its loopback listener.
+ * Launch the built `enoa web` profile; browsers map qr-login.test to its loopback listener.
  * The fixture certificate is self-signed and deliberately accepted only by test browser contexts.
  * @param secure - whether the actual listener uses TLS; false exercises HTTP login and cookies.
  * @param ticketLifetimeMs - invitation lifetime for expiry scenarios; omitted keeps the shipped default.
@@ -77,7 +77,7 @@ export async function launchRemoteConnectionFixture(secure: boolean, ticketLifet
     const tls = secure ? await materializeTlsFixture(root) : undefined
     const env: NodeJS.ProcessEnv = {
       ...process.env,
-      DSH_HOME: join(root, 'home'),
+      ENOA_HOME: join(root, 'home'),
       DSH_AGENTS_HOME: join(root, 'agents'),
       DSH_TELEMETRY_DISABLED: '1',
     }

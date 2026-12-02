@@ -1,5 +1,5 @@
 ---
-description: "dsh Web 客户端上的 Web 访问设置页面：对外公告的 HTTP(S) 根地址与可信请求授权，通过 profile 的 Cordis patch 持久化。"
+description: "enoa Web 客户端上的 Web 访问设置页面：对外公告的 HTTP(S) 根地址与可信请求授权，通过 profile 的 Cordis patch 持久化。"
 kind: "package-reference"
 ---
 
@@ -56,7 +56,7 @@ kind: "package-reference"
 ## 已知限制与后续工作
 
 
-- 监听地址、端口与 TLS 不在此编辑，仍由组合与 `dsh web` flag 决定。
+- 监听地址、端口与 TLS 不在此编辑，仍由组合与 `enoa web` flag 决定。
 - 启动 URL 行与浏览器自动打开沿用启动时读取的值。
 
 ### 开发备注

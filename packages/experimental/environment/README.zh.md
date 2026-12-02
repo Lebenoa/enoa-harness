@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-在选定的执行环境中运行工具的文件和进程操作，同时将状态和结果格式化保留在发起端 dsh 中。提供方提供稳定的句柄、显示名称和传输方式；注册表在所有传输方式上使用同一套函数协议。SSH、SSH 配置发现和本地提供方可分别使用。函数可使用文件系统和进程 API，以及调用发起端的类型化回调。此能力为实验性功能，需要显式组合；现有工具继续使用各自当前的执行提供方。
+在选定的执行环境中运行工具的文件和进程操作，同时将状态和结果格式化保留在发起端 enoa 中。提供方提供稳定的句柄、显示名称和传输方式；注册表在所有传输方式上使用同一套函数协议。SSH、SSH 配置发现和本地提供方可分别使用。函数可使用文件系统和进程 API，以及调用发起端的类型化回调。此能力为实验性功能，需要显式组合；现有工具继续使用各自当前的执行提供方。
 
 ## 目录
 
@@ -96,7 +96,7 @@ export function apply(ctx: Context): void {
 }
 ```
 
-注册表和处理函数在发起端 dsh 进程中运行。只有函数源码和处理函数名称（由 `define` 读取一次并计算哈希）以及每次调用的参数会传到执行进程。`EnvironmentContext` 提供该进程的 `fs`、`path`、`cwd`、`platform`、不经 shell 的 `exec`、`signal`、`limits` 和 `origin`。函数只能引用自身参数、`EnvironmentContext` 和其 `node:vm` 上下文中的全局变量。每次运行都在 worker 线程中获得全新的上下文，其中没有 `require`、`import` 或 `process`；除 JavaScript 内置对象外，上下文还提供 `setTimeout`、`clearTimeout`、`setInterval`、`clearInterval`、`queueMicrotask`、`Buffer`、`TextEncoder`、`TextDecoder`、`URL`、`URLSearchParams`、`structuredClone`、`AbortController`、`AbortSignal`、`atob`、`btoa` 和 `performance`。这些实用 API、函数的参数和 `env` 返回的值都来自 worker 的 realm，因此用该上下文自身的内置对象（如 `Uint8Array`）对这些对象执行 `instanceof` 检查时，结果可能为 false。一个 worker 每次只执行一个运行，同一 worker 上的所有运行共享相同的 worker realm 对象，例如 `Buffer`、`URL`、`env.fs` 和 `env.path`；函数若修改这些对象（例如为其属性赋值），该修改会影响该 worker 之后的运行。运行通过 `setTimeout`、`setInterval` 或 `AbortSignal.timeout` 启动、且在运行结束时仍未触发的定时器不会再触发。上下文还为 esbuild 的 `keepNames` 提供空操作 `__name`；其他生成的辅助函数必须自包含。
+注册表和处理函数在发起端 enoa 进程中运行。只有函数源码和处理函数名称（由 `define` 读取一次并计算哈希）以及每次调用的参数会传到执行进程。`EnvironmentContext` 提供该进程的 `fs`、`path`、`cwd`、`platform`、不经 shell 的 `exec`、`signal`、`limits` 和 `origin`。函数只能引用自身参数、`EnvironmentContext` 和其 `node:vm` 上下文中的全局变量。每次运行都在 worker 线程中获得全新的上下文，其中没有 `require`、`import` 或 `process`；除 JavaScript 内置对象外，上下文还提供 `setTimeout`、`clearTimeout`、`setInterval`、`clearInterval`、`queueMicrotask`、`Buffer`、`TextEncoder`、`TextDecoder`、`URL`、`URLSearchParams`、`structuredClone`、`AbortController`、`AbortSignal`、`atob`、`btoa` 和 `performance`。这些实用 API、函数的参数和 `env` 返回的值都来自 worker 的 realm，因此用该上下文自身的内置对象（如 `Uint8Array`）对这些对象执行 `instanceof` 检查时，结果可能为 false。一个 worker 每次只执行一个运行，同一 worker 上的所有运行共享相同的 worker realm 对象，例如 `Buffer`、`URL`、`env.fs` 和 `env.path`；函数若修改这些对象（例如为其属性赋值），该修改会影响该 worker 之后的运行。运行通过 `setTimeout`、`setInterval` 或 `AbortSignal.timeout` 启动、且在运行结束时仍未触发的定时器不会再触发。上下文还为 esbuild 的 `keepNames` 提供空操作 `__name`；其他生成的辅助函数必须自包含。
 
 函数第一个参数的类型决定每次调用接受的参数；接口与类型字面量同样适用，未标注类型的参数接受任意 `EnvironmentValue`。`env.origin` 的自有方法来自所属定义的 `handlers`，这些处理函数供每次调用使用，并且只接收函数发送的参数。因此，属于单次调用的发起端状态（例如某次工具调用的后台任务）需要专为该次调用创建的定义；为每次调用分别定义时，定义操作只读取处理函数名称，并对函数源码连同这些名称计算哈希，源码和处理函数名称都相同且名称顺序一致的定义共用连接中的定义缓存。这些方法的参数类型和 `await` 后的结果类型会自动推导；方法可脱离对象调用，无需接收者。请为内联处理函数的每个参数标注类型，使用 `signal` 时也须标注 `signal: AbortSignal`，以便 TypeScript 在检查函数前推导处理函数类型。TypeScript 允许标注返回 `void` 的函数返回被丢弃的值，因此其调用结果类型为 `EnvironmentValue`。接收不可信输入的处理函数应接受 `unknown` 并自行校验。
 

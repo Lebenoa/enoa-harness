@@ -20,8 +20,8 @@ English | [中文](guide.zh.md)
 ## Migration
 
 1. Write binary integers that must stay numbers in decimal or hexadecimal.
-2. Run `dsh --dump-config` for each profile. A parse error now names its line and column; fix the reported value.
+2. Run `enoa --dump-config` for each profile. A parse error now names its line and column; fix the reported value.
 3. Add `config: []` to every `group: true` entry without `config`, such as a group whose children all come from patch `insert`. Start the profile and check the log for `invalid entry options` and `invalid config`. Correct each listed path at the position shown.
 4. Where a later patch addressed a child of a group whose `config` an earlier patch replaced, check that the child now receives the patch.
 5. In code, read `applyEntryPatches(...).data`, and pass `structuredClone(patches)` where the patch list must stay unchanged. Catch parse errors without depending on js-yaml types; `entryYamlErrorPosition(error)` still returns the position.
-6. Confirm that `dsh --dump-config` prints the expected entries and that the profile starts without those diagnostics.
+6. Confirm that `enoa --dump-config` prints the expected entries and that the profile starts without those diagnostics.

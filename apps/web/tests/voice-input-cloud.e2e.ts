@@ -76,7 +76,7 @@ async function mockServices() {
           res.writeHead(control.rejectNext ? 401 : 200, { 'content-type': 'application/json' })
           if (control.rejectNext) {
             control.rejectNext = false
-            res.end(JSON.stringify({ error: { message: 'Authentication Fails (invalid dsh token)', type: 'authentication_error' } }))
+            res.end(JSON.stringify({ error: { message: 'Authentication Fails (invalid enoa token)', type: 'authentication_error' } }))
           } else res.end(JSON.stringify({ request_id: 'cloud', text: TEXT, duration_ms: 300 }))
           return
         }

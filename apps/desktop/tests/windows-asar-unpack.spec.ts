@@ -92,7 +92,7 @@ async function fixture(external: boolean) {
   }
   const config = {
     files: [{ from: source, to: 'dsh', filter: ['**/*'] },
-      { from: join(source, 'node_modules'), to: 'dsh/node_modules', filter: ['**/*'] }],
+      { from: join(source, 'node_modules'), to: 'enoa/node_modules', filter: ['**/*'] }],
     asarUnpack: ['**/*.node'],
   } satisfies Configuration
   const info = new Packager({ projectDir: appDir })
