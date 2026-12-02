@@ -52,6 +52,8 @@
   white-space: nowrap;
 }
 
+/* One neutral chip for every bot: identity comes from the initial, so a bot
+   cannot inherit a semantic colour such as the error red. */
 .avatar {
   display: inline-flex;
   flex: none;
@@ -60,28 +62,9 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  color: var(--dsw-alias-label-primary-foreground);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-brand-text);
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
-}
-
-.tone0 {
-  background: var(--dsw-alias-button-primary-fill);
-}
-
-.tone1 {
-  background: var(--dsw-alias-state-business-primary);
-}
-
-.tone2 {
-  background: var(--dsw-alias-state-success-primary);
-}
-
-.tone3 {
-  background: var(--dsw-alias-state-error-primary);
-}
-
-.tone4 {
-  background: var(--dsw-alias-button-primary-dimmed);
 }

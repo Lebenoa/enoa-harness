@@ -4,7 +4,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Input, Menu, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconChevronDownOutlineRegular, Menu, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { BotsIcon } from './BotsIcon.tsx'
 import { BotAvatar } from './BotAvatar.tsx'
 import type { BotsKey } from './locales.ts'
 import css from './BotsCreateDialog.module.css'
@@ -100,15 +101,17 @@ export function BotsCreateDialog(props: BotsCreateDialogProps): React.ReactNode 
     >
       <div className={css.body}>
         <div className={css.identity}>
-          <BotAvatar name={name.trim() === '' ? '?' : name} className={css.avatar} />
-          <span className={css.nameField}>
-            <Input
-              value={name}
-              aria-label={t('nameLabel')}
-              placeholder={t('namePlaceholder')}
-              onChange={(event) =>{  setName(event.target.value) }}
-            />
-          </span>
+          {name.trim() === ''
+            ? <span className={css.avatar} aria-hidden><BotsIcon /></span>
+            : <BotAvatar name={name} className={css.avatar} />}
+          {/* A heading-shaped field: the primitive input chrome would box the name. */}
+          <input
+            className={css.name}
+            value={name}
+            aria-label={t('nameLabel')}
+            placeholder={t('namePlaceholder')}
+            onChange={(event) =>{  setName(event.target.value) }}
+          />
         </div>
         <textarea
           className={css.details}
@@ -129,7 +132,8 @@ export function BotsCreateDialog(props: BotsCreateDialogProps): React.ReactNode 
                   disabled={options.computers.length === 0}
                   onClick={() =>{  setPicker(picker === 'computer' ? null : 'computer') }}
                 >
-                  {computer?.label ?? t('computerNone')}
+                  <span>{computer?.label ?? t('computerNone')}</span>
+                  <span className={css.chevron} aria-hidden><IconChevronDownOutlineRegular /></span>
                 </Button>
               )}
               items={options.computers.map(option => ({ id: option.id, label: option.label }))}
@@ -154,7 +158,8 @@ export function BotsCreateDialog(props: BotsCreateDialogProps): React.ReactNode 
                   disabled={options.agents.length === 0}
                   onClick={() =>{  setPicker(picker === 'agent' ? null : 'agent') }}
                 >
-                  {agent?.label ?? t('agentNone')}
+                  <span>{agent?.label ?? t('agentNone')}</span>
+                  <span className={css.chevron} aria-hidden><IconChevronDownOutlineRegular /></span>
                 </Button>
               )}
               items={options.agents.map(option => ({ id: option.id, label: option.label }))}

@@ -6,12 +6,39 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 28px 24px 40px;
+  max-width: 1120px;
+  margin: 0;
+  padding: 32px 40px 48px;
 }
 
+/* Registry on the left, the open bot on the right: the two columns remove the
+   repeated name and use the width the pane already has. */
+.workspace {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  gap: 20px;
+}
+
+.placeholder {
+  margin: 0;
+  padding: 24px 20px;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsh-content-font-size-secondary);
+}
+
+/* Title and the create action share one row, so the action sits with the
+   heading instead of drifting under it. */
 .header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.heading {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -42,7 +69,13 @@
 
 .field {
   display: flex;
-  flex: 1 1 180px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The primitive wraps its input in its own span, so the input must fill it. */
+.field > * {
+  flex: 1;
   min-width: 0;
 }
 
@@ -58,12 +91,11 @@
 
 .empty {
   margin: 0;
-  padding: 28px 0;
+  padding: 14px 16px;
   border: 1px dashed var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-lg);
+  border-radius: var(--dsw-radius-md);
   color: var(--dsw-alias-label-tertiary);
   font-size: var(--dsh-content-font-size-secondary);
-  text-align: center;
 }
 
 .list {

@@ -11,8 +11,8 @@ export const en = {
   title: 'Bot teammates',
   intro: 'A bot keeps its own home: standing instructions in BOT.md, notes in MEMORY.md. Create one here; it outlives the chat it was made in.',
   nameLabel: 'Bot name',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: 'What it owns (optional)',
+  namePlaceholder: 'Name',
+  rolePlaceholder: 'Who it is and what it does',
   create: 'Create bot',
   creating: 'Creating…',
   empty: 'No bots yet.',
@@ -24,6 +24,7 @@ export const en = {
   remember: 'Remember',
   unavailable: 'The Host does not serve the bot registry in this profile.',
   sectionLabel: 'Bots',
+  selectBot: 'Select a bot to read its instructions and memory.',
 } as const
 
 /** Chinese counterpart of the bots dictionary. */
@@ -39,8 +40,8 @@ export const zh: Record<keyof typeof en, string> = {
   title: '机器人队友',
   intro: '每个机器人都有自己的主目录：常驻指令写在 BOT.md，笔记写在 MEMORY.md。在这里创建，它会比创建它的对话活得更久。',
   nameLabel: '机器人名称',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: '它负责什么（可选）',
+  namePlaceholder: '名称',
+  rolePlaceholder: '它是什么、做什么',
   create: '创建机器人',
   creating: '正在创建…',
   empty: '还没有机器人。',
@@ -52,6 +53,7 @@ export const zh: Record<keyof typeof en, string> = {
   remember: '记住',
   unavailable: '当前配置没有提供机器人注册表。',
   sectionLabel: '机器人',
+  selectBot: '选择一个机器人，查看它的常驻指令与记忆。',
 }
 
 /** Japanese counterpart of the bots dictionary. */
@@ -67,8 +69,8 @@ export const ja: Record<keyof typeof en, string> = {
   title: 'ボットのチームメイト',
   intro: 'ボットは自分のホームを持ちます。常駐の指示は BOT.md、メモは MEMORY.md。ここで作成すると、作成した会話より長く残ります。',
   nameLabel: 'ボット名',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: '担当（任意）',
+  namePlaceholder: '名前',
+  rolePlaceholder: 'どんな存在で、何をするか',
   create: 'ボットを作成',
   creating: '作成中…',
   empty: 'ボットはまだありません。',
@@ -80,6 +82,7 @@ export const ja: Record<keyof typeof en, string> = {
   remember: '記録',
   unavailable: 'この構成ではボット登録が提供されていません。',
   sectionLabel: 'ボット',
+  selectBot: 'ボットを選ぶと、指示とメモリを表示します。',
 }
 
 /** Spanish counterpart of the bots dictionary. */
@@ -95,8 +98,8 @@ export const es: Record<keyof typeof en, string> = {
   title: 'Compañeros bot',
   intro: 'Cada bot tiene su propio directorio: instrucciones en BOT.md y notas en MEMORY.md. Créalo aquí; vive más que el chat donde nació.',
   nameLabel: 'Nombre del bot',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: 'De qué se encarga (opcional)',
+  namePlaceholder: 'Nombre',
+  rolePlaceholder: 'Quién es y qué hace',
   create: 'Crear bot',
   creating: 'Creando…',
   empty: 'Aún no hay bots.',
@@ -108,6 +111,7 @@ export const es: Record<keyof typeof en, string> = {
   remember: 'Recordar',
   unavailable: 'Esta composición no sirve el registro de bots.',
   sectionLabel: 'Bots',
+  selectBot: 'Select a bot to read its instructions and memory.',
 }
 
 /** French counterpart of the bots dictionary. */
@@ -123,8 +127,8 @@ export const fr: Record<keyof typeof en, string> = {
   title: 'Équipiers bots',
   intro: 'Chaque bot a son dossier : consignes dans BOT.md, notes dans MEMORY.md. Créez-le ici ; il survit à la conversation qui l’a créé.',
   nameLabel: 'Nom du bot',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: 'Ce dont il s’occupe (facultatif)',
+  namePlaceholder: 'Nom',
+  rolePlaceholder: 'Qui il est et ce qu’il fait',
   create: 'Créer le bot',
   creating: 'Création…',
   empty: 'Aucun bot pour l’instant.',
@@ -136,6 +140,7 @@ export const fr: Record<keyof typeof en, string> = {
   remember: 'Mémoriser',
   unavailable: 'Cette composition ne fournit pas le registre des bots.',
   sectionLabel: 'Bots',
+  selectBot: 'Select a bot to read its instructions and memory.',
 }
 
 /** German counterpart of the bots dictionary. */
@@ -151,8 +156,8 @@ export const de: Record<keyof typeof en, string> = {
   title: 'Bot-Teamkollegen',
   intro: 'Jeder Bot hat ein eigenes Verzeichnis: Anweisungen in BOT.md, Notizen in MEMORY.md. Hier anlegen; er überlebt den Chat, in dem er entstand.',
   nameLabel: 'Bot-Name',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: 'Wofür er zuständig ist (optional)',
+  namePlaceholder: 'Name',
+  rolePlaceholder: 'Wer er ist und was er tut',
   create: 'Bot anlegen',
   creating: 'Wird angelegt…',
   empty: 'Noch keine Bots.',
@@ -164,6 +169,7 @@ export const de: Record<keyof typeof en, string> = {
   remember: 'Merken',
   unavailable: 'Diese Zusammensetzung stellt kein Bot-Register bereit.',
   sectionLabel: 'Bots',
+  selectBot: 'Select a bot to read its instructions and memory.',
 }
 
 /** Russian counterpart of the bots dictionary. */
@@ -179,8 +185,8 @@ export const ru: Record<keyof typeof en, string> = {
   title: 'Боты-напарники',
   intro: 'У каждого бота свой каталог: указания в BOT.md, заметки в MEMORY.md. Создайте здесь — он переживёт чат, в котором появился.',
   nameLabel: 'Имя бота',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: 'За что отвечает (необязательно)',
+  namePlaceholder: 'Имя',
+  rolePlaceholder: 'Кто он и что делает',
   create: 'Создать бота',
   creating: 'Создание…',
   empty: 'Ботов пока нет.',
@@ -192,6 +198,7 @@ export const ru: Record<keyof typeof en, string> = {
   remember: 'Запомнить',
   unavailable: 'В этой конфигурации реестр ботов не предоставляется.',
   sectionLabel: 'Боты',
+  selectBot: 'Выберите бота, чтобы прочитать его указания и память.',
 }
 
 /** Portuguese counterpart of the bots dictionary. */
@@ -207,8 +214,8 @@ export const pt: Record<keyof typeof en, string> = {
   title: 'Colegas bot',
   intro: 'Cada bot tem o próprio diretório: instruções em BOT.md, notas em MEMORY.md. Crie aqui; ele sobrevive à conversa em que nasceu.',
   nameLabel: 'Nome do bot',
-  namePlaceholder: 'release-captain',
-  rolePlaceholder: 'Do que cuida (opcional)',
+  namePlaceholder: 'Nome',
+  rolePlaceholder: 'Quem é e o que faz',
   create: 'Criar bot',
   creating: 'Criando…',
   empty: 'Ainda não há bots.',
@@ -220,6 +227,7 @@ export const pt: Record<keyof typeof en, string> = {
   remember: 'Lembrar',
   unavailable: 'Esta composição não serve o registro de bots.',
   sectionLabel: 'Bots',
+  selectBot: 'Select a bot to read its instructions and memory.',
 }
 
 /** Keys the bot surfaces render. */

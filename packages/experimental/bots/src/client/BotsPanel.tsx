@@ -128,15 +128,48 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
   return (
     <div className={css.panel}>
       <header className={css.header}>
-        <h2 className={css.title}>{t('title')}</h2>
-        <p className={css.intro}>{t('intro')}</p>
+        <div className={css.heading}>
+          <h2 className={css.title}>{t('title')}</h2>
+          <p className={css.intro}>{t('intro')}</p>
+        </div>
+        <Button variant="primary" onClick={() => { setCreating(true) }}>{t('create')}</Button>
       </header>
-
-      <div className={css.toolbar}>
-        <Button variant="primary" onClick={() =>{  setCreating(true) }}>{t('create')}</Button>
-      </div>
       {error === '' ? null : <p className={css.error} role="alert">{error}</p>}
-      {registry}
+      <div className={css.workspace}>
+        <div>{registry}</div>
+        {open === null ? <p className={css.placeholder}>{t('selectBot')}</p> : null}
+        {open === null
+          ? null
+          : (
+            <section className={css.detail}>
+              <div className={css.detailHead}>
+                <BotAvatar name={open.name} />
+                <h3 className={css.detailName}>{open.name}</h3>
+              </div>
+              <div>
+                <p className={css.fileLabel}>{t('identity')}</p>
+                <pre className={css.file}>{open.identity}</pre>
+              </div>
+              <div>
+                <p className={css.fileLabel}>{t('memory')}</p>
+                <pre className={css.file}>{open.memory}</pre>
+              </div>
+              <div className={css.noteRow}>
+                <span className={css.field}>
+                  <Input
+                    value={note}
+                    aria-label={t('notePlaceholder')}
+                    placeholder={t('notePlaceholder')}
+                    onChange={(event) =>{  setNote(event.target.value) }}
+                  />
+                </span>
+                <Button variant="outline" disabled={busy || note.trim() === ''} onClick={() => { void remember(open.name) }}>
+                  {t('remember')}
+                </Button>
+              </div>
+            </section>
+          )}
+      </div>
 
       <BotsCreateDialog
         t={t}
@@ -144,38 +177,6 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
         onClose={() =>{  setCreating(false) }}
         onCreate={create}
       />
-
-      {open === null
-        ? null
-        : (
-          <section className={css.detail}>
-            <div className={css.detailHead}>
-              <BotAvatar name={open.name} />
-              <h3 className={css.detailName}>{open.name}</h3>
-            </div>
-            <div>
-              <p className={css.fileLabel}>{t('identity')}</p>
-              <pre className={css.file}>{open.identity}</pre>
-            </div>
-            <div>
-              <p className={css.fileLabel}>{t('memory')}</p>
-              <pre className={css.file}>{open.memory}</pre>
-            </div>
-            <div className={css.noteRow}>
-              <span className={css.field}>
-                <Input
-                  value={note}
-                  aria-label={t('notePlaceholder')}
-                  placeholder={t('notePlaceholder')}
-                  onChange={(event) =>{  setNote(event.target.value) }}
-                />
-              </span>
-              <Button variant="outline" disabled={busy || note.trim() === ''} onClick={() => { void remember(open.name) }}>
-                {t('remember')}
-              </Button>
-            </div>
-          </section>
-        )}
     </div>
   )
 }

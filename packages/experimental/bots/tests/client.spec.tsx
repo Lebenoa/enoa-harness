@@ -97,11 +97,11 @@ describe('registration', () => {
     }
   })
 
-  it('derives the avatar tone from the name and accepts a size override', () => {
-    const first = BotAvatar({ name: 'scout' }) as { props: { className: string } }
+  it('draws the initial and accepts a size override', () => {
+    const first = BotAvatar({ name: 'scout' }) as { props: { className: string }; type: unknown }
     const second = BotAvatar({ name: 'atlas', className: 'big' }) as { props: { className: string } }
     expect(first.props.className).toMatch(/avatar/u)
-    expect(second.props.className.startsWith('big ')).toBe(true)
+    expect(second.props.className).toBe('big')
   })
 
   it('draws a decorative navigation glyph', () => {

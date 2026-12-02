@@ -135,7 +135,8 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
         ? <p className={css.muted}>{t('alreadyImported').replace('{when}', status.importedAt)}</p>
         : null}
 
-      {nothingToDo ? <p className={css.muted}>{t('nothing')}</p> : <ul className={css.steps}>{steps}</ul>}
+      {status.steps.length === 0 ? null : <ul className={css.steps}>{steps}</ul>}
+      {nothingToDo ? <p className={css.muted}>{t('nothing')}</p> : null}
 
       <div className={css.actions}>
         {nothingToDo

@@ -1,9 +1,10 @@
-/* Create-bot dialog: identity row, description box, two pickers. */
+/* Create-bot dialog: a roomy identity row, the description, and the two
+   choices a bot starts from. */
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .identity {
@@ -19,30 +20,48 @@
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: 14px;
-  color: var(--dsw-alias-label-primary-foreground);
+  border-radius: 18px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
   font-size: 22px;
   font-weight: 600;
 }
 
-.nameField {
-  display: flex;
-  flex: 1;
+/* The name reads as the heading of the bot, not as a form field. */
+.name {
   min-width: 0;
+  flex: 1;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.name::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.name:focus-visible {
+  outline: none;
+  border-block-end: 1px solid var(--dsw-focus-ring-color);
 }
 
 .details {
   box-sizing: border-box;
   width: 100%;
-  min-height: 132px;
-  padding: 12px 14px;
+  min-height: 140px;
+  padding: 14px 16px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   resize: vertical;
 }
 
@@ -56,15 +75,14 @@
 }
 
 .pickers {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
 .picker {
   display: flex;
   min-width: 0;
-  flex: 1 1 180px;
   flex-direction: column;
   gap: 6px;
 }
@@ -74,7 +92,15 @@
   font-size: 12px;
 }
 
+/* The trigger reads as a field: label on the left, chevron on the right. */
 .pickerButton {
   justify-content: space-between;
   width: 100%;
+  padding-inline: 12px;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
 }
