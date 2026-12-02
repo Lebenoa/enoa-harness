@@ -49,6 +49,11 @@
     - id: session-log-download
       name: '@deepseek-ai/dsh-session-log-export'
 
+    # Guided migration of a pre-rename harness home. Owner-only routes; the panel
+    # reads the same plan the `enoa home import` command prints.
+    - id: home-import
+      name: '@deepseek-ai/dsh-home-import'
+
     # Session-menu application choices over Host resolution on macOS, Windows,
     # and Linux. An empty catalog hides the action. The Host routes and browser
     # controls also serve the file-tree directory opener.
@@ -500,6 +505,11 @@
     # Goal surface: GoalBar in the input dock over the goal session projection.
     - id: ui-goal
       name: '@deepseek-ai/dsh-client-ui-goal'
+
+    # Home migration panel: what `enoa home import` would copy, with the action
+    # that copies it. Reads the Host's owner-only /home-import/api routes.
+    - id: ui-home-import
+      name: '@deepseek-ai/dsh-client-ui-home-import'
 
     # The feedback surface: Like/Dislike in the assistant-message action
     # strip, the feedback dialog behind Dislike and /feedback with its

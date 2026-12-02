@@ -10,7 +10,14 @@
 import { resolve } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { collectSlotEntries, oversizedSlotReports, resolveSlotEntries, validateSlotContracts } from './gen-client-catalog.ts'
+import {
+  collectSlotEntries,
+  oversizedSlotReports,
+  resolveSlotEntries,
+  slotContractBreaks,
+  slotContractLines,
+  validateSlotContracts,
+} from './gen-client-catalog.ts'
 import { slotRegistrations } from './slot-walk.ts'
 import type { SlotDeclaration, SlotRegistration, TypeDeclaration } from './slot-walk.ts'
 
@@ -289,5 +296,46 @@ describe('the real workspace surface', () => {
     expect(owner).not.toContain('truncated')
     expect(tool.ownerPropsReferences).not.toContain('ToolCallCommonProps')
     expect(tool.ownerPropsReferences).not.toContain('ToolCallPhaseProps')
+  })
+})
+
+describe('published slot contracts', () => {
+  /** One rendered entry, as the committed catalog spells it. */
+  const entry = (key: string, kind = 'list', scope = 'root'): string =>
+    `  {\n    key: '${key}',\n    kind: '${kind}',\n    scope: '${scope}',\n    summary: 'x.',\n  },\n`
+
+  it('reads each entry key with the cardinality and scope it accepts', () => {
+    const lines = slotContractLines(entry('demo.seat', 'single', 'session'))
+    expect([...lines.values()]).toEqual([{ key: 'demo.seat', kind: 'single', scope: 'session' }])
+  })
+
+  it('accepts an added key, so additive surfaces stay compatible', () => {
+    const committed = slotContractLines(entry('demo.seat'))
+    const next = slotContractLines(entry('demo.seat') + entry('demo.extra'))
+    expect(slotContractBreaks(committed, next)).toEqual([])
+  })
+
+  it('rejects a removed key, which strands every plugin registering into it', () => {
+    const committed = slotContractLines(entry('demo.seat') + entry('demo.extra'))
+    const next = slotContractLines(entry('demo.seat'))
+    expect(slotContractBreaks(committed, next)).toEqual(['demo.extra: removed'])
+  })
+
+  it('rejects a changed cardinality or scope, which invalidates existing register calls', () => {
+    const committed = slotContractLines(entry('demo.seat', 'list', 'root'))
+    expect(slotContractBreaks(committed, slotContractLines(entry('demo.seat', 'single', 'root'))))
+      .toEqual(['demo.seat: kind list -> single'])
+    expect(slotContractBreaks(committed, slotContractLines(entry('demo.seat', 'list', 'session'))))
+      .toEqual(['demo.seat: scope root -> session'])
+  })
+
+  it('reports every break in one run rather than stopping at the first', () => {
+    const committed = slotContractLines(entry('demo.one') + entry('demo.two', 'single') + entry('demo.three'))
+    const next = slotContractLines(entry('demo.two', 'keyed') + entry('demo.four'))
+    expect(slotContractBreaks(committed, next)).toEqual([
+      'demo.one: removed',
+      'demo.two: kind single -> keyed',
+      'demo.three: removed',
+    ])
   })
 })

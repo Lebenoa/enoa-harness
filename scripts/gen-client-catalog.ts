@@ -9,7 +9,11 @@
  * module inside `tool-cordis`, so the host-side toolset teaches the browser
  * surface without importing a single client runtime module.
  *
- * `--check` verifies the committed artifact is fresh.
+ * The committed artifact is the published slot contract: it is what plugins
+ * written against an earlier harness compiled against. `--check` verifies it is
+ * fresh AND that no published key was removed or retyped, so additive surfaces
+ * stay compatible and a breaking one needs `--allow-breaking` plus an upgrade
+ * guide.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -587,18 +591,84 @@ export function renderClientCatalog(entries: readonly SlotEntry[]): string {
  * CLI entry: regenerate the catalog, or with `--check` fail when it is stale.
  * @returns nothing; writes the artifact or reports freshness through the process.
  */
+/**
+ * One slot contract line the committed catalog pins: the key a browser half
+ * registers into, plus the cardinality and scope that call must satisfy.
+ */
+export interface SlotContractLine {
+  /** SlotMap key passed as the register call's `name`. */
+  key: string
+  /** Cardinality the key already accepts. */
+  kind: string
+  /** Data scope the key already accepts. */
+  scope: string
+}
+
+/**
+ * Read the contract lines out of a rendered catalog.
+ * @param content - catalog module text, committed or freshly rendered.
+ * @returns every entry keyed by slot name; an unreadable catalog yields an empty map.
+ */
+export function slotContractLines(content: string): Map<string, SlotContractLine> {
+  const lines = new Map<string, SlotContractLine>()
+  const entry = /key: '([^']+)',\s*\n\s*kind: '([^']+)',\s*\n\s*scope: '([^']+)',/g
+  for (const match of content.matchAll(entry)) {
+    const key = match[1] as string
+    lines.set(key, { key, kind: match[2] as string, scope: match[3] as string })
+  }
+  return lines
+}
+
+/**
+ * Report contracts the committed catalog published and the new one drops or retypes.
+ *
+ * Plugins written against this harness register into these keys, so removing one,
+ * or changing what a register call may pass, breaks them at load. Additions are
+ * safe and reported by the caller's diff instead.
+ * @param committed - contract lines of the committed catalog.
+ * @param next - contract lines of the freshly rendered catalog.
+ * @returns one human-readable message per breaking change; empty means compatible.
+ */
+export function slotContractBreaks(
+  committed: Map<string, SlotContractLine>,
+  next: Map<string, SlotContractLine>,
+): string[] {
+  const breaks: string[] = []
+  for (const [key, previous] of committed) {
+    const candidate = next.get(key)
+    if (candidate === undefined) {
+      breaks.push(`${key}: removed`)
+      continue
+    }
+    if (candidate.kind !== previous.kind) breaks.push(`${key}: kind ${previous.kind} -> ${candidate.kind}`)
+    if (candidate.scope !== previous.scope) breaks.push(`${key}: scope ${previous.scope} -> ${candidate.scope}`)
+  }
+  return breaks
+}
+
 export function main(): void {
   const content = renderClientCatalog(collectSlotEntries(root))
   const destination = resolve(root, OUT)
+  let committed: string | null = null
+  try {
+    committed = readFileSync(destination, 'utf8')
+  } catch {
+    // Only ENOENT (never generated) is expected here, and its remedy is the
+    // same as a stale artifact's: regenerate.
+    committed = null
+  }
+  // Removing or retyping a published key breaks every plugin already registering
+  // into it, and regenerating the artifact would otherwise hide that in the diff.
+  const breaks = committed === null
+    ? []
+    : slotContractBreaks(slotContractLines(committed), slotContractLines(content))
+  if (breaks.length > 0 && !process.argv.includes('--allow-breaking')) {
+    console.error(`gen-client-catalog: ${OUT} would break published slot contracts:`)
+    for (const line of breaks) console.error(`  ${line}`)
+    console.error('Plugins written against these keys register into them. Keep the key and add a new one, or pass --allow-breaking with an upgrade guide.')
+    process.exit(1)
+  }
   if (process.argv.includes('--check')) {
-    let committed: string | null = null
-    try {
-      committed = readFileSync(destination, 'utf8')
-    } catch {
-      // Only ENOENT (never generated) is expected here, and its remedy is the
-      // same as a stale artifact's: regenerate.
-      committed = null
-    }
     if (committed === content) {
       console.log(`gen-client-catalog: ${OUT} is up to date.`)
       process.exit(0)

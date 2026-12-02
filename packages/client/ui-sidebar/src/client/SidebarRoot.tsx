@@ -158,6 +158,7 @@ export function SidebarRoot({
   usePanels,
   useEntryPins,
   useEntryActions,
+  useSections,
   useShortcuts,
   usePanelInfo,
   t,
@@ -168,6 +169,7 @@ export function SidebarRoot({
   const unpinned = useEntryPins(ids => ids)
   const activePanelId = usePanelInfo(info => info.activePanelId)
   const hasEntryActions = useEntryActions(registered => registered)
+  const hasSections = useSections(registered => registered)
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
@@ -421,6 +423,7 @@ export function SidebarRoot({
               )}
             </nav>
           )}
+          {hasSections && renderSlot('sidebar.sections', { wide })}
           <div className={css.regionArea}>
             {renderSlot('sidebar.workspaces', {
               wide,
