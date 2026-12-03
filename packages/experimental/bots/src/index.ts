@@ -96,6 +96,10 @@ export interface Config {
   agentPreset?: string
   /** How long one message may take before the panel reports a timeout, ms. */
   chatTimeoutMs?: number
+  /** Provider route a bot session runs on; the profile default when absent. */
+  provider?: string
+  /** Model id a bot session runs on; the profile default when absent. */
+  model?: string
 }
 
 /** Loader validation for the configurable pieces. */
@@ -104,6 +108,8 @@ export const Config: z<Config> = z.object({
   maxMemoryChars: z.number().description('largest accepted MEMORY.md, in characters'),
   agentPreset: z.string().description('agent composition a bot session mounts; the profile default when absent'),
   chatTimeoutMs: z.number().description('how long one chat message may take, ms'),
+  provider: z.string().description('provider route for bot sessions'),
+  model: z.string().description('model id for bot sessions'),
 })
 
 /** Durable-file validation: a corrupt registry must fail loudly, not silently reset. */
@@ -217,6 +223,8 @@ export class BotsService {
   private readonly agentPreset: string | undefined
   /** Longest one message may take before the route reports a timeout. */
   private readonly chatTimeoutMs: number
+  /** Route and model a bot session runs on; undefined leaves it to the profile. */
+  private readonly agentOptions: { provider: string; model: string } | undefined
   /** Tail of the mutation queue. */
   private tail: Promise<unknown> = Promise.resolve()
 
@@ -229,6 +237,9 @@ export class BotsService {
     this.maxMemoryChars = config.maxMemoryChars ?? 4000
     this.agentPreset = config.agentPreset
     this.chatTimeoutMs = config.chatTimeoutMs ?? 120_000
+    this.agentOptions = config.provider === undefined || config.model === undefined
+      ? undefined
+      : { provider: config.provider, model: config.model }
   }
 
   /**
@@ -364,9 +375,16 @@ export class BotsService {
           cwd: record.home,
           ...(this.agentPreset === undefined ? {} : { agentPreset: this.agentPreset }),
         },
+        // A fresh agent with no route cannot start a turn, so the profile must
+        // name one; the row's config does that.
+        ...(this.agentOptions === undefined ? {} : { agentOptions: this.agentOptions }),
         setup,
       })
-      : await agents.resume({ resumeSessionId: existing, setup })
+      : await agents.resume({
+        resumeSessionId: existing,
+        ...(this.agentOptions === undefined ? {} : { agentOptions: this.agentOptions }),
+        setup,
+      })
     const sessionId = handle.agent.session.id
     await this.exclusive(async () => {
       const bots = await this.list()

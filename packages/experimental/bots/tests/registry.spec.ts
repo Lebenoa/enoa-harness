@@ -819,3 +819,52 @@ describe('transcript and route edge cases', () => {
     } finally { await close() }
   })
 })
+
+describe('session route', () => {
+  /** Capture what the agent factory was asked to create. */
+  function mountRoute(dir: string, config: Record<string, unknown>): { routes: Map<string, Handler>; created: Record<string, unknown>[] } {
+    const created: Record<string, unknown>[] = []
+    const services: Record<string, unknown> = {
+      agents: {
+        get: () => undefined,
+        create: async (spec: Record<string, unknown>) => {
+          created.push(spec)
+          const setup = spec.setup as (scope: unknown) => Promise<void>
+          await setup({ systemPrompt: { getSectionOrder: () => 0, section: () => () => {} } })
+          return { agent: { session: { id: 'session-route' } }, dispose: async () => {} }
+        },
+        resume: async () => { throw new Error('unexpected resume') },
+      },
+      agentPresets: { mount: async () => ({}) },
+    }
+    const routes = new Map<string, Handler>()
+    const ctx = {
+      webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+      effect: (factory: () => unknown) => factory(),
+      provide: () => {},
+      get: (name: string) => services[name],
+    }
+    apply(ctx as never, { dataDir: dir, ...config })
+    return { routes, created }
+  }
+
+  it('creates a session on the configured route', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const { routes, created } = mountRoute(dir, { provider: 'lebenoa', model: 'test-model' })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      expect(created[0]?.agentOptions).toEqual({ provider: 'lebenoa', model: 'test-model' })
+    } finally { await close() }
+  })
+
+  it('leaves the route to the profile when none is configured', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const { routes, created } = mountRoute(dir, {})
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      expect(created[0]).not.toHaveProperty('agentOptions')
+    } finally { await close() }
+  })
+})

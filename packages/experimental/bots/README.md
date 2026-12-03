@@ -35,13 +35,14 @@ Mount the plugin beside a Web server; the browser half ships in the same package
 | `GET /bots/api/bot?name=` | Reads one bot's `BOT.md` and `MEMORY.md` |
 | `POST /bots/api/remember` | Appends one durable note to a bot's memory |
 | `POST /bots/api/chat` | Opens (or resumes) the session the bot chats in, seeded with its two files |
-| `POST /bots/api/send` | Sends one message to that session and returns the bot's answer |
+| `POST /bots/api/send` | Delivers one message and returns `accepted`; the page then re-reads the transcript |
 
 All five require an authenticated peer. Creating is refused for a duplicate name, and a note that would push `MEMORY.md` past `maxMemoryChars` is refused rather than truncated.
 
 | Config key | Default | Meaning |
 |---|---|---|
 | `dataDir` | `<home>/bots` | Registry and bot homes |
+| `provider` / `model` | profile default | Route a bot session runs on; a fresh agent with no route cannot start a turn |
 | `maxMemoryChars` | `4000` | Largest accepted `MEMORY.md` |
 
 The browser half contributes a sidebar navigation entry, one panel keyed `bots`, and the rows above the workspace region, under a **Bots** group header that collapses and remembers the choice per browser. The panel is a two-column page: the registry on the left, the open bot's `BOT.md` and `MEMORY.md` on the right. Creating happens in a **New bot** dialog: the name as the dialog's heading, a description of what the bot is and does, and the computer and agent its runs start from. The chosen ids are stored on the record as `computer` and `agent`, so a bot keeps them across reloads; a record written before those choices existed stays valid without them.
