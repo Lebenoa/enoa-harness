@@ -61,29 +61,29 @@ describe('create dialog', () => {
     render(<BotsCreateDialog t={t} open onClose={() => {}} onCreate={async () => {}} />)
     await act(async () => {})
     const dialog = screen.getByRole('dialog')
-    expect((within(dialog).getByRole('button', { name: en.computerNone })).disabled).toBe(true)
-    expect((within(dialog).getByRole('button', { name: en.agentNone })).disabled).toBe(true)
+    expect((within(dialog).getByRole('button', { name: en.computerNone }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(dialog).getByRole('button', { name: en.agentNone }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('survives an options response without lists', async () => {
     stubOptions({})
     render(<BotsCreateDialog t={t} open onClose={() => {}} onCreate={async () => {}} />)
     await act(async () => {})
-    expect((within(screen.getByRole('dialog')).getByRole('button', { name: en.computerNone })).disabled).toBe(true)
+    expect((within(screen.getByRole('dialog')).getByRole('button', { name: en.computerNone }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('survives an options failure', async () => {
     stubOptions({}, false)
     render(<BotsCreateDialog t={t} open onClose={() => {}} onCreate={async () => {}} />)
     await act(async () => {})
-    expect((within(screen.getByRole('dialog')).getByRole('button', { name: en.computerNone })).disabled).toBe(true)
+    expect((within(screen.getByRole('dialog')).getByRole('button', { name: en.computerNone }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('survives a transport failure while asking for options', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
     render(<BotsCreateDialog t={t} open onClose={() => {}} onCreate={async () => {}} />)
     await act(async () => {})
-    expect((within(screen.getByRole('dialog')).getByRole('button', { name: en.computerNone })).disabled).toBe(true)
+    expect((within(screen.getByRole('dialog')).getByRole('button', { name: en.computerNone }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('ignores an options answer that arrives after closing', async () => {

@@ -314,7 +314,7 @@ describe('panel routes', () => {
       await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
       const noName = await call(routes.get(`${BOTS_ROUTE}/bot`)!, { url: `${BOTS_ROUTE}/bot` })
       expect(noName.status).toBe(400)
-      const noUrl = await call(routes.get(`${BOTS_ROUTE}/bots`)!, { method: 'GET', url: undefined })
+      const noUrl = await call(routes.get(`${BOTS_ROUTE}/bots`)!, { method: 'GET' })
       expect(noUrl.status).toBe(200)
     } finally { await close() }
   })
