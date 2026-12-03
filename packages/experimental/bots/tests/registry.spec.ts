@@ -106,7 +106,7 @@ describe('panel routes', () => {
       expect(await readFile(join(dir, 'release-captain', 'BOT.md'), 'utf8')).toMatch(/cuts releases/u)
       expect(await readFile(join(dir, 'release-captain', 'MEMORY.md'), 'utf8')).toBe('# Memory\n\n')
       const listed = await call(routes.get(`${BOTS_ROUTE}/bots`)!, { method: 'GET' })
-      expect(listed.body.bots).toEqual([{ name: 'release-captain', role: 'cuts releases', updatedAt: expect.any(Number) }])
+      expect(listed.body.bots).toEqual([{ name: 'release-captain', role: 'cuts releases', updatedAt: expect.any(Number), sessionId: null }])
     } finally { await close() }
   })
 

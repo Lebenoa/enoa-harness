@@ -30,6 +30,9 @@
     },
     {
       "path": "../../client/ui-primitives"
+    },
+    {
+      "path": "../../client/ui-workspace/tsconfig.client.json"
     }
   ]
 }

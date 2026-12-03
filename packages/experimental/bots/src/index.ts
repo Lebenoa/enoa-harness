@@ -588,6 +588,8 @@ interface BotView {
   name: string
   role: string
   updatedAt: number
+  /** Session a click should open, once one exists. */
+  sessionId: string | null
 }
 
 /**
@@ -616,6 +618,7 @@ function registerRoutes(ctx: Context, service: BotsService): void {
         name: bot.name,
         role: bot.role,
         updatedAt: bot.updatedAt,
+        sessionId: bot.sessionId ?? null,
       }))
       sendJson(res, 200, { bots: view })
     }),

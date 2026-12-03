@@ -19,8 +19,10 @@ const t = (key: keyof typeof en): string => en[key]
 function mount(): { dictionaries: Map<string, Record<string, unknown>>; slots: { name: string; options: Record<string, unknown> }[] } {
   const dictionaries = new Map<string, Record<string, unknown>>()
   const slots: { name: string; options: Record<string, unknown> }[] = []
+  const opened: unknown[] = []
   const ctx = {
     layout: { selectPanel: () => {} },
+    uiWorkspace: { openSession: (id: unknown) => { opened.push(id) } },
     effect: (factory: () => unknown) => factory(),
     locale: {
       register: (name: string, value: Record<string, unknown>) => {
@@ -801,5 +803,55 @@ describe('unreadable responses', () => {
     await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
     expect(view.container.textContent).toContain('404')
     expect(view.container.textContent).not.toContain('Unexpected end of JSON input')
+  })
+})
+
+describe('opening a bot chat from the sidebar', () => {
+  it('opens the bot session in the standard view once one exists', async () => {
+    const open = vi.fn()
+    const openChat = vi.fn()
+    stubFetch({ bots: [{ name: 'scout', role: '', sessionId: 'session-1' }] })
+    const view = render(<BotsSection {...{ t, open, openChat }} />)
+    await act(async () => {})
+    await act(async () => { fireEvent.click(view.container.querySelector('#dsh-bots-sidebar-rows button')!) })
+    expect(openChat).toHaveBeenCalledWith('session-1')
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the panel while the bot has no session', async () => {
+    const open = vi.fn()
+    const openChat = vi.fn()
+    stubFetch({ bots: [{ name: 'scout', role: '', sessionId: null }] })
+    const view = render(<BotsSection {...{ t, open, openChat }} />)
+    await act(async () => {})
+    await act(async () => { fireEvent.click(view.container.querySelector('#dsh-bots-sidebar-rows button')!) })
+    expect(open).toHaveBeenCalledOnce()
+    expect(openChat).not.toHaveBeenCalled()
+  })
+})
+
+describe('navigation wiring', () => {
+  it('opens the session through the workspace service', async () => {
+    const calls: unknown[] = []
+    const dictionaries = new Map<string, Record<string, unknown>>()
+    const slots: { name: string; options: Record<string, unknown> }[] = []
+    const ctx = {
+      layout: { selectPanel: () => {} },
+      uiWorkspace: { openSession: (id: unknown) => { calls.push(id) } },
+      effect: (factory: () => unknown) => factory(),
+      locale: {
+        register: (name: string, value: Record<string, unknown>) => { dictionaries.set(name, value); return () => {} },
+        bind: () => (key: string) => key,
+      },
+      slots: {
+        inject: (_name: string, factory: () => unknown) => factory(),
+        register: (options: { name: string } & Record<string, unknown>) => { slots.push({ name: options.name, options }); return () => {} },
+      },
+    }
+    apply(ctx as never)
+    const sections = slots.find(slot => slot.name === 'sidebar.sections')!
+    const inject = sections.options.inject as () => { openChat: (id: string) => void }
+    inject().openChat('session-9')
+    expect(calls).toEqual(['session-9'])
   })
 })

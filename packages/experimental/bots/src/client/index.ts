@@ -4,6 +4,10 @@
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+// Type-only: loads the `uiWorkspace` navigation service declaration.
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 // Type-only: loads the locale service merge.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -22,7 +26,7 @@ export const PANEL_ID = 'bots' as MainPanelId
 const NS = 'bots'
 
 /** Services this browser half registers through. */
-export const inject = ['slots', 'locale']
+export const inject = ['slots', 'locale', 'uiWorkspace']
 
 /**
  * Register the dictionary, the rows, the navigation entry, and the page.
@@ -37,7 +41,10 @@ export function apply(ctx: ClientContext): void {
     id: 'bots',
     order: 10,
     locale: NS,
-    inject: () => ({ open: () => { ctx.layout.selectPanel(PANEL_ID) } }),
+    inject: () => ({
+      open: () => { ctx.layout.selectPanel(PANEL_ID) },
+      openChat: (sessionId: string) => { ctx.uiWorkspace.openSession(brandString<SessionId>(sessionId)) },
+    }),
   }, BotsSection))
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
     name: 'sidebar.panellist',

@@ -14,6 +14,8 @@ import css from './BotsSection.module.css'
 interface Row {
   name: string
   role: string
+  /** The session a click opens, once the bot has one. */
+  sessionId: string | null
 }
 
 /** The shares these rows read. */
@@ -28,6 +30,8 @@ export interface BotsSectionProps {
 export interface BotsSectionOwnerProps {
   /** Opens the bots panel. */
   open: () => void
+  /** Opens a bot's session in the standard Chat view. */
+  openChat: (sessionId: string) => void
 }
 
 /** Storage key holding whether the group is open, per browser. */
@@ -54,7 +58,7 @@ function readExpanded(): boolean {
  * @returns the section, or null when no bot exists.
  */
 export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerProps>): React.ReactNode {
-  const { t, open, wide = true } = props
+  const { t, open, openChat, wide = true } = props
   const [bots, setBots] = useState<Row[] | null>(null)
   const [expanded, setExpanded] = useState(readExpanded)
 
@@ -98,7 +102,12 @@ export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerPr
             className={css.row}
             title={wide ? undefined : bot.name}
             aria-label={wide ? undefined : bot.name}
-            onClick={() => { open?.() }}
+            onClick={() => {
+              // A bot with a session chats in the standard view; without one,
+              // the panel creates it first.
+              if (bot.sessionId == null) open?.()
+              else openChat?.(bot.sessionId)
+            }}
           >
             <BotAvatar name={bot.name} />
             {wide ? <span className={css.name}>{bot.name}</span> : null}
