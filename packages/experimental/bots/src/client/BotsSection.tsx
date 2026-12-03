@@ -18,6 +18,8 @@ interface Row {
 export interface BotsSectionProps {
   /** Resolves a key in this plugin's dictionary. */
   t: (key: BotsKey) => string
+  /** False in the collapsed rail, where only the avatar fits. */
+  wide?: boolean
 }
 
 /** Called when a row is chosen; the panel entry carries the same id. */
@@ -32,7 +34,7 @@ export interface BotsSectionOwnerProps {
  * @returns the section, or null when no bot exists.
  */
 export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerProps>): React.ReactNode {
-  const { t, open } = props
+  const { t, open, wide = true } = props
   const [bots, setBots] = useState<Row[] | null>(null)
 
   useEffect(() => {
@@ -59,9 +61,15 @@ export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerPr
       <ul className={css.rows}>
         {bots.map(bot => (
           <li key={bot.name}>
-            <button type="button" className={css.row} onClick={() => { open?.() }}>
+            <button
+              type="button"
+              className={css.row}
+              title={wide ? undefined : bot.name}
+              aria-label={wide ? undefined : bot.name}
+              onClick={() => { open?.() }}
+            >
               <BotAvatar name={bot.name} />
-              <span className={css.name}>{bot.name}</span>
+              {wide ? <span className={css.name}>{bot.name}</span> : null}
             </button>
           </li>
         ))}

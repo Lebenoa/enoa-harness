@@ -444,3 +444,16 @@ describe('accepted create', () => {
     view.unmount()
   })
 })
+
+describe('collapsed rail', () => {
+  it('keeps the avatar and names the row for assistive tech', async () => {
+    stubFetch({ bots: [{ name: 'scout', role: 'watches CI' }] })
+    const view = render(<BotsSection {...{ t, wide: false }} />)
+    await act(async () => {})
+    const row = view.container.querySelector('button')!
+    expect(row.getAttribute('aria-label')).toBe('scout')
+    expect(row.getAttribute('title')).toBe('scout')
+    // The rail shows the avatar only; the name would not fit.
+    expect(view.container.textContent).toBe('S')
+  })
+})

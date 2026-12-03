@@ -3,6 +3,7 @@
 .panel {
   box-sizing: border-box;
   display: flex;
+  container-type: inline-size;
   flex-direction: column;
   gap: 20px;
   width: 100%;
@@ -33,13 +34,17 @@
    heading instead of drifting under it. */
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
 }
 
+/* The title keeps its line; the action drops below it when the pane is narrow. */
 .heading {
   display: flex;
+  min-width: 0;
+  flex: 1 1 260px;
   flex-direction: column;
   gap: 6px;
 }
@@ -210,4 +215,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* Narrow pane: the registry and the open bot stack instead of sharing a row. */
+@container (max-width: 760px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .panel {
+    padding: 20px 16px 32px;
+  }
 }

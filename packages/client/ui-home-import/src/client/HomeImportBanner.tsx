@@ -21,6 +21,8 @@ interface Status {
 export interface HomeImportBannerProps {
   /** Resolves a key in this plugin's dictionary. */
   t: (key: HomeImportKey) => string
+  /** False in the collapsed rail, which cannot carry the offer sentence. */
+  wide?: boolean
 }
 
 /** Storage key remembering one dismissed offer per source home. */
@@ -32,7 +34,7 @@ const DISMISSED_KEY = 'home-import.banner.dismissed'
  * @returns the offer, or null when there is nothing to offer.
  */
 export function HomeImportBanner(props: HomeImportBannerProps & { openPanel: () => void }): React.ReactNode {
-  const { t, openPanel } = props
+  const { t, openPanel, wide = true } = props
   const [status, setStatus] = useState<Status | null>(null)
   const [dismissed, setDismissed] = useState(false)
 
@@ -63,7 +65,8 @@ export function HomeImportBanner(props: HomeImportBannerProps & { openPanel: () 
     }
   }, [])
 
-  if (status === null || dismissed) return null
+  // The rail shows navigation only; the panel entry still reaches the page.
+  if (!wide || status === null || dismissed) return null
   if (!status.sourceExists || status.alreadyImported || status.copyCount === 0) return null
   let remembered: string | null = null
   try {

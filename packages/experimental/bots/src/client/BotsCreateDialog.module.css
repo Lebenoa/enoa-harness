@@ -74,9 +74,11 @@
   outline-offset: 1px;
 }
 
+/* Two columns while both labels fit; the pair wraps to one column before either
+   label has to truncate. */
 .pickers {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
 }
 
@@ -103,4 +105,10 @@
   display: inline-flex;
   flex: none;
   color: var(--dsw-alias-label-tertiary);
+}
+/* Touch keyboards zoom fields below 16px, so the description follows the floor. */
+@media (pointer: coarse) {
+  .details {
+    font-size: 16px;
+  }
 }

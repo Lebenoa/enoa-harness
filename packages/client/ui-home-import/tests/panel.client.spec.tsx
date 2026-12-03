@@ -371,3 +371,12 @@ describe('first-run offer', () => {
   })
 })
 import { HomeImportBanner } from '../src/client/HomeImportBanner.tsx'
+
+describe('collapsed rail', () => {
+  it('does not offer the import where only the sentence would fit', async () => {
+    stubFetch({ sourceExists: true, alreadyImported: false, copyCount: 2, source: '~/.dsh' })
+    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn(), wide: false }} />)
+    await act(async () => {})
+    expect(view.container.textContent).toBe('')
+  })
+})

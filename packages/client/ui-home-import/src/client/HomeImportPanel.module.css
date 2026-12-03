@@ -87,8 +87,9 @@
 
 .step {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  gap: 4px 10px;
   padding: 10px 14px;
   border-block-start: 0.5px solid var(--dsw-alias-border-l1);
   font-size: var(--dsh-content-font-size-secondary);
@@ -157,4 +158,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+@media (max-width: 720px) {
+  .panel {
+    padding: 20px 16px 32px;
+  }
 }
