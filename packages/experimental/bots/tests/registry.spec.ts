@@ -627,14 +627,15 @@ describe('sending a bot message', () => {
     return routes
   }
 
-  it('returns the answer that lands after the prompt', async () => {
+  it('accepts a message and delivers it to the session', async () => {
     const { dir, close } = await dataDir()
     try {
       const runtime = chatRuntime('On it: the queue is empty.')
       const routes = mountChat(dir, runtime.services)
       await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
       const sent = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: '  check the queue  ' } })
-      expect(sent).toMatchObject({ status: 200, body: { reply: 'On it: the queue is empty.' } })
+      // The turn runs on after the request; the panel reads the transcript.
+      expect(sent).toMatchObject({ status: 200, body: { accepted: true } })
       expect(runtime.prompts).toEqual([{ sessionId: 'session-chat', text: 'check the queue' }])
     } finally { await close() }
   })
@@ -651,16 +652,6 @@ describe('sending a bot message', () => {
     } finally { await close() }
   })
 
-  it('reports a timeout when no answer arrives', async () => {
-    const { dir, close } = await dataDir()
-    try {
-      const runtime = chatRuntime(undefined)
-      const routes = mountChat(dir, runtime.services, { chatTimeoutMs: 0 })
-      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
-      const late = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'hello' } })
-      expect(late).toMatchObject({ status: 400, body: { error: expect.stringMatching(/did not answer in time/u) } })
-    } finally { await close() }
-  })
 
   it('refuses to send where the profile has no session controller', async () => {
     const { dir, close } = await dataDir()
@@ -713,32 +704,6 @@ describe('answering edge cases', () => {
     return { routes, prompts }
   }
 
-  const answer = (seq: number, content: { type: string; text?: string }[]): unknown => ({ type: 'assistant/message', seq, data: { message: { content } } })
-
-  it('ignores non-text parts and waits for the answer on a later poll', async () => {
-    const { dir, close } = await dataDir()
-    try {
-      const { routes } = mountEdge(dir, {
-        events: call => (call < 3 ? [] : [answer(9, [{ type: 'image' }, { type: 'text', text: 'Done.' }])]),
-      }, { chatTimeoutMs: 5_000 })
-      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
-      const sent = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'go' } })
-      expect(sent).toMatchObject({ status: 200, body: { reply: 'Done.' } })
-    } finally { await close() }
-  })
-
-  it('reports a timeout when the answer carries no text', async () => {
-    const { dir, close } = await dataDir()
-    try {
-      const { routes } = mountEdge(dir, {
-        // First read is the marker; the answer that follows carries no text.
-        events: call => (call < 2 ? [] : [answer(9, [{ type: 'image' }])]),
-      }, { chatTimeoutMs: 0 })
-      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
-      const late = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'go' } })
-      expect(late).toMatchObject({ status: 400, body: { error: expect.stringMatching(/did not answer in time/u) } })
-    } finally { await close() }
-  })
 
   it('reports a session that is no longer live', async () => {
     const { dir, close } = await dataDir()

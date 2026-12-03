@@ -33,6 +33,24 @@ interface ChatMessage {
 export interface BotsPanelProps {
   /** Resolves a key in this plugin's dictionary. */
   t: (key: BotsKey) => string
+  /** How often to re-read the transcript while a turn runs, ms. */
+  pollMs?: number
+  /** How many reads one turn may take before the page reports no answer. */
+  pollAttempts?: number
+}
+
+/**
+ * Read a JSON body, translating a refusal or a body that is not JSON into the
+ * status, so a page never reports a parser message instead of the real cause.
+ * @param response - the response to read.
+ * @returns the parsed body.
+ */
+async function readJson<T>(response: Response): Promise<T> {
+  try {
+    return await response.json() as T
+  } catch {
+    throw new Error(String(response.status))
+  }
 }
 
 /**
@@ -41,7 +59,7 @@ export interface BotsPanelProps {
  * @returns the panel element.
  */
 export function BotsPanel(props: BotsPanelProps): React.ReactNode {
-  const { t } = props
+  const { t, pollMs = 800, pollAttempts = 150 } = props
   const [bots, setBots] = useState<BotView[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -103,6 +121,7 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
   const send = useCallback(async (botName: string) => {
     const text = draft.trim()
     if (text === '') return
+    const before = messages.length
     setDraft('')
     setMessages(current => [...current, { role: 'user', text }])
     setThinking(true)
@@ -112,15 +131,29 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ bot: botName, text }),
       })
-      const body = await response.json() as { reply?: string; error?: string }
-      if (!response.ok || body.error !== undefined) throw new Error(body.error ?? String(response.status))
-      setMessages(current => [...current, { role: 'bot', text: body.reply ?? '' }])
+      const released = await readJson<{ accepted?: boolean; error?: string }>(response)
+      if (!response.ok || released.error !== undefined) throw new Error(released.error ?? String(response.status))
+      // The turn runs on after the request: read the answer from the transcript.
+      for (let attempt = 0; attempt < pollAttempts; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, pollMs))
+        const history = await fetch(`/bots/api/messages?bot=${encodeURIComponent(botName)}`)
+        if (!history.ok) continue
+        // A poll that cannot be read is retried, not reported as the answer.
+        const body = await readJson<{ messages?: ChatMessage[] }>(history).catch(() => undefined)
+        if (body === undefined || !Array.isArray(body.messages)) continue
+        const answered = body.messages.length > before + 1 && body.messages.at(-1)?.role === 'bot'
+        if (answered) {
+          setMessages(body.messages)
+          return
+        }
+      }
+      throw new Error(t('chatNoAnswer'))
     } catch (failure) {
       setError(t('chatFailed').replace('{message}', failure instanceof Error ? failure.message : String(failure)))
     } finally {
       setThinking(false)
     }
-  }, [draft, t])
+  }, [draft, messages.length, pollAttempts, pollMs, t])
 
   const remember = useCallback(async (botName: string) => {
     // The caller holds the open bot, and the button stays disabled until a note exists.

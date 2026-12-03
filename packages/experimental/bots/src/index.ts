@@ -15,7 +15,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
 // Type-only: loads the sessionController service declaration.
 import type {} from '@deepseek-ai/dsh-api-session-controller'
@@ -146,20 +146,6 @@ function contentText(content: readonly unknown[]): string {
     })
     .join('\n')
     .trim()
-}
-
-/**
- * Read the assistant text that landed after a marker.
- * @param events - the session's own events, in log order.
- * @param after - sequence the prompt was sent at.
- * @returns the trimmed answer, or undefined while none has landed.
- */
-function assistantText(events: readonly SessionEvent[], after: number): string | undefined {
-  const event = [...events].reverse().find(candidate =>
-    candidate.type === 'assistant/message' && candidate.seq > after)
-  if (event?.type !== 'assistant/message') return undefined
-  const text = contentText(event.data.message.content)
-  return text === '' ? undefined : text
 }
 
 /** Failure raised at the panel boundary. */
@@ -427,7 +413,7 @@ export class BotsService {
    * @param text - message body.
    * @returns the assistant answer.
    */
-  async send(key: string, text: string): Promise<{ reply: string }> {
+  async send(key: string, text: string): Promise<{ accepted: true }> {
     const body = text.trim()
     if (body === '') throw new BotError('a message cannot be empty', 'unknown-bot')
     const { sessionId } = await this.openChat(key)
@@ -438,20 +424,15 @@ export class BotsService {
     }
     const agent = agents.get(sessionId)
     if (agent === undefined) throw new BotError(`the session for "${key}" is not live`, 'chat-unavailable')
-    const after = agent.session.ownEvents().at(-1)?.seq ?? 0
     await controller.prompt({
       requestId: brandString<SessionRequestId>(randomUUID()),
       sessionId,
       mode: 'queue',
       content: [{ type: 'text', text: body }],
     }, AbortSignal.timeout(this.chatTimeoutMs))
-    const deadline = Date.now() + this.chatTimeoutMs
-    for (;;) {
-      const answer = assistantText(agent.session.ownEvents(), after)
-      if (answer !== undefined) return { reply: answer }
-      if (Date.now() >= deadline) throw new BotError('the bot did not answer in time', 'chat-timeout')
-      await new Promise(resolve => setTimeout(resolve, 100))
-    }
+    // The turn outlives this request: the panel reads the answer from the
+    // session transcript, because a proxy will not hold the connection open.
+    return { accepted: true }
   }
 
   /**
@@ -623,8 +604,7 @@ function registerRoutes(ctx: Context, service: BotsService): void {
     path: `${BOTS_ROUTE}/send`,
     handler: guard(async (req, res) => {
       const body = await readJsonBody(req)
-      const { reply } = await service.send(textOf(body.bot), textOf(body.text))
-      sendJson(res, 200, { reply })
+      sendJson(res, 200, await service.send(textOf(body.bot), textOf(body.text)))
     }),
   }), 'bots: send')
 

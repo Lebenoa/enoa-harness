@@ -32,6 +32,7 @@ export const en = {
   send: 'Send',
   instructions: 'Instructions and memory',
   chatFailed: 'The bot could not answer: {message}',
+  chatNoAnswer: 'The bot did not answer in time.',
 } as const
 
 /** Chinese counterpart of the bots dictionary. */
@@ -68,6 +69,7 @@ export const zh: Record<keyof typeof en, string> = {
   send: '发送',
   instructions: '常驻指令与记忆',
   chatFailed: '机器人没能回答：{message}',
+  chatNoAnswer: '机器人没有及时回复。',
 }
 
 /** Japanese counterpart of the bots dictionary. */
@@ -104,6 +106,7 @@ export const ja: Record<keyof typeof en, string> = {
   send: '送信',
   instructions: '指示とメモリ',
   chatFailed: 'ボットは答えられませんでした：{message}',
+  chatNoAnswer: 'ボットは時間内に答えませんでした。',
 }
 
 /** Spanish counterpart of the bots dictionary. */
@@ -140,6 +143,7 @@ export const es: Record<keyof typeof en, string> = {
   send: 'Enviar',
   instructions: 'Instrucciones y memoria',
   chatFailed: 'El bot no pudo responder: {message}',
+  chatNoAnswer: 'El bot no respondió a tiempo.',
 }
 
 /** French counterpart of the bots dictionary. */
@@ -176,6 +180,7 @@ export const fr: Record<keyof typeof en, string> = {
   send: 'Envoyer',
   instructions: 'Consignes et mémoire',
   chatFailed: 'Le bot n’a pas pu répondre : {message}',
+  chatNoAnswer: 'Le bot n’a pas répondu à temps.',
 }
 
 /** German counterpart of the bots dictionary. */
@@ -212,6 +217,7 @@ export const de: Record<keyof typeof en, string> = {
   send: 'Senden',
   instructions: 'Anweisungen und Gedächtnis',
   chatFailed: 'Der Bot konnte nicht antworten: {message}',
+  chatNoAnswer: 'Der Bot hat nicht rechtzeitig geantwortet.',
 }
 
 /** Russian counterpart of the bots dictionary. */
@@ -248,6 +254,7 @@ export const ru: Record<keyof typeof en, string> = {
   send: 'Отправить',
   instructions: 'Указания и память',
   chatFailed: 'Бот не смог ответить: {message}',
+  chatNoAnswer: 'Бот не ответил вовремя.',
 }
 
 /** Portuguese counterpart of the bots dictionary. */
@@ -284,6 +291,7 @@ export const pt: Record<keyof typeof en, string> = {
   send: 'Enviar',
   instructions: 'Instruções e memória',
   chatFailed: 'O bot não conseguiu responder: {message}',
+  chatNoAnswer: 'O bot não respondeu a tempo.',
 }
 
 /** Keys the bot surfaces render. */

@@ -61,8 +61,8 @@ None; this package neither assembles nor sends a provider request.
 ## Known Limitations and Deferred Work
 
 - The panel lists bots and their two files; rooms, delegated runs, and a per-bot token total are not part of this package.
-- The chat page reads history from the session and renders it; the composer posts to `/bots/api/send`.
-- `/send` currently holds the HTTP request until the turn ends. Behind a reverse proxy that answers with its own gateway timeout, the panel reports an unexpected end of JSON input. Asynchronous delivery (accept, then poll) is the next slice.
+- The chat page reads history from the session and renders it; the composer posts to `/bots/api/send`, which accepts the message and returns before the turn ends. The page then re-reads the transcript until the bot's line appears.
+- A Host that predates these routes answers a new path with an empty 404; the panel now reports the status instead of a parser message.
 - The dialog offers one computer (this Host) and one agent (the default composition); picking among several needs a Host that reports them.
 - A bot has no avatar image and no template: the dialog shows a generated initial, and a new bot starts from the scaffolded `BOT.md`.
 - Creating and remembering are the only writes; removing a bot and editing `BOT.md` from the panel are deferred.
