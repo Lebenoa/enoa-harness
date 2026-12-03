@@ -35,6 +35,7 @@ Mount the plugin beside a Web server; the browser half ships in the same package
 | `GET /bots/api/bot?name=` | Reads one bot's `BOT.md` and `MEMORY.md` |
 | `POST /bots/api/remember` | Appends one durable note to a bot's memory |
 | `POST /bots/api/chat` | Opens (or resumes) the session the bot chats in, seeded with its two files |
+| `POST /bots/api/send` | Sends one message to that session and returns the bot's answer |
 
 All five require an authenticated peer. Creating is refused for a duplicate name, and a note that would push `MEMORY.md` past `maxMemoryChars` is refused rather than truncated.
 

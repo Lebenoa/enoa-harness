@@ -15,7 +15,10 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
+// Type-only: loads the sessionController service declaration.
+import type {} from '@deepseek-ai/dsh-api-session-controller'
 // Type-only: loads the `agents`, `agentPresets` and `systemPrompt` service declarations.
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
@@ -83,6 +86,8 @@ export interface Config {
   maxMemoryChars?: number
   /** Agent composition a bot session mounts; the profile default when absent. */
   agentPreset?: string
+  /** How long one message may take before the panel reports a timeout, ms. */
+  chatTimeoutMs?: number
 }
 
 /** Loader validation for the configurable pieces. */
@@ -90,6 +95,7 @@ export const Config: z<Config> = z.object({
   dataDir: z.string().description('registry and bot homes; defaults to <home>/bots'),
   maxMemoryChars: z.number().description('largest accepted MEMORY.md, in characters'),
   agentPreset: z.string().description('agent composition a bot session mounts; the profile default when absent'),
+  chatTimeoutMs: z.number().description('how long one chat message may take, ms'),
 })
 
 /** Durable-file validation: a corrupt registry must fail loudly, not silently reset. */
@@ -118,13 +124,33 @@ function memoryBody(text: string): string {
   return text.replace(/^#\s*Memory\b/u, '').trim()
 }
 
+/**
+ * Read the assistant text that landed after a marker.
+ * @param events - the session's own events, in log order.
+ * @param after - sequence the prompt was sent at.
+ * @returns the trimmed answer, or undefined while none has landed.
+ */
+function assistantText(events: readonly SessionEvent[], after: number): string | undefined {
+  const event = [...events].reverse().find(candidate =>
+    candidate.type === 'assistant/message' && candidate.seq > after)
+  if (event?.type !== 'assistant/message') return undefined
+  const text = event.data.message.content
+    .map(part => (part.type === 'text' ? part.text : ''))
+    .join('\n')
+    .trim()
+  return text === '' ? undefined : text
+}
+
 /** Failure raised at the panel boundary. */
 export class BotError extends Error {
   /**
    * @param message - actionable description of the refusal.
    * @param code - stable machine-routable classification.
    */
-  constructor(message: string, readonly code: 'duplicate-name' | 'unknown-bot' | 'registry' | 'chat-unavailable') {
+  constructor(
+    message: string,
+    readonly code: 'duplicate-name' | 'unknown-bot' | 'registry' | 'chat-unavailable' | 'chat-timeout',
+  ) {
     super(message)
     this.name = 'BotError'
   }
@@ -182,6 +208,8 @@ export class BotsService {
   private readonly maxMemoryChars: number
   /** Preset a bot session mounts; undefined uses the profile default. */
   private readonly agentPreset: string | undefined
+  /** Longest one message may take before the route reports a timeout. */
+  private readonly chatTimeoutMs: number
   /** Tail of the mutation queue. */
   private tail: Promise<unknown> = Promise.resolve()
 
@@ -193,6 +221,7 @@ export class BotsService {
     this.root = config.dataDir ?? join(dshHomePath(), 'bots')
     this.maxMemoryChars = config.maxMemoryChars ?? 4000
     this.agentPreset = config.agentPreset
+    this.chatTimeoutMs = config.chatTimeoutMs ?? 120_000
   }
 
   /**
@@ -338,6 +367,43 @@ export class BotsService {
       await this.save(bots.map(bot => (bot.name === record.name ? updated : bot)))
     })
     return { sessionId }
+  }
+
+  /**
+   * Send one message to a bot and wait for its answer.
+   *
+   * The prompt goes through the session controller, the same path the chat
+   * composer uses, so the turn is an ordinary one. The answer is the last
+   * `assistant/message` that lands after the prompt.
+   * @param key - bot slug.
+   * @param text - message body.
+   * @returns the assistant answer.
+   */
+  async send(key: string, text: string): Promise<{ reply: string }> {
+    const body = text.trim()
+    if (body === '') throw new BotError('a message cannot be empty', 'unknown-bot')
+    const { sessionId } = await this.openChat(key)
+    const controller = this.ctx.get('sessionController')
+    const agents = this.ctx.get('agents')
+    if (controller === undefined || agents === undefined) {
+      throw new BotError('this profile has no agent runtime, so a bot cannot chat here', 'chat-unavailable')
+    }
+    const agent = agents.get(sessionId)
+    if (agent === undefined) throw new BotError(`the session for "${key}" is not live`, 'chat-unavailable')
+    const after = agent.session.ownEvents().at(-1)?.seq ?? 0
+    await controller.prompt({
+      requestId: brandString<SessionRequestId>(randomUUID()),
+      sessionId,
+      mode: 'queue',
+      content: [{ type: 'text', text: body }],
+    }, AbortSignal.timeout(this.chatTimeoutMs))
+    const deadline = Date.now() + this.chatTimeoutMs
+    for (;;) {
+      const answer = assistantText(agent.session.ownEvents(), after)
+      if (answer !== undefined) return { reply: answer }
+      if (Date.now() >= deadline) throw new BotError('the bot did not answer in time', 'chat-timeout')
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
   }
 
   /**
@@ -502,6 +568,17 @@ function registerRoutes(ctx: Context, service: BotsService): void {
       sendJson(res, 200, { sessionId })
     }),
   }), 'bots: chat')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    auth: 'required',
+    path: `${BOTS_ROUTE}/send`,
+    handler: guard(async (req, res) => {
+      const body = await readJsonBody(req)
+      const { reply } = await service.send(textOf(body.bot), textOf(body.text))
+      sendJson(res, 200, { reply })
+    }),
+  }), 'bots: send')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',

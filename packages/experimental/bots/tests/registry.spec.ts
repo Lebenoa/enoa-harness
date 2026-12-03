@@ -91,6 +91,7 @@ describe('panel routes', () => {
         `${BOTS_ROUTE}/create`,
         `${BOTS_ROUTE}/options`,
         `${BOTS_ROUTE}/remember`,
+        `${BOTS_ROUTE}/send`,
       ])
     } finally { await close() }
   })
@@ -571,6 +572,180 @@ describe('chat session alongside other bots', () => {
       const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: { name: string; sessionId?: string }[] }
       expect(stored.bots.find(bot => bot.name === 'scout')?.sessionId).toBe(created[0])
       expect(stored.bots.find(bot => bot.name === 'atlas')?.sessionId).toBeUndefined()
+    } finally { await close() }
+  })
+})
+describe('sending a bot message', () => {
+  /** A live bot session whose transcript gains one answer after the prompt. */
+  function chatRuntime(answer: string | undefined, options: { timeoutMs?: number } = {}): {
+    services: Record<string, unknown>
+    prompts: { sessionId: string; text: string }[]
+  } {
+    const prompts: { sessionId: string; text: string }[] = []
+    const events: { type: string; seq: number; data: { message: { content: { type: string; text?: string }[] } } }[] = []
+    const agent = {
+      session: {
+        id: 'session-chat',
+        ownEvents: () => events,
+      },
+    }
+    const services: Record<string, unknown> = {
+      agents: {
+        get: () => agent,
+        create: async (spec: { sessionId: string; setup: (c: unknown) => Promise<void> }) => {
+          await spec.setup({ systemPrompt: { getSectionOrder: () => 0, section: () => () => {} } })
+          return { agent: { session: { id: 'session-chat' } }, dispose: async () => {} }
+        },
+        resume: async () => { throw new Error('unexpected resume') },
+      },
+      agentPresets: { mount: async () => ({}) },
+      sessionController: {
+        prompt: async (request: { sessionId: string; content: { type: string; text: string }[] }) => {
+          prompts.push({ sessionId: request.sessionId, text: request.content[0]?.text ?? '' })
+          if (answer !== undefined) {
+            events.push({ type: 'assistant/message', seq: 7, data: { message: { content: [{ type: 'text', text: answer }] } } })
+          }
+          return { accepted: true }
+        },
+      },
+    }
+    void options
+    return { services, prompts }
+  }
+
+  /** Mount with the given runtime services. */
+  function mountChat(dir: string, services: Record<string, unknown>, config: Record<string, unknown> = {}): Map<string, Handler> {
+    const routes = new Map<string, Handler>()
+    const ctx = {
+      webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+      effect: (factory: () => unknown) => factory(),
+      provide: () => {},
+      get: (name: string) => services[name],
+    }
+    apply(ctx as never, { dataDir: dir, ...config })
+    return routes
+  }
+
+  it('returns the answer that lands after the prompt', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const runtime = chatRuntime('On it: the queue is empty.')
+      const routes = mountChat(dir, runtime.services)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const sent = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: '  check the queue  ' } })
+      expect(sent).toMatchObject({ status: 200, body: { reply: 'On it: the queue is empty.' } })
+      expect(runtime.prompts).toEqual([{ sessionId: 'session-chat', text: 'check the queue' }])
+    } finally { await close() }
+  })
+
+  it('refuses an empty message before touching the session', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const runtime = chatRuntime('unused')
+      const routes = mountChat(dir, runtime.services)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const refused = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: '   ' } })
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/cannot be empty/u) } })
+      expect(runtime.prompts).toEqual([])
+    } finally { await close() }
+  })
+
+  it('reports a timeout when no answer arrives', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const runtime = chatRuntime(undefined)
+      const routes = mountChat(dir, runtime.services, { chatTimeoutMs: 0 })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const late = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'hello' } })
+      expect(late).toMatchObject({ status: 400, body: { error: expect.stringMatching(/did not answer in time/u) } })
+    } finally { await close() }
+  })
+
+  it('refuses to send where the profile has no session controller', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const runtime = chatRuntime('unused')
+      const { sessionController: _dropped, ...withoutController } = runtime.services
+      const routes = mountChat(dir, withoutController)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const refused = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'hi' } })
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/no agent runtime/u) } })
+    } finally { await close() }
+  })
+})
+
+describe('answering edge cases', () => {
+  /** Mount a chat runtime whose session behaves the given way. */
+  function mountEdge(
+    dir: string,
+    behaviour: { events: (call: number) => unknown[]; live?: boolean },
+    config: Record<string, unknown> = {},
+  ): { routes: Map<string, Handler>; prompts: { text: string }[] } {
+    const prompts: { text: string }[] = []
+    let reads = 0
+    const agent = { session: { id: 'session-chat', ownEvents: () => { reads += 1; return behaviour.events(reads) } } }
+    const services: Record<string, unknown> = {
+      agents: {
+        get: (id: string) => (behaviour.live === false && id === 'session-chat' ? undefined : agent),
+        create: async (spec: { setup: (c: unknown) => Promise<void> }) => {
+          await spec.setup({ systemPrompt: { getSectionOrder: () => 0, section: () => () => {} } })
+          return { agent: { session: { id: 'session-chat' } }, dispose: async () => {} }
+        },
+        resume: async () => ({ agent: { session: { id: 'session-chat' } }, dispose: async () => {} }),
+      },
+      agentPresets: { mount: async () => ({}) },
+      sessionController: {
+        prompt: async (request: { content: { text: string }[] }) => {
+          prompts.push({ text: request.content[0]?.text ?? '' })
+          return { accepted: true }
+        },
+      },
+    }
+    const routes = new Map<string, Handler>()
+    const ctx = {
+      webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+      effect: (factory: () => unknown) => factory(),
+      provide: () => {},
+      get: (name: string) => services[name],
+    }
+    apply(ctx as never, { dataDir: dir, ...config })
+    return { routes, prompts }
+  }
+
+  const answer = (seq: number, content: { type: string; text?: string }[]): unknown => ({ type: 'assistant/message', seq, data: { message: { content } } })
+
+  it('ignores non-text parts and waits for the answer on a later poll', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const { routes } = mountEdge(dir, {
+        events: call => (call < 3 ? [] : [answer(9, [{ type: 'image', text: undefined }, { type: 'text', text: 'Done.' }])]),
+      }, { chatTimeoutMs: 5_000 })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const sent = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'go' } })
+      expect(sent).toMatchObject({ status: 200, body: { reply: 'Done.' } })
+    } finally { await close() }
+  })
+
+  it('reports a timeout when the answer carries no text', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const { routes } = mountEdge(dir, {
+        // First read is the marker; the answer that follows carries no text.
+        events: call => (call < 2 ? [] : [answer(9, [{ type: 'image' }])]),
+      }, { chatTimeoutMs: 0 })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const late = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'go' } })
+      expect(late).toMatchObject({ status: 400, body: { error: expect.stringMatching(/did not answer in time/u) } })
+    } finally { await close() }
+  })
+
+  it('reports a session that is no longer live', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const { routes } = mountEdge(dir, { events: () => [], live: false })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const refused = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'go' } })
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/not live/u) } })
     } finally { await close() }
   })
 })
