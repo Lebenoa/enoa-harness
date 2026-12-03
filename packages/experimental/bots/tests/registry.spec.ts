@@ -718,7 +718,7 @@ describe('answering edge cases', () => {
     const { dir, close } = await dataDir()
     try {
       const { routes } = mountEdge(dir, {
-        events: call => (call < 3 ? [] : [answer(9, [{ type: 'image', text: undefined }, { type: 'text', text: 'Done.' }])]),
+        events: call => (call < 3 ? [] : [answer(9, [{ type: 'image' }, { type: 'text', text: 'Done.' }])]),
       }, { chatTimeoutMs: 5_000 })
       await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
       const sent = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'go' } })
