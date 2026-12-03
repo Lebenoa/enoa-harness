@@ -139,6 +139,18 @@ function memoryBody(text: string): string {
 }
 
 /**
+ * Read what the person typed, without the harness reminders injected into the
+ * same turn: a reminder is context for the model, not something they said.
+ * @param content - the message content parts.
+ * @returns the remaining text, trimmed.
+ */
+function userText(content: readonly unknown[]): string {
+  return contentText(content)
+    .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gu, '')
+    .trim()
+}
+
+/**
  * Read the text parts of a message body.
  * @param content - the message content parts.
  * @returns the joined text, trimmed.
@@ -441,7 +453,7 @@ export class BotsService {
     const messages: ChatMessage[] = []
     for (const event of agent.session.ownEvents()) {
       if (event.type === 'user/message') {
-        const text = contentText(event.data.content)
+        const text = userText(event.data.content)
         if (text !== '') messages.push({ role: 'user', text })
       } else if (event.type === 'assistant/message') {
         const text = contentText(event.data.message.content)

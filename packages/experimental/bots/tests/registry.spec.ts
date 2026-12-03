@@ -1008,3 +1008,44 @@ describe('service disposal', () => {
     } finally { await close() }
   })
 })
+
+describe('injected reminders', () => {
+  it('shows what the person said, not the reminder the harness added', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const events = [
+        { type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: 'Reply with ready' }] } },
+        { type: 'user/message', seq: 2, data: { content: [{ type: 'text', text: '<system-reminder>context</system-reminder>' }] } },
+        { type: 'user/message', seq: 3, data: { content: [{ type: 'text', text: 'more<system-reminder>skills</system-reminder> words' }] } },
+        { type: 'assistant/message', seq: 4, data: { message: { content: [{ type: 'text', text: 'ready' }] } } },
+      ]
+      const agent = { session: { id: 'session-chat', ownEvents: () => events } }
+      const services: Record<string, unknown> = {
+        agents: {
+          get: () => agent,
+          create: async () => ({ agent, dispose: async () => {} }),
+          resume: async () => ({ agent, dispose: async () => {} }),
+        },
+        agentPresets: { mount: async () => ({}) },
+      }
+      const routes = new Map<string, Handler>()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => services[name],
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      const read = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(read.body).toEqual({
+        messages: [
+          { role: 'user', text: 'Reply with ready' },
+          { role: 'user', text: 'more words' },
+          { role: 'bot', text: 'ready' },
+        ],
+      })
+    } finally { await close() }
+  })
+})
