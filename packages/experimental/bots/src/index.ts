@@ -225,6 +225,8 @@ export class BotsService {
   private readonly chatTimeoutMs: number
   /** Route and model a bot session runs on; undefined leaves it to the profile. */
   private readonly agentOptions: { provider: string; model: string } | undefined
+  /** Live sessions this service opened, so an idle agent is not collected. */
+  private readonly handles = new Map<string, { agent: { session: { id: string } }; dispose: () => Promise<void> }>()
   /** Tail of the mutation queue. */
   private tail: Promise<unknown> = Promise.resolve()
 
@@ -333,12 +335,22 @@ export class BotsService {
    * The session mounts the profile's agent preset and carries the bot's
    * `BOT.md` and `MEMORY.md` as prompt sections, so every reply starts from the
    * bot's own instructions. The session id is remembered on the record, so a
-   * later open resumes the same conversation.
+   * later open resumes the same conversation, and the handle is held here so
+   * the agent is not collected between requests.
    * @param key - bot slug.
    * @returns the session to chat in.
    */
   async openChat(key: string): Promise<{ sessionId: SessionId }> {
     const record = await this.find(key)
+    return { sessionId: (await this.ensureChat(record)).sessionId }
+  }
+
+  /**
+   * Make the bot's session live, creating or resuming it as needed.
+   * @param record - the bot to open.
+   * @returns the live session id.
+   */
+  private async ensureChat(record: BotRecord): Promise<{ sessionId: SessionId }> {
     const agents = this.ctx.get('agents')
     const presets = this.ctx.get('agentPresets')
     if (agents === undefined || presets === undefined) {
@@ -350,13 +362,13 @@ export class BotsService {
     }
     const setup = async (agentCtx: Context): Promise<void> => {
       await presets.mount(agentCtx, this.agentPreset)
-      const files = await this.read(key)
+      const files = await this.read(record.name)
       const order = agentCtx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX')
       agentCtx.systemPrompt.section({
         name: 'bots:identity',
         order,
         interpolate: false,
-        text: `# ${record.name}\\n\\n${files.identity.trim()}`,
+        text: `# ${record.name}\n\n${files.identity.trim()}`,
       })
       const memory = memoryBody(files.memory)
       if (memory !== '') {
@@ -386,12 +398,25 @@ export class BotsService {
         setup,
       })
     const sessionId = handle.agent.session.id
+    // The handle owns the agent: dropping it lets the runtime collect an idle
+    // session between two requests, which would strand a queued prompt.
+    this.handles.set(String(sessionId), handle)
     await this.exclusive(async () => {
       const bots = await this.list()
       const updated: BotRecord = { ...record, sessionId: String(sessionId), updatedAt: Date.now() }
       await this.save(bots.map(bot => (bot.name === record.name ? updated : bot)))
     })
     return { sessionId }
+  }
+
+  /**
+   * Dispose every agent this service opened.
+   * @returns resolves once all are released.
+   */
+  async dispose(): Promise<void> {
+    const handles = [...this.handles.values()]
+    this.handles.clear()
+    await Promise.all(handles.map(handle => handle.dispose()))
   }
 
   /**
@@ -406,6 +431,11 @@ export class BotsService {
     const record = await this.find(key)
     const agents = this.ctx.get('agents')
     if (agents === undefined || record.sessionId === undefined) return { messages: [] }
+    // A session is persisted, not live: reopen it so history survives a restart.
+    const reopened = agents.get(brandString<SessionId>(record.sessionId)) === undefined
+      ? await this.ensureChat(record).then(() => true, () => false)
+      : true
+    if (!reopened) return { messages: [] }
     const agent = agents.get(brandString<SessionId>(record.sessionId))
     if (agent === undefined) return { messages: [] }
     const messages: ChatMessage[] = []
@@ -670,4 +700,6 @@ export function apply(ctx: Context, config: Config = {}): void {
   // set alone is refused: a service must be declared before it is provided.
   ctx.provide('bots', service)
   registerRoutes(ctx, service)
+  // Every agent this service opened is released with the row.
+  ctx.effect(() => () => service.dispose())
 }

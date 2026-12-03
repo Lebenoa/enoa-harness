@@ -868,3 +868,143 @@ describe('session route', () => {
     } finally { await close() }
   })
 })
+
+describe('reopening a cold session', () => {
+  it('resumes a persisted session so its history survives a restart', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const events = [{ type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: 'earlier' }] } }]
+      let live = false
+      const agent = { session: { id: 'session-cold', ownEvents: () => events } }
+      const resumes: string[] = []
+      const services: Record<string, unknown> = {
+        agents: {
+          get: () => (live ? agent : undefined),
+          create: async () => { throw new Error('unexpected create') },
+          resume: async (spec: { resumeSessionId: string; setup: (c: unknown) => Promise<void> }) => {
+            resumes.push(spec.resumeSessionId)
+            await spec.setup({ systemPrompt: { getSectionOrder: () => 0, section: () => () => {} } })
+            live = true
+            return { agent, dispose: async () => {} }
+          },
+        },
+        agentPresets: { mount: async () => ({}) },
+      }
+      const routes = new Map<string, Handler>()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => services[name],
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      // Persist a session id without a live agent, as after a restart.
+      const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: Record<string, unknown>[] }
+      stored.bots[0]!.sessionId = 'session-cold'
+      await import('node:fs/promises').then(fs => fs.writeFile(join(dir, 'bots.json'), JSON.stringify(stored), 'utf8'))
+
+      const read = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(resumes).toEqual(['session-cold'])
+      expect(read.body).toEqual({ messages: [{ role: 'user', text: 'earlier' }] })
+    } finally { await close() }
+  })
+
+  it('keeps the history empty when the session cannot be reopened', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const services: Record<string, unknown> = {
+        agents: {
+          get: () => undefined,
+          create: async () => { throw new Error('unexpected create') },
+          resume: async () => { throw new Error('session log is gone') },
+        },
+        agentPresets: { mount: async () => ({}) },
+      }
+      const routes = new Map<string, Handler>()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => services[name],
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: Record<string, unknown>[] }
+      stored.bots[0]!.sessionId = 'session-lost'
+      await import('node:fs/promises').then(fs => fs.writeFile(join(dir, 'bots.json'), JSON.stringify(stored), 'utf8'))
+      const read = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(read.body).toEqual({ messages: [] })
+    } finally { await close() }
+  })
+})
+
+describe('service disposal', () => {
+  it('releases every agent it opened', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const disposed: string[] = []
+      const services: Record<string, unknown> = {
+        agents: {
+          get: () => undefined,
+          create: async (spec: { sessionId: string; setup: (c: unknown) => Promise<void> }) => {
+            await spec.setup({ systemPrompt: { getSectionOrder: () => 0, section: () => () => {} } })
+            return { agent: { session: { id: spec.sessionId } }, dispose: async () => { disposed.push(spec.sessionId) } }
+          },
+          resume: async () => { throw new Error('unexpected resume') },
+        },
+        agentPresets: { mount: async () => ({}) },
+      }
+      const routes = new Map<string, Handler>()
+      const disposers: (() => unknown)[] = []
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => { const value = factory(); disposers.push(value as () => unknown); return () => {} },
+        provide: () => {},
+        get: (name: string) => services[name],
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      // The service's own disposer is the one returned by its effect.
+      const release = disposers.at(-1) as () => Promise<void>
+      await release()
+      expect(disposed).toHaveLength(1)
+    } finally { await close() }
+  })
+
+  it('passes the configured route when it resumes a cold session', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const captured: Record<string, unknown>[] = []
+      const agent = { session: { id: 'session-cold', ownEvents: () => [] } }
+      const services: Record<string, unknown> = {
+        agents: {
+          get: () => undefined,
+          create: async () => { throw new Error('unexpected create') },
+          resume: async (spec: Record<string, unknown>) => {
+            captured.push(spec)
+            const setup = spec.setup as (scope: unknown) => Promise<void>
+            await setup({ systemPrompt: { getSectionOrder: () => 0, section: () => () => {} } })
+            return { agent, dispose: async () => {} }
+          },
+        },
+        agentPresets: { mount: async () => ({}) },
+      }
+      const routes = new Map<string, Handler>()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => services[name],
+      }
+      apply(ctx as never, { dataDir: dir, provider: 'lebenoa', model: 'test-model' })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: Record<string, unknown>[] }
+      stored.bots[0]!.sessionId = 'session-cold'
+      await import('node:fs/promises').then(fs => fs.writeFile(join(dir, 'bots.json'), JSON.stringify(stored), 'utf8'))
+      await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(captured[0]?.agentOptions).toEqual({ provider: 'lebenoa', model: 'test-model' })
+    } finally { await close() }
+  })
+})
