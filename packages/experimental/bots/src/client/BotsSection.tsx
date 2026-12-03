@@ -1,9 +1,11 @@
 /**
- * The sidebar rows: one per bot, with an avatar and its name, shown above the
- * workspace region.
+ * The sidebar bot group: a collapsible header over one row per bot, above the
+ * workspace region. The header keeps the rows out of the way when a profile has
+ * many bots; the choice survives a reload per browser.
  */
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { BotAvatar } from './BotAvatar.tsx'
 import type { BotsKey } from './locales.ts'
 import css from './BotsSection.module.css'
@@ -28,14 +30,33 @@ export interface BotsSectionOwnerProps {
   open: () => void
 }
 
+/** Storage key holding whether the group is open, per browser. */
+const EXPANDED_KEY = 'bots.sidebar.expanded'
+/** Region the header controls. */
+const ROWS_ID = 'dsh-bots-sidebar-rows'
+
 /**
- * List the bots above the workspaces.
+ * Read the remembered state; storage can refuse and a first visit has none.
+ * @returns whether the group starts open.
+ */
+function readExpanded(): boolean {
+  try {
+    return window.localStorage.getItem(EXPANDED_KEY) !== '0'
+  } catch {
+    // Storage refused: a first visit shows the rows.
+    return true
+  }
+}
+
+/**
+ * List the bots above the workspaces, under a collapsible group header.
  * @param props - translated copy plus the owner's open callback.
  * @returns the section, or null when no bot exists.
  */
 export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerProps>): React.ReactNode {
   const { t, open, wide = true } = props
   const [bots, setBots] = useState<Row[] | null>(null)
+  const [expanded, setExpanded] = useState(readExpanded)
 
   useEffect(() => {
     // An object holds the flag so narrowing inside the callback cannot hide the check.
@@ -54,26 +75,62 @@ export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerPr
     return () => { state.live = false }
   }, [])
 
+  const toggle = useCallback(() => {
+    setExpanded((current) => {
+      const next = !current
+      try {
+        window.localStorage.setItem(EXPANDED_KEY, next ? '1' : '0')
+      } catch {
+        // The group still toggles for this page when storage refuses the write.
+      }
+      return next
+    })
+  }, [])
+
   if (bots === null || bots.length === 0) return null
+
+  const rows = (
+    <ul className={css.rows} id={ROWS_ID}>
+      {bots.map(bot => (
+        <li key={bot.name}>
+          <button
+            type="button"
+            className={css.row}
+            title={wide ? undefined : bot.name}
+            aria-label={wide ? undefined : bot.name}
+            onClick={() => { open?.() }}
+          >
+            <BotAvatar name={bot.name} />
+            {wide ? <span className={css.name}>{bot.name}</span> : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+
+  // The rail has one icon column; a group header would not fit there.
+  if (!wide) {
+    return (
+      <section className={css.section} aria-label={t('sectionLabel')}>
+        {rows}
+      </section>
+    )
+  }
 
   return (
     <section className={css.section} aria-label={t('sectionLabel')}>
-      <ul className={css.rows}>
-        {bots.map(bot => (
-          <li key={bot.name}>
-            <button
-              type="button"
-              className={css.row}
-              title={wide ? undefined : bot.name}
-              aria-label={wide ? undefined : bot.name}
-              onClick={() => { open?.() }}
-            >
-              <BotAvatar name={bot.name} />
-              {wide ? <span className={css.name}>{bot.name}</span> : null}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <button
+        type="button"
+        className={css.group}
+        aria-expanded={expanded}
+        aria-controls={ROWS_ID}
+        onClick={toggle}
+      >
+        <span className={expanded ? css.chevronOpen : css.chevron}>{<IconChevronDownOutlineRegular />}</span>
+        <span className={css.groupLabel}>{t('sectionLabel')}</span>
+        <span className={css.count}>{bots.length}</span>
+      </button>
+      {expanded ? rows : null}
     </section>
   )
 }

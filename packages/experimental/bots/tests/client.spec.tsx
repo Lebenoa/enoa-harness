@@ -74,6 +74,8 @@ function routeFetch(routes: RouteAnswers): void {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  // The group remembers its state per browser, so one test must not seed the next.
+  window.localStorage.clear()
   cleanup()
 })
 
@@ -386,7 +388,8 @@ describe('entry wiring and quiet states', () => {
     stubFetch({ bots: [{ name: 'scout', role: '' }] })
     const view = render(<BotsSection {...{ t, open }} />)
     await act(async () => {})
-    await act(async () => { fireEvent.click(view.container.querySelector('button')!) })
+    const row = view.container.querySelector('#dsh-bots-sidebar-rows button')!
+    await act(async () => { fireEvent.click(row) })
     expect(open).toHaveBeenCalledOnce()
   })
 
@@ -455,5 +458,74 @@ describe('collapsed rail', () => {
     expect(row.getAttribute('title')).toBe('scout')
     // The rail shows the avatar only; the name would not fit.
     expect(view.container.textContent).toBe('S')
+  })
+})
+
+describe('bot group accordion', () => {
+  /** The group header button. */
+  function header(container: HTMLElement): HTMLButtonElement {
+    return container.querySelector('button[aria-controls="dsh-bots-sidebar-rows"]') as HTMLButtonElement
+  }
+
+  it('starts open with the count and closes on the header', async () => {
+    stubFetch({ bots: [{ name: 'scout', role: '' }, { name: 'atlas', role: 'docs' }] })
+    const view = render(<BotsSection {...{ t }} />)
+    await act(async () => {})
+    const group = header(view.container)
+    expect(group.getAttribute('aria-expanded')).toBe('true')
+    expect(group.textContent).toContain('Bots')
+    expect(group.textContent).toContain('2')
+    expect(view.container.querySelector('#dsh-bots-sidebar-rows')).not.toBeNull()
+
+    await act(async () => { fireEvent.click(group) })
+    expect(header(view.container).getAttribute('aria-expanded')).toBe('false')
+    expect(view.container.querySelector('#dsh-bots-sidebar-rows')).toBeNull()
+  })
+
+  it('remembers a closed group for the next visit', async () => {
+    stubFetch({ bots: [{ name: 'scout', role: '' }] })
+    const view = render(<BotsSection {...{ t }} />)
+    await act(async () => {})
+    await act(async () => { fireEvent.click(header(view.container)) })
+    expect(window.localStorage.getItem('bots.sidebar.expanded')).toBe('0')
+    view.unmount()
+
+    const again = render(<BotsSection {...{ t }} />)
+    await act(async () => {})
+    expect(header(again.container).getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('starts open when storage is refused, and still toggles', async () => {
+    // Replace the whole store: jsdom's Storage proxy ignores a method spy.
+    vi.stubGlobal('localStorage', {
+      getItem() { throw new Error('denied') },
+      setItem() { throw new Error('denied') },
+    })
+    stubFetch({ bots: [{ name: 'scout', role: '' }] })
+    const view = render(<BotsSection {...{ t }} />)
+    await act(async () => {})
+    expect(header(view.container).getAttribute('aria-expanded')).toBe('true')
+    await act(async () => { fireEvent.click(header(view.container)) })
+    expect(header(view.container).getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('hides the header in the rail', async () => {
+    stubFetch({ bots: [{ name: 'scout', role: '' }] })
+    const view = render(<BotsSection {...{ t, wide: false }} />)
+    await act(async () => {})
+    expect(view.container.querySelector('button[aria-controls="dsh-bots-sidebar-rows"]')).toBeNull()
+  })
+})
+
+describe('bot group reopening', () => {
+  it('writes the open state back when a closed group is expanded', async () => {
+    window.localStorage.setItem('bots.sidebar.expanded', '0')
+    stubFetch({ bots: [{ name: 'scout', role: '' }] })
+    const view = render(<BotsSection {...{ t }} />)
+    await act(async () => {})
+    const group = view.container.querySelector('button[aria-controls="dsh-bots-sidebar-rows"]') as HTMLButtonElement
+    expect(group.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => { fireEvent.click(group) })
+    expect(window.localStorage.getItem('bots.sidebar.expanded')).toBe('1')
   })
 })

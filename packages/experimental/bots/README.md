@@ -42,7 +42,7 @@ All five require an authenticated peer. Creating is refused for a duplicate name
 | `dataDir` | `<home>/bots` | Registry and bot homes |
 | `maxMemoryChars` | `4000` | Largest accepted `MEMORY.md` |
 
-The browser half contributes a sidebar navigation entry, one panel keyed `bots`, and the rows above the workspace region. The panel is a two-column page: the registry on the left, the open bot's `BOT.md` and `MEMORY.md` on the right. Creating happens in a **New bot** dialog: the name as the dialog's heading, a description of what the bot is and does, and the computer and agent its runs start from. The chosen ids are stored on the record as `computer` and `agent`, so a bot keeps them across reloads; a record written before those choices existed stays valid without them.
+The browser half contributes a sidebar navigation entry, one panel keyed `bots`, and the rows above the workspace region, under a **Bots** group header that collapses and remembers the choice per browser. The panel is a two-column page: the registry on the left, the open bot's `BOT.md` and `MEMORY.md` on the right. Creating happens in a **New bot** dialog: the name as the dialog's heading, a description of what the bot is and does, and the computer and agent its runs start from. The chosen ids are stored on the record as `computer` and `agent`, so a bot keeps them across reloads; a record written before those choices existed stays valid without them.
 
 ## Understand the implementation
 
