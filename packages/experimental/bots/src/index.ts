@@ -10,9 +10,16 @@
  * @module @deepseek-ai/dsh-bots
  */
 
+import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+// Type-only: loads the `agents`, `agentPresets` and `systemPrompt` service declarations.
+import type {} from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
+import type {} from '@deepseek-ai/dsh-system-prompt'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
@@ -63,6 +70,8 @@ export interface BotRecord {
   computer?: BotOption | undefined
   /** Which agent composition it starts from; absent on older records. */
   agent?: BotOption | undefined
+  /** Session the bot chats in; created on first open, absent until then. */
+  sessionId?: string | undefined
 }
 
 
@@ -72,12 +81,15 @@ export interface Config {
   dataDir?: string
   /** Largest accepted `MEMORY.md`; a note that would exceed it is refused. */
   maxMemoryChars?: number
+  /** Agent composition a bot session mounts; the profile default when absent. */
+  agentPreset?: string
 }
 
 /** Loader validation for the configurable pieces. */
 export const Config: z<Config> = z.object({
   dataDir: z.string().description('registry and bot homes; defaults to <home>/bots'),
   maxMemoryChars: z.number().description('largest accepted MEMORY.md, in characters'),
+  agentPreset: z.string().description('agent composition a bot session mounts; the profile default when absent'),
 })
 
 /** Durable-file validation: a corrupt registry must fail loudly, not silently reset. */
@@ -90,11 +102,21 @@ const recordSchema = zod.object({
   updatedAt: zod.number(),
   computer: optionSchema.optional(),
   agent: optionSchema.optional(),
+  sessionId: zod.string().min(1).optional(),
 })
 const snapshotSchema = zod.object({ version: zod.literal(1), bots: zod.array(recordSchema) })
 
 /** The routes mount only where a Web server can carry them. */
 export const inject = ['webServer']
+
+/**
+ * Read a memory file without its scaffold heading.
+ * @param text - the file's contents.
+ * @returns the notes, or an empty string when only the heading is present.
+ */
+function memoryBody(text: string): string {
+  return text.replace(/^#\s*Memory\b/u, '').trim()
+}
 
 /** Failure raised at the panel boundary. */
 export class BotError extends Error {
@@ -102,7 +124,7 @@ export class BotError extends Error {
    * @param message - actionable description of the refusal.
    * @param code - stable machine-routable classification.
    */
-  constructor(message: string, readonly code: 'duplicate-name' | 'unknown-bot' | 'registry') {
+  constructor(message: string, readonly code: 'duplicate-name' | 'unknown-bot' | 'registry' | 'chat-unavailable') {
     super(message)
     this.name = 'BotError'
   }
@@ -158,6 +180,8 @@ export class BotsService {
   private readonly root: string
   /** Largest accepted memory file. */
   private readonly maxMemoryChars: number
+  /** Preset a bot session mounts; undefined uses the profile default. */
+  private readonly agentPreset: string | undefined
   /** Tail of the mutation queue. */
   private tail: Promise<unknown> = Promise.resolve()
 
@@ -168,6 +192,7 @@ export class BotsService {
   constructor(readonly ctx: Context, config: Config) {
     this.root = config.dataDir ?? join(dshHomePath(), 'bots')
     this.maxMemoryChars = config.maxMemoryChars ?? 4000
+    this.agentPreset = config.agentPreset
   }
 
   /**
@@ -253,6 +278,66 @@ export class BotsService {
       await this.save([...bots, record])
       return record
     })
+  }
+
+  /**
+   * Open the session a bot chats in, creating it on first use.
+   *
+   * The session mounts the profile's agent preset and carries the bot's
+   * `BOT.md` and `MEMORY.md` as prompt sections, so every reply starts from the
+   * bot's own instructions. The session id is remembered on the record, so a
+   * later open resumes the same conversation.
+   * @param key - bot slug.
+   * @returns the session to chat in.
+   */
+  async openChat(key: string): Promise<{ sessionId: SessionId }> {
+    const record = await this.find(key)
+    const agents = this.ctx.get('agents')
+    const presets = this.ctx.get('agentPresets')
+    if (agents === undefined || presets === undefined) {
+      throw new BotError('this profile has no agent runtime, so a bot cannot chat here', 'chat-unavailable')
+    }
+    const existing = record.sessionId === undefined ? undefined : brandString<SessionId>(record.sessionId)
+    if (existing !== undefined && agents.get(existing) !== undefined) {
+      return { sessionId: existing }
+    }
+    const setup = async (agentCtx: Context): Promise<void> => {
+      await presets.mount(agentCtx, this.agentPreset)
+      const files = await this.read(key)
+      const order = agentCtx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX')
+      agentCtx.systemPrompt.section({
+        name: 'bots:identity',
+        order,
+        interpolate: false,
+        text: `# ${record.name}\\n\\n${files.identity.trim()}`,
+      })
+      const memory = memoryBody(files.memory)
+      if (memory !== '') {
+        agentCtx.systemPrompt.section({
+          name: 'bots:memory',
+          order: order + 1,
+          interpolate: false,
+          text: memory,
+        })
+      }
+    }
+    const handle = existing === undefined
+      ? await agents.create({
+        sessionId: brandString<SessionId>(`session-${randomUUID()}`),
+        meta: {
+          cwd: record.home,
+          ...(this.agentPreset === undefined ? {} : { agentPreset: this.agentPreset }),
+        },
+        setup,
+      })
+      : await agents.resume({ resumeSessionId: existing, setup })
+    const sessionId = handle.agent.session.id
+    await this.exclusive(async () => {
+      const bots = await this.list()
+      const updated: BotRecord = { ...record, sessionId: String(sessionId), updatedAt: Date.now() }
+      await this.save(bots.map(bot => (bot.name === record.name ? updated : bot)))
+    })
+    return { sessionId }
   }
 
   /**
@@ -406,6 +491,17 @@ function registerRoutes(ctx: Context, service: BotsService): void {
       sendJson(res, 200, service.options())
     }),
   }), 'bots: options')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    auth: 'required',
+    path: `${BOTS_ROUTE}/chat`,
+    handler: guard(async (req, res) => {
+      const body = await readJsonBody(req)
+      const { sessionId } = await service.openChat(textOf(body.bot))
+      sendJson(res, 200, { sessionId })
+    }),
+  }), 'bots: chat')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',

@@ -34,6 +34,7 @@ Mount the plugin beside a Web server; the browser half ships in the same package
 | `POST /bots/api/create` | Registers a bot and scaffolds its home; the only way a bot appears |
 | `GET /bots/api/bot?name=` | Reads one bot's `BOT.md` and `MEMORY.md` |
 | `POST /bots/api/remember` | Appends one durable note to a bot's memory |
+| `POST /bots/api/chat` | Opens (or resumes) the session the bot chats in, seeded with its two files |
 
 All five require an authenticated peer. Creating is refused for a duplicate name, and a note that would push `MEMORY.md` past `maxMemoryChars` is refused rather than truncated.
 
@@ -59,6 +60,7 @@ None; this package neither assembles nor sends a provider request.
 ## Known Limitations and Deferred Work
 
 - The panel lists bots and their two files; rooms, delegated runs, and a per-bot token total are not part of this package.
+- Chat is one session per bot, opened from the Host; the panel's chat view and prompt wiring land in the next slice.
 - The dialog offers one computer (this Host) and one agent (the default composition); picking among several needs a Host that reports them.
 - A bot has no avatar image and no template: the dialog shows a generated initial, and a new bot starts from the scaffolded `BOT.md`.
 - Creating and remembering are the only writes; removing a bot and editing `BOT.md` from the panel are deferred.

@@ -36,6 +36,8 @@ function mount(dir: string): Map<string, Handler> {
       if (provided.has(name)) throw new Error(`${name} is already provided`)
       provided.set(name, value)
     },
+    // No agent runtime in the plain mount: chat refuses with a clear message.
+    get: () => undefined,
   }
   apply(ctx as never, { dataDir: dir })
   if (!provided.has('bots')) throw new Error('the plugin did not provide the bots service')
@@ -85,6 +87,7 @@ describe('panel routes', () => {
       expect([...mount(dir).keys()].sort()).toEqual([
         `${BOTS_ROUTE}/bot`,
         `${BOTS_ROUTE}/bots`,
+        `${BOTS_ROUTE}/chat`,
         `${BOTS_ROUTE}/create`,
         `${BOTS_ROUTE}/options`,
         `${BOTS_ROUTE}/remember`,
@@ -401,5 +404,173 @@ describe('host platform label', () => {
       Object.defineProperty(process, 'platform', { value: original, configurable: true })
       await close()
     }
+  })
+})
+
+describe('bot chat session', () => {
+  /** A stubbed agent runtime around one created session. */
+  function chatServices(): {
+    services: Record<string, unknown>
+    created: { sessionId?: string; preset?: string | undefined; sections: { name: string; text: string }[] }[]
+    resumed: string[]
+    live: Map<string, unknown>
+  } {
+    const created: { sessionId?: string; preset?: string | undefined; sections: { name: string; text: string }[] }[] = []
+    const resumed: string[] = []
+    const live = new Map<string, unknown>()
+    const services: Record<string, unknown> = {
+      agents: {
+        get: (id: string) => live.get(id),
+        create: async (options: { sessionId: string; setup: (ctx: unknown) => Promise<void> }) => {
+          const record: { sessionId: string; preset?: string; sections: { name: string; text: string }[] } = {
+            sessionId: options.sessionId,
+            sections: [],
+          }
+          created.push(record)
+          await options.setup({
+            systemPrompt: {
+              getSectionOrder: () => 100,
+              section: (entry: { name: string; text: string }) => {
+                record.sections.push({ name: entry.name, text: entry.text })
+                return () => {}
+              },
+            },
+          })
+          live.set(options.sessionId, {})
+          return { agent: { session: { id: options.sessionId } }, dispose: async () => {} }
+        },
+        resume: async (options: { resumeSessionId: string; setup: (ctx: unknown) => Promise<void> }) => {
+          resumed.push(options.resumeSessionId)
+          await options.setup({
+            systemPrompt: {
+              getSectionOrder: () => 100,
+              section: () => () => {},
+            },
+          })
+          return { agent: { session: { id: options.resumeSessionId } }, dispose: async () => {} }
+        },
+      },
+      agentPresets: {
+        mount: async (_ctx: unknown, id?: string) => {
+          const last = created.at(-1)
+          if (last !== undefined) last.preset = id
+          return {}
+        },
+      },
+    }
+    return { services, created, resumed, live }
+  }
+
+  it('creates the session with the bot instructions as prompt sections', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = new Map<string, Handler>()
+      const harness = chatServices()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => harness.services[name],
+      }
+      apply(ctx as never, { dataDir: dir, agentPreset: 'reviewer' })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout', role: 'watches CI' } })
+      await call(routes.get(`${BOTS_ROUTE}/remember`)!, { body: { bot: 'scout', note: 'Flaky: auth' } })
+
+      const opened = await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      expect(opened.status).toBe(200)
+      expect(opened.body.sessionId).toMatch(/^session-/u)
+      const session = harness.created[0]!
+      expect(session.preset).toBe('reviewer')
+      expect(session.sections.map(section => section.name)).toEqual(['bots:identity', 'bots:memory'])
+      expect(session.sections[0]!.text).toContain('watches CI')
+      expect(session.sections[1]!.text).toContain('Flaky: auth')
+
+      // A second open resumes the same conversation instead of starting another.
+      const again = await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      expect(again.body.sessionId).toBe(opened.body.sessionId)
+      expect(harness.created).toHaveLength(1)
+    } finally { await close() }
+  })
+
+  it('resumes a remembered session that is no longer live', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = new Map<string, Handler>()
+      const harness = chatServices()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => harness.services[name],
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const first = await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      harness.live.clear()
+
+      const second = await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      expect(second.body.sessionId).toBe(first.body.sessionId)
+      expect(harness.resumed).toEqual([first.body.sessionId])
+    } finally { await close() }
+  })
+
+  it('skips the memory section for a bot that has none', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = new Map<string, Handler>()
+      const harness = chatServices()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => harness.services[name],
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      expect(harness.created[0]!.sections.map(section => section.name)).toEqual(['bots:identity'])
+    } finally { await close() }
+  })
+
+  it('refuses to chat where the profile has no agent runtime', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mount(dir)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const refused = await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/no agent runtime/u) } })
+    } finally { await close() }
+  })
+})
+describe('chat session alongside other bots', () => {
+  it('records the session on one bot and leaves the others untouched', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = new Map<string, Handler>()
+      const created: string[] = []
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => name === 'agents'
+          ? {
+            get: () => undefined,
+            create: async (options: { sessionId: string; setup: (c: unknown) => Promise<void> }) => {
+              created.push(options.sessionId)
+              return { agent: { session: { id: options.sessionId } }, dispose: async () => {} }
+            },
+            resume: async () => { throw new Error('unexpected resume') },
+          }
+          : name === 'agentPresets' ? { mount: async () => ({}) } : undefined,
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'atlas' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+
+      const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: { name: string; sessionId?: string }[] }
+      expect(stored.bots.find(bot => bot.name === 'scout')?.sessionId).toBe(created[0])
+      expect(stored.bots.find(bot => bot.name === 'atlas')?.sessionId).toBeUndefined()
+    } finally { await close() }
   })
 })
