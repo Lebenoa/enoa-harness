@@ -89,6 +89,7 @@ describe('panel routes', () => {
         `${BOTS_ROUTE}/bots`,
         `${BOTS_ROUTE}/chat`,
         `${BOTS_ROUTE}/create`,
+        `${BOTS_ROUTE}/messages`,
         `${BOTS_ROUTE}/options`,
         `${BOTS_ROUTE}/remember`,
         `${BOTS_ROUTE}/send`,
@@ -746,6 +747,110 @@ describe('answering edge cases', () => {
       await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
       const refused = await call(routes.get(`${BOTS_ROUTE}/send`)!, { body: { bot: 'scout', text: 'go' } })
       expect(refused).toMatchObject({ status: 400, body: { error: expect.stringMatching(/not live/u) } })
+    } finally { await close() }
+  })
+})
+describe('reading the exchange', () => {
+  /** Mount with a session that already holds messages. */
+  function mountHistory(dir: string, events: unknown[], live = true): Map<string, Handler> {
+    const agent = { session: { id: 'session-chat', ownEvents: () => events } }
+    const services: Record<string, unknown> = {
+      agents: {
+        get: () => (live ? agent : undefined),
+        create: async () => ({ agent, dispose: async () => {} }),
+        resume: async () => ({ agent, dispose: async () => {} }),
+      },
+      agentPresets: { mount: async () => ({}) },
+    }
+    const routes = new Map<string, Handler>()
+    const ctx = {
+      webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+      effect: (factory: () => unknown) => factory(),
+      provide: () => {},
+      get: (name: string) => services[name],
+    }
+    apply(ctx as never, { dataDir: dir })
+    return routes
+  }
+
+  it('returns the text both sides wrote, in log order', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mountHistory(dir, [
+        { type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: 'hello' }] } },
+        { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: 'hi there' }] } } },
+        { type: 'tool/result', seq: 3, data: {} },
+        { type: 'user/message', seq: 4, data: { content: [{ type: 'image' }] } },
+      ])
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      const read = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(read.body).toEqual({ messages: [{ role: 'user', text: 'hello' }, { role: 'bot', text: 'hi there' }] })
+    } finally { await close() }
+  })
+
+  it('returns nothing before the bot has a session', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mountHistory(dir, [])
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      const read = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(read.body).toEqual({ messages: [] })
+    } finally { await close() }
+  })
+
+  it('returns nothing when the session is not live', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const routes = mountHistory(dir, [], false)
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      // Record a session id without a live agent, as after a restart.
+      const stored = JSON.parse(await readFile(join(dir, 'bots.json'), 'utf8')) as { bots: Record<string, unknown>[] }
+      stored.bots[0]!.sessionId = 'session-gone'
+      await import('node:fs/promises').then(fs => fs.writeFile(join(dir, 'bots.json'), JSON.stringify(stored), 'utf8'))
+      const read = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(read.body).toEqual({ messages: [] })
+    } finally { await close() }
+  })
+})
+
+describe('transcript and route edge cases', () => {
+  it('skips non-object parts and empty assistant messages, and answers without a bot parameter', async () => {
+    const { dir, close } = await dataDir()
+    try {
+      const events = [
+        { type: 'user/message', seq: 1, data: { content: ['not-a-part', { type: 'text', text: 'hello' }] } },
+        { type: 'assistant/message', seq: 2, data: { message: { content: [] } } },
+      ]
+      const agent = { session: { id: 'session-chat', ownEvents: () => events } }
+      const services: Record<string, unknown> = {
+        agents: {
+          get: () => agent,
+          create: async () => ({ agent, dispose: async () => {} }),
+          resume: async () => ({ agent, dispose: async () => {} }),
+        },
+        agentPresets: { mount: async () => ({}) },
+      }
+      const routes = new Map<string, Handler>()
+      const ctx = {
+        webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
+        effect: (factory: () => unknown) => factory(),
+        provide: () => {},
+        get: (name: string) => services[name],
+      }
+      apply(ctx as never, { dataDir: dir })
+      await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })
+      await call(routes.get(`${BOTS_ROUTE}/chat`)!, { body: { bot: 'scout' } })
+      const read = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages?bot=scout` })
+      expect(read.body).toEqual({ messages: [{ role: 'user', text: 'hello' }] })
+
+      // No bot parameter, and no url at all: both fall back instead of throwing.
+      const noBot = await call(routes.get(`${BOTS_ROUTE}/messages`)!, { url: `${BOTS_ROUTE}/messages` })
+      expect(noBot.status).toBe(400)
+      const bare = Object.assign((async function* () {})(), { method: 'GET' })
+      let body = ''
+      await routes.get(`${BOTS_ROUTE}/messages`)!(bare, { writeHead: () => {}, end: (value: string) => { body = value } } as never)
+      expect(JSON.parse(body)).toMatchObject({ error: expect.stringMatching(/at least one letter or digit/u) })
     } finally { await close() }
   })
 })

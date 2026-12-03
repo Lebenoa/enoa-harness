@@ -57,6 +57,14 @@ export interface BotOption {
   label: string
 }
 
+/** One exchange as the chat page renders it. */
+export interface ChatMessage {
+  /** Who wrote it. */
+  role: 'user' | 'bot'
+  /** The text body. */
+  text: string
+}
+
 /** One registered bot. */
 export interface BotRecord {
   /** Lower-case slug, also the home directory name. */
@@ -125,6 +133,22 @@ function memoryBody(text: string): string {
 }
 
 /**
+ * Read the text parts of a message body.
+ * @param content - the message content parts.
+ * @returns the joined text, trimmed.
+ */
+function contentText(content: readonly unknown[]): string {
+  return content
+    .map((part) => {
+      if (typeof part !== 'object' || part === null) return ''
+      const candidate = part as { type?: unknown; text?: unknown }
+      return candidate.type === 'text' && typeof candidate.text === 'string' ? candidate.text : ''
+    })
+    .join('\n')
+    .trim()
+}
+
+/**
  * Read the assistant text that landed after a marker.
  * @param events - the session's own events, in log order.
  * @param after - sequence the prompt was sent at.
@@ -134,10 +158,7 @@ function assistantText(events: readonly SessionEvent[], after: number): string |
   const event = [...events].reverse().find(candidate =>
     candidate.type === 'assistant/message' && candidate.seq > after)
   if (event?.type !== 'assistant/message') return undefined
-  const text = event.data.message.content
-    .map(part => (part.type === 'text' ? part.text : ''))
-    .join('\n')
-    .trim()
+  const text = contentText(event.data.message.content)
   return text === '' ? undefined : text
 }
 
@@ -370,6 +391,33 @@ export class BotsService {
   }
 
   /**
+   * Read the exchange so far, as the chat page renders it.
+   *
+   * Only the text the two parties wrote is returned: system, developer and tool
+   * traffic stay in the session log.
+   * @param key - bot slug.
+   * @returns the messages in log order, empty before the first open.
+   */
+  async messages(key: string): Promise<{ messages: ChatMessage[] }> {
+    const record = await this.find(key)
+    const agents = this.ctx.get('agents')
+    if (agents === undefined || record.sessionId === undefined) return { messages: [] }
+    const agent = agents.get(brandString<SessionId>(record.sessionId))
+    if (agent === undefined) return { messages: [] }
+    const messages: ChatMessage[] = []
+    for (const event of agent.session.ownEvents()) {
+      if (event.type === 'user/message') {
+        const text = contentText(event.data.content)
+        if (text !== '') messages.push({ role: 'user', text })
+      } else if (event.type === 'assistant/message') {
+        const text = contentText(event.data.message.content)
+        if (text !== '') messages.push({ role: 'bot', text })
+      }
+    }
+    return { messages }
+  }
+
+  /**
    * Send one message to a bot and wait for its answer.
    *
    * The prompt goes through the session controller, the same path the chat
@@ -579,6 +627,16 @@ function registerRoutes(ctx: Context, service: BotsService): void {
       sendJson(res, 200, { reply })
     }),
   }), 'bots: send')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    auth: 'required',
+    path: `${BOTS_ROUTE}/messages`,
+    handler: guard(async (req, res) => {
+      const url = new URL(req.url ?? '/', 'http://localhost')
+      sendJson(res, 200, await service.messages(url.searchParams.get('bot') ?? ''))
+    }),
+  }), 'bots: messages')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',

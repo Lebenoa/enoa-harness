@@ -529,3 +529,181 @@ describe('bot group reopening', () => {
     expect(window.localStorage.getItem('bots.sidebar.expanded')).toBe('1')
   })
 })
+
+describe('chat with a bot', () => {
+  /** Answer each route: registry, files, history, send. */
+  function chatFetch(routes: { history?: unknown; reply?: unknown; sendStatus?: number }): void {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/messages')) return { ok: true, status: 200, json: async () => routes.history }
+      if (url.includes('/send')) {
+        return { ok: (routes.sendStatus ?? 200) === 200, status: routes.sendStatus ?? 200, json: async () => routes.reply }
+      }
+      if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => ({ name: 'scout', identity: 'BOT', memory: 'MEMORY' }) }
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+  }
+
+  /** Open the first row. */
+  async function openRow(container: HTMLElement): Promise<void> {
+    const row = [...container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
+    await act(async () => { fireEvent.click(row) })
+  }
+
+  it('renders the exchange already on record', async () => {
+    chatFetch({ history: { messages: [{ role: 'user', text: 'hello' }, { role: 'bot', text: 'hi there' }] } })
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    expect(view.container.textContent).toContain('hello')
+    expect(view.container.textContent).toContain('hi there')
+  })
+
+  it('invites the first message when nothing is on record', async () => {
+    chatFetch({ history: { messages: [] } })
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    expect(view.container.textContent).toContain(en.chatEmpty)
+  })
+
+  it('sends a message and renders the answer', async () => {
+    chatFetch({ history: { messages: [] }, reply: { reply: 'On it.' } })
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    await act(async () => { fireEvent.change(field, { target: { value: 'check the queue' } }) })
+    await act(async () => { fireEvent.click([...view.container.querySelectorAll('button')].find(button => button.textContent === en.send)!) })
+    expect(view.container.textContent).toContain('check the queue')
+    expect(view.container.textContent).toContain('On it.')
+  })
+
+  it('shows that the bot is thinking and keeps send disabled', async () => {
+    let release: (value: unknown) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/messages')) return { ok: true, status: 200, json: async () => ({ messages: [] }) }
+      if (url.includes('/send')) return new Promise((resolve) => { release = resolve })
+      if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => ({ name: 'scout', identity: 'BOT', memory: 'MEMORY' }) }
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
+    await act(async () => { fireEvent.click([...view.container.querySelectorAll('button')].find(button => button.textContent === en.send)!) })
+    expect(view.container.textContent).toContain(en.thinking)
+    await act(async () => { release({ ok: true, status: 200, json: async () => ({ reply: 'done' }) }) })
+    expect(view.container.textContent).toContain('done')
+  })
+
+  it('reports a failed send', async () => {
+    chatFetch({ history: { messages: [] }, reply: { error: 'no model configured' } })
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
+    await act(async () => { fireEvent.click([...view.container.querySelectorAll('button')].find(button => button.textContent === en.send)!) })
+    expect(view.container.textContent).toContain('no model configured')
+  })
+
+  it('sends on Enter', async () => {
+    chatFetch({ history: { messages: [] }, reply: { reply: 'answered' } })
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
+    expect(view.container.textContent).toContain('answered')
+  })
+
+  it('keeps an unreadable history empty instead of failing the page', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/messages')) return { ok: false, status: 500, json: async () => ({}) }
+      if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => ({ name: 'scout', identity: 'BOT', memory: 'MEMORY' }) }
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    await openRow(view.container)
+    expect(view.container.textContent).toContain(en.chatEmpty)
+  })
+})
+
+describe('chat guards', () => {
+  it('ignores an empty draft and reports a refusal without a message', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/messages')) return { ok: true, status: 200, json: async () => ({ messages: [] }) }
+      if (url.includes('/send')) return { ok: false, status: 429, json: async () => ({}) }
+      if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => ({ name: 'scout', identity: 'BOT', memory: 'MEMORY' }) }
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
+    await act(async () => { fireEvent.click(row) })
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    // Whitespace-only: Enter must not post anything.
+    await act(async () => { fireEvent.change(field, { target: { value: '   ' } }) })
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
+    const calls = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls
+    expect(calls.some(([url]) => url.includes('/send'))).toBe(false)
+
+    // A refusal that carries no message falls back to the status code.
+    await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
+    expect(view.container.textContent).toContain('429')
+  })
+})
+
+describe('chat reply and keyboard edges', () => {
+  /** Answer by route, with a controllable send response. */
+  function mountSend(sendResponse: () => Promise<unknown>): void {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/messages')) return { ok: true, status: 200, json: async () => ({ messages: [] }) }
+      if (url.includes('/send')) return sendResponse()
+      if (url.includes('/bot?')) return { ok: true, status: 200, json: async () => ({ name: 'scout', identity: 'BOT', memory: 'MEMORY' }) }
+      return { ok: true, status: 200, json: async () => ({ bots: [{ name: 'scout', role: '' }] }) }
+    }))
+  }
+
+  it('accepts a success that carries no reply text', async () => {
+    mountSend(async () => ({ ok: true, status: 200, json: async () => ({}) }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
+    await act(async () => { fireEvent.click(row) })
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
+    // The exchange keeps the user's line; an empty answer adds nothing readable.
+    expect(view.container.textContent).toContain('go')
+  })
+
+  it('lets Shift+Enter break the line instead of sending', async () => {
+    mountSend(async () => ({ ok: true, status: 200, json: async () => ({ reply: 'unused' }) }))
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
+    await act(async () => { fireEvent.click(row) })
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter', shiftKey: true }) })
+    const calls = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls
+    expect(calls.some(([url]) => url.includes('/send'))).toBe(false)
+  })
+
+  it('reports a transport failure that is not an Error', async () => {
+    mountSend(async () => { throw 'connection reset' })
+    const view = render(<BotsPanel {...{ t }} />)
+    await act(async () => {})
+    const row = [...view.container.querySelectorAll('button')].find(button => button.textContent?.includes('scout'))!
+    await act(async () => { fireEvent.click(row) })
+    const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
+    await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
+    await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
+    expect(view.container.textContent).toContain('connection reset')
+  })
+})

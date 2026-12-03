@@ -25,6 +25,13 @@ export const en = {
   unavailable: 'The Host does not serve the bot registry in this profile.',
   sectionLabel: 'Bots',
   selectBot: 'Select a bot to read its instructions and memory.',
+  chatLabel: 'Chat',
+  chatEmpty: 'No messages yet. Say hello.',
+  thinking: 'Thinking…',
+  chatPlaceholder: 'Message this bot…',
+  send: 'Send',
+  instructions: 'Instructions and memory',
+  chatFailed: 'The bot could not answer: {message}',
 } as const
 
 /** Chinese counterpart of the bots dictionary. */
@@ -54,6 +61,13 @@ export const zh: Record<keyof typeof en, string> = {
   unavailable: '当前配置没有提供机器人注册表。',
   sectionLabel: '机器人',
   selectBot: '选择一个机器人，查看它的常驻指令与记忆。',
+  chatLabel: '聊天',
+  chatEmpty: '还没有消息，先说句话吧。',
+  thinking: '正在思考…',
+  chatPlaceholder: '给这个机器人发消息…',
+  send: '发送',
+  instructions: '常驻指令与记忆',
+  chatFailed: '机器人没能回答：{message}',
 }
 
 /** Japanese counterpart of the bots dictionary. */
@@ -83,6 +97,13 @@ export const ja: Record<keyof typeof en, string> = {
   unavailable: 'この構成ではボット登録が提供されていません。',
   sectionLabel: 'ボット',
   selectBot: 'ボットを選ぶと、指示とメモリを表示します。',
+  chatLabel: 'チャット',
+  chatEmpty: 'まだメッセージはありません。話しかけてみてください。',
+  thinking: '考え中…',
+  chatPlaceholder: 'このボットにメッセージ…',
+  send: '送信',
+  instructions: '指示とメモリ',
+  chatFailed: 'ボットは答えられませんでした：{message}',
 }
 
 /** Spanish counterpart of the bots dictionary. */
@@ -112,6 +133,13 @@ export const es: Record<keyof typeof en, string> = {
   unavailable: 'Esta composición no sirve el registro de bots.',
   sectionLabel: 'Bots',
   selectBot: 'Select a bot to read its instructions and memory.',
+  chatLabel: 'Chat',
+  chatEmpty: 'Aún no hay mensajes. Saluda.',
+  thinking: 'Pensando…',
+  chatPlaceholder: 'Escribe a este bot…',
+  send: 'Enviar',
+  instructions: 'Instrucciones y memoria',
+  chatFailed: 'El bot no pudo responder: {message}',
 }
 
 /** French counterpart of the bots dictionary. */
@@ -141,6 +169,13 @@ export const fr: Record<keyof typeof en, string> = {
   unavailable: 'Cette composition ne fournit pas le registre des bots.',
   sectionLabel: 'Bots',
   selectBot: 'Select a bot to read its instructions and memory.',
+  chatLabel: 'Chat',
+  chatEmpty: 'Aucun message. Dites bonjour.',
+  thinking: 'Réflexion…',
+  chatPlaceholder: 'Écrire à ce bot…',
+  send: 'Envoyer',
+  instructions: 'Consignes et mémoire',
+  chatFailed: 'Le bot n’a pas pu répondre : {message}',
 }
 
 /** German counterpart of the bots dictionary. */
@@ -170,6 +205,13 @@ export const de: Record<keyof typeof en, string> = {
   unavailable: 'Diese Zusammensetzung stellt kein Bot-Register bereit.',
   sectionLabel: 'Bots',
   selectBot: 'Select a bot to read its instructions and memory.',
+  chatLabel: 'Chat',
+  chatEmpty: 'Noch keine Nachrichten. Sag Hallo.',
+  thinking: 'Denkt nach…',
+  chatPlaceholder: 'Diesem Bot schreiben…',
+  send: 'Senden',
+  instructions: 'Anweisungen und Gedächtnis',
+  chatFailed: 'Der Bot konnte nicht antworten: {message}',
 }
 
 /** Russian counterpart of the bots dictionary. */
@@ -199,6 +241,13 @@ export const ru: Record<keyof typeof en, string> = {
   unavailable: 'В этой конфигурации реестр ботов не предоставляется.',
   sectionLabel: 'Боты',
   selectBot: 'Выберите бота, чтобы прочитать его указания и память.',
+  chatLabel: 'Чат',
+  chatEmpty: 'Сообщений пока нет. Поздоровайтесь.',
+  thinking: 'Думает…',
+  chatPlaceholder: 'Написать этому боту…',
+  send: 'Отправить',
+  instructions: 'Указания и память',
+  chatFailed: 'Бот не смог ответить: {message}',
 }
 
 /** Portuguese counterpart of the bots dictionary. */
@@ -228,6 +277,13 @@ export const pt: Record<keyof typeof en, string> = {
   unavailable: 'Esta composição não serve o registro de bots.',
   sectionLabel: 'Bots',
   selectBot: 'Select a bot to read its instructions and memory.',
+  chatLabel: 'Chat',
+  chatEmpty: 'Ainda não há mensagens. Diga olá.',
+  thinking: 'Pensando…',
+  chatPlaceholder: 'Escreva para este bot…',
+  send: 'Enviar',
+  instructions: 'Instruções e memória',
+  chatFailed: 'O bot não conseguiu responder: {message}',
 }
 
 /** Keys the bot surfaces render. */

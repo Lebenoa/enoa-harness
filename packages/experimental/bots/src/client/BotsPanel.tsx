@@ -23,6 +23,12 @@ interface BotDetail {
   memory: string
 }
 
+/** One exchange with the open bot. */
+interface ChatMessage {
+  role: 'user' | 'bot'
+  text: string
+}
+
 /** The shares this panel reads. */
 export interface BotsPanelProps {
   /** Resolves a key in this plugin's dictionary. */
@@ -42,6 +48,9 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
   const [open, setOpen] = useState<BotDetail | null>(null)
   const [note, setNote] = useState('')
   const [creating, setCreating] = useState(false)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [draft, setDraft] = useState('')
+  const [thinking, setThinking] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -77,13 +86,41 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
 
   const inspect = useCallback(async (botName: string) => {
     try {
-      const response = await fetch(`/bots/api/bot?name=${encodeURIComponent(botName)}`)
-      if (!response.ok) throw new Error(String(response.status))
-      setOpen(await response.json() as BotDetail)
+      const [detail, history] = await Promise.all([
+        fetch(`/bots/api/bot?name=${encodeURIComponent(botName)}`),
+        fetch(`/bots/api/messages?bot=${encodeURIComponent(botName)}`),
+      ])
+      if (!detail.ok) throw new Error(String(detail.status))
+      setOpen(await detail.json() as BotDetail)
+      const transcript = history.ok ? await history.json() as { messages?: ChatMessage[] } : {}
+      setMessages(Array.isArray(transcript.messages) ? transcript.messages : [])
+      setDraft('')
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure))
     }
   }, [])
+
+  const send = useCallback(async (botName: string) => {
+    const text = draft.trim()
+    if (text === '') return
+    setDraft('')
+    setMessages(current => [...current, { role: 'user', text }])
+    setThinking(true)
+    try {
+      const response = await fetch('/bots/api/send', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ bot: botName, text }),
+      })
+      const body = await response.json() as { reply?: string; error?: string }
+      if (!response.ok || body.error !== undefined) throw new Error(body.error ?? String(response.status))
+      setMessages(current => [...current, { role: 'bot', text: body.reply ?? '' }])
+    } catch (failure) {
+      setError(t('chatFailed').replace('{message}', failure instanceof Error ? failure.message : String(failure)))
+    } finally {
+      setThinking(false)
+    }
+  }, [draft, t])
 
   const remember = useCallback(async (botName: string) => {
     // The caller holds the open bot, and the button stays disabled until a note exists.
@@ -146,27 +183,58 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
                 <BotAvatar name={open.name} />
                 <h3 className={css.detailName}>{open.name}</h3>
               </div>
-              <div>
-                <p className={css.fileLabel}>{t('identity')}</p>
-                <pre className={css.file}>{open.identity}</pre>
-              </div>
-              <div>
-                <p className={css.fileLabel}>{t('memory')}</p>
-                <pre className={css.file}>{open.memory}</pre>
+              <div className={css.chat} aria-label={t('chatLabel')}>
+                {messages.length === 0 && !thinking
+                  ? <p className={css.chatEmpty}>{t('chatEmpty')}</p>
+                  : messages.map((message, index) => (
+                    <p
+                      key={`${message.role}-${index}`}
+                      className={message.role === 'user' ? css.said : css.answered}
+                    >
+                      {message.text}
+                    </p>
+                  ))}
+                {thinking ? <p className={css.thinking}>{t('thinking')}</p> : null}
               </div>
               <div className={css.noteRow}>
                 <span className={css.field}>
                   <Input
-                    value={note}
-                    aria-label={t('notePlaceholder')}
-                    placeholder={t('notePlaceholder')}
-                    onChange={(event) =>{  setNote(event.target.value) }}
+                    value={draft}
+                    aria-label={t('chatPlaceholder')}
+                    placeholder={t('chatPlaceholder')}
+                    onChange={event => setDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault()
+                        void send(open.name)
+                      }
+                    }}
                   />
                 </span>
-                <Button variant="outline" disabled={busy || note.trim() === ''} onClick={() => { void remember(open.name) }}>
-                  {t('remember')}
+                <Button variant="primary" disabled={thinking || draft.trim() === ''} onClick={() => { void send(open.name) }}>
+                  {t('send')}
                 </Button>
               </div>
+              <details className={css.files}>
+                <summary className={css.fileLabel}>{t('instructions')}</summary>
+                <p className={css.fileLabel}>{t('identity')}</p>
+                <pre className={css.file}>{open.identity}</pre>
+                <p className={css.fileLabel}>{t('memory')}</p>
+                <pre className={css.file}>{open.memory}</pre>
+                <div className={css.noteRow}>
+                  <span className={css.field}>
+                    <Input
+                      value={note}
+                      aria-label={t('notePlaceholder')}
+                      placeholder={t('notePlaceholder')}
+                      onChange={(event) =>{  setNote(event.target.value) }}
+                    />
+                  </span>
+                  <Button variant="outline" disabled={busy || note.trim() === ''} onClick={() => { void remember(open.name) }}>
+                    {t('remember')}
+                  </Button>
+                </div>
+              </details>
             </section>
           )}
       </div>
