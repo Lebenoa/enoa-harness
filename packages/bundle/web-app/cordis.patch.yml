@@ -372,7 +372,7 @@
       name: '@deepseek-ai/dsh-client-ui-settings-general'
 
     # General Settings → Notifications: native desktop notifications and a
-    # synthesized chime for finished replies and pending approvals. Its
+    # selectable notification sound for finished replies and pending approvals. Its
     # volatile Config fields persist under this entry id.
     - id: ui-notifications
       name: '@deepseek-ai/dsh-client-ui-notifications'

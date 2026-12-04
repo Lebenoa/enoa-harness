@@ -3,15 +3,17 @@
 import type { Context, Volatile } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-settings'
 import z from '@deepseek-ai/schemastery'
-import { NOTIFICATION_DEFAULTS } from './settings.ts'
+import { NOTIFICATION_DEFAULTS, NOTIFICATION_SOUND_IDS, type NotificationSoundId } from './settings.ts'
 
 /** Runtime preferences projected to the browser. */
 export interface Config {
   /** Show a native browser notification for an allowed event. */
   desktop: Volatile<boolean>
-  /** Play the chime for an allowed event. */
+  /** Play a sound for an allowed event. */
   sound: Volatile<boolean>
-  /** Chime loudness as a percent from 0 to 100. */
+  /** Sound the sound channel plays. */
+  soundId: Volatile<NotificationSoundId>
+  /** Sound loudness as a percent from 0 to 200; values above 100 amplify. */
   volume: Volatile<number>
   /** Suppress every channel while this window is visible and focused. */
   backgroundOnly: Volatile<boolean>
@@ -25,7 +27,8 @@ export interface Config {
 export const Config = z.object({
   desktop: z.boolean().default(NOTIFICATION_DEFAULTS.desktop).volatile(),
   sound: z.boolean().default(NOTIFICATION_DEFAULTS.sound).volatile(),
-  volume: z.number().min(0).max(100).step(1).default(NOTIFICATION_DEFAULTS.volume).volatile(),
+  soundId: z.union(NOTIFICATION_SOUND_IDS).default(NOTIFICATION_DEFAULTS.soundId).volatile(),
+  volume: z.number().min(0).max(200).step(1).default(NOTIFICATION_DEFAULTS.volume).volatile(),
   backgroundOnly: z.boolean().default(NOTIFICATION_DEFAULTS.backgroundOnly).volatile(),
   onComplete: z.boolean().default(NOTIFICATION_DEFAULTS.onComplete).volatile(),
   onAttention: z.boolean().default(NOTIFICATION_DEFAULTS.onAttention).volatile(),

@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-notifications",
-  "description": "Browser notifications: native desktop notifications and a synthesized chime for finished replies and pending approvals, with General Settings switches for each channel and event kind",
+  "description": "Browser notifications: native desktop notifications and a selectable notification sound (built-in presets or a custom file) for finished replies and pending approvals, with General Settings switches for each channel and event kind",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"

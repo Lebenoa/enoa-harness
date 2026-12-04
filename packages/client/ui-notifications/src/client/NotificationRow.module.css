@@ -1,4 +1,4 @@
-/* Notification preferences: one switch row per channel or event, then actions. */
+/* Notification preferences: one switch row per channel or event, the sound choice, then actions. */
 
 .group {
   display: flex;
@@ -57,12 +57,61 @@
 }
 
 @media (hover: hover) {
-  .action:hover {
+  .action:not(:disabled):hover {
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
-/* Chime volume: a compact range with a percent readout that never reflows the row. */
+.action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Sound selector: a pill showing the current sound, with its menu anchored to it. */
+.selector {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .selector:not(:disabled):hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.selector:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chevron {
+  flex: none;
+}
+
+/* Custom sound file controls: picker and removal sit beside the row's copy. */
+.actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.fileInput {
+  display: none;
+}
+
+/* Sound volume: a compact range with a percent readout that never reflows the row. */
 .volume {
   display: flex;
   flex: none;
