@@ -37,7 +37,7 @@ export interface NotifierDeps {
    * @param copy - localized content.
    */
   readonly desktop: (copy: NotificationCopy) => void
-  /** Play the chime. */
+  /** Play the selected sound at the given loudness multiplier. */
   readonly sound: (volume: number) => void
   /**
    * Whether one Session is a subagent run, whose turns the user did not start.

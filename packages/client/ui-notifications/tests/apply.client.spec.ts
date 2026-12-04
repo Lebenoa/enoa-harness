@@ -4,7 +4,7 @@
  * filter. Row writes and browser actions live in their own spec.
  */
 import { Context } from '@deepseek-ai/cordis'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -25,6 +25,98 @@ const { showNotification } = await import('../src/client/desktop.ts')
 
 const SLOT = 'settings.general.group.notifications.item'
 const SESSION = 'session-a' as SessionId
+
+/** Oscillator wave recorded by the stubbed browser audio context. */
+interface StubbedTone {
+  type: string
+  frequency: number
+}
+
+/** Decoded buffer recorded by the stubbed browser audio context. */
+interface StubbedBuffer {
+  buffer: object | null
+}
+
+/** What the stubbed browser audio context recorded for one notification. */
+interface StubbedAudio {
+  readonly tones: StubbedTone[]
+  readonly buffers: StubbedBuffer[]
+}
+
+/**
+ * Install a WebAudio stand-in and collect the tones and file buffers it plays.
+ * @returns the recorded tones and buffers.
+ */
+function stubWebAudio(): StubbedAudio {
+  const tones: StubbedTone[] = []
+  const buffers: StubbedBuffer[] = []
+  const context = {
+    currentTime: 0,
+    state: 'running',
+    destination: {},
+    resume: () => Promise.resolve(),
+    createOscillator: () => {
+      const tone: StubbedTone = { type: '', frequency: 0 }
+      tones.push(tone)
+      return {
+        get type() { return tone.type },
+        set type(next: string) { tone.type = next },
+        frequency: {
+          get value() { return tone.frequency },
+          set value(next: number) { tone.frequency = next },
+        },
+        connect: () => {},
+        start: () => {},
+        stop: () => {},
+      }
+    },
+    createGain: () => ({
+      gain: {
+        setValueAtTime: () => {},
+        linearRampToValueAtTime: () => {},
+        exponentialRampToValueAtTime: () => {},
+      },
+      connect: () => {},
+    }),
+    createBufferSource: () => {
+      const record: StubbedBuffer = { buffer: null }
+      buffers.push(record)
+      return {
+        get buffer() { return record.buffer },
+        set buffer(next: object | null) { record.buffer = next },
+        connect: () => {},
+        start: () => {},
+      }
+    },
+    decodeAudioData: () => Promise.resolve({ decoded: true }),
+  }
+  function AudioContextStub(): unknown { return context }
+  vi.stubGlobal('AudioContext', AudioContextStub)
+  return { tones, buffers }
+}
+
+/**
+ * Install a browser-style storage that already keeps one asset.
+ * @param dataUrl - payload the stored asset carries.
+ */
+function stubStoredSound(dataUrl: string): void {
+  vi.stubGlobal('localStorage', {
+    getItem: () => JSON.stringify({ name: 'ding.mp3', dataUrl }),
+    setItem: () => {},
+    removeItem: () => {},
+  })
+}
+
+const CUSTOM_DATA_URL = 'data:audio/mpeg;base64,AAAA'
+
+/** Let a decode and its schedule promise chain run. */
+function flush(): Promise<void> {
+  return new Promise((resolve) => { setTimeout(resolve, 0) })
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 interface BenchOptions {
   readonly settings?: Partial<NotificationSettings>
@@ -115,6 +207,49 @@ describe('ui-notifications apply', () => {
     sub.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: false })
     expect(showNotification).not.toHaveBeenCalled()
     await sub.fiber.dispose()
+    await b.fiber.dispose()
+  })
+
+  it('plays the selected preset through the browser audio context', async () => {
+    const { tones } = stubWebAudio()
+    const b = await bench({ settings: { sound: true, soundId: 'bell', backgroundOnly: false } })
+    b.publish(SESSION, { running: true, pendingInteraction: undefined, completionFailed: false })
+    b.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: false })
+    expect(tones.map(tone => tone.frequency)).toEqual([1046.5, 1568, 2637])
+    expect(tones.every(tone => tone.type === 'sine')).toBe(true)
+    await b.fiber.dispose()
+  })
+
+  it('plays the file this browser keeps when the custom sound is selected', async () => {
+    stubStoredSound(CUSTOM_DATA_URL)
+    const { tones, buffers } = stubWebAudio()
+    const b = await bench({ settings: { sound: true, soundId: 'custom', backgroundOnly: false } })
+    b.publish(SESSION, { running: true, pendingInteraction: undefined, completionFailed: false })
+    b.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: false })
+    await flush()
+    expect(buffers).toEqual([{ buffer: { decoded: true } }])
+    expect(tones).toHaveLength(0)
+    await b.fiber.dispose()
+  })
+
+  it('falls back to the chime when this browser keeps no custom sound', async () => {
+    const { tones, buffers } = stubWebAudio()
+    const b = await bench({ settings: { sound: true, soundId: 'custom', backgroundOnly: false } })
+    b.publish(SESSION, { running: true, pendingInteraction: undefined, completionFailed: false })
+    b.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: false })
+    expect(buffers).toHaveLength(0)
+    expect(tones.map(tone => tone.frequency)).toEqual([880, 1318.51])
+    await b.fiber.dispose()
+  })
+
+  it('falls back to the chime when the stored custom sound cannot be decoded', async () => {
+    stubStoredSound('data:audio/mpeg')
+    const { tones, buffers } = stubWebAudio()
+    const b = await bench({ settings: { sound: true, soundId: 'custom', backgroundOnly: false } })
+    b.publish(SESSION, { running: true, pendingInteraction: undefined, completionFailed: false })
+    b.publish(SESSION, { running: false, pendingInteraction: undefined, completionFailed: false })
+    expect(buffers).toHaveLength(0)
+    expect(tones.map(tone => tone.frequency)).toEqual([880, 1318.51])
     await b.fiber.dispose()
   })
 })

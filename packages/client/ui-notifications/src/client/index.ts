@@ -19,7 +19,8 @@ import { NOTIFICATION_DEFAULTS, NOTIFICATIONS_SETTINGS_NAMESPACE, type Notificat
 import { NotificationRow, type NotificationRowInjected } from './NotificationRow.tsx'
 import type { NotificationKey } from './locales.ts'
 import { de, en, es, fr, ja, pt, ru, zh } from './locales.ts'
-import { createChime } from './sound.ts'
+import { createCustomSoundStore } from './custom-sound.ts'
+import { createSoundPlayer } from './sound.ts'
 import { notificationPermission, requestNotificationPermission, showNotification } from './desktop.ts'
 import type { NotificationEvent } from './events.ts'
 import { installNotifier, type NotificationCopy } from './notifier.ts'
@@ -61,26 +62,47 @@ export function apply(ctx: ClientContext): void {
   )
   const t = ctx.locale.bind(SETTINGS_NS)
   const form = ctx.configForms.get<NotificationSettings>(NOTIFICATIONS_SETTINGS_NAMESPACE)
-  const chime = createChime()
+  const player = createSoundPlayer()
+  const customSound = createCustomSoundStore()
   const store = createNotificationRowStore()
   let bound: BoundActions<typeof store> | undefined
+
+  function preferences(): NotificationSettings {
+    return { ...NOTIFICATION_DEFAULTS, ...form.getSnapshot().value }
+  }
+
+  /**
+   * Play the selected sound at one loudness, falling back to the chime when this
+   * browser keeps no custom file.
+   * @param volume - loudness multiplier where 1 is the setting's 100 percent.
+   */
+  function playSelected(volume: number): void {
+    const { soundId } = preferences()
+    if (soundId !== 'custom') { player.play(soundId, volume); return }
+    const asset = customSound.read()
+    if (asset !== undefined && player.playFile(asset.dataUrl, volume)) return
+    player.play('chime', volume)
+  }
 
   const actions = createRowActions({
     form,
     sync: () => { bound?.sync(state()) },
-    chime: () => { chime.play() },
+    playSound: () => { playSelected(preferences().volume / 100) },
     notify: (copy) => { showNotification(copy) },
     previewCopy: () => ({ title: t('notification.appName'), body: t('notification.complete') }),
     requestPermission: requestNotificationPermission,
+    soundFiles: customSound,
   })
 
   function state(): NotificationRowState {
     return {
-      settings: { ...NOTIFICATION_DEFAULTS, ...form.getSnapshot().value },
+      settings: preferences(),
+      customSound: customSound.read(),
       permission: notificationPermission(),
       writable: form.getSnapshot().writable,
       saving: actions.saving(),
       failed: actions.failed(),
+      soundError: actions.soundError(),
     }
   }
   ctx.effect(() => form.subscribe(() => { bound?.sync(state()) }), 'ui-notifications: settings form')
@@ -95,13 +117,13 @@ export function apply(ctx: ClientContext): void {
 
   const status = ctx.uiSession.sessionStatus
   ctx.effect(() => installNotifier({
-    settings: () => ({ ...NOTIFICATION_DEFAULTS, ...form.getSnapshot().value }),
+    settings: preferences,
     status: () => status.getSnapshot(),
     subscribe: listener => status.subscribe(listener),
     visible: pageVisible,
     describe: detail,
     desktop: (copy) => { showNotification(copy) },
-    sound: () => { chime.play() },
+    sound: playSelected,
     subagent: (sessionId: SessionId) => ctx.sessions.list.getSnapshot().byId[sessionId]?.origin === 'subagent',
   }), 'ui-notifications: status subscription')
 
@@ -116,6 +138,9 @@ export function apply(ctx: ClientContext): void {
       bound.sync(state())
       return {
         setField: actions.setField,
+        setSoundId: actions.setSoundId,
+        chooseSoundFile: actions.chooseSoundFile,
+        clearSoundFile: actions.clearSoundFile,
         preview: actions.preview,
         requestPermission: actions.requestPermission,
       }

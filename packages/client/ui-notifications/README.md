@@ -1,5 +1,5 @@
 ---
-description: "Native browser notifications and a synthesized chime for finished replies and pending approvals, with General Settings switches."
+description: "Native browser notifications and a selectable notification sound — a synthesized preset or a file the browser keeps — for finished replies and pending approvals, with General Settings switches."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Tell the user when the agent finishes a reply or waits for an answer, even when this tab is in the background. Two independent channels exist: a native browser notification and a short synthesized chime. Settings → General → Notifications carries one switch per channel, one for each event kind, and a background-only switch; the choices persist in the Host settings document, so every browser of one Host shares them.
+Tell the user when the agent finishes a reply or waits for an answer, even when this tab is in the background. Two independent channels exist: a native browser notification and a short notification sound. Settings → General → Notifications carries one switch per channel and event kind, a background-only switch, and the sound choice: four synthesized presets or a file this browser keeps. Every switch, event kind, and selected sound persists in the Host settings document, so browsers of one Host share them; a custom audio file stays local to the browser that picked it.
 
 ## Table of Contents
 
@@ -37,13 +37,16 @@ The entry id is also the settings namespace. A patch that changes a default must
 | Field | Default | Meaning |
 |---|---|---|
 | `desktop` | `false` | Show a native browser notification |
-| sound | alse | Play the chime |
-| olume | 100 | Chime loudness as a percent from 0 to 100 |
+| `sound` | `false` | Play a notification sound |
+| `soundId` | `chime` | `chime`, `bell`, `ping`, `pulse`, or `custom` |
+| `volume` | `100` | Sound loudness as a percent from 0 to 200; above 100 amplifies |
 | `backgroundOnly` | `true` | Stay quiet while this window is visible and focused |
 | `onComplete` | `true` | Notify when a reply turn ends |
 | `onAttention` | `true` | Notify when an approval, question, or plan review waits for the user |
 
 Both channels ship off; each event kind ships on. Turning a channel on is the only step needed, except that desktop notifications also need browser permission: while the browser has not decided, the row offers **Allow notifications**, which requests permission from that click.
+
+The four built-in sounds are synthesized from scheduled tones, so the package ships no audio asset. Choosing **Custom file** reveals a picker for an audio file up to 512 KB; the browser keeps that file, auditions it immediately, and plays it for every later notification. Selecting a sound also auditions it, and **Preview** plays the selected sound even while the sound channel is off. The volume slider runs to 200 percent: values above 100 amplify the output stage, which applies to the presets and to a custom file alike.
 
 ### What raises a notification
 
@@ -56,7 +59,7 @@ The engine follows the Session status table. A turn that stops running raises a 
 
 [`apply`](src/client/index.ts) registers the `settings.notifications` dictionaries, resolves the Host form through `ctx.configForms`, and subscribes to `ctx.uiSession.sessionStatus`. Row state mirrors the form snapshot plus the current browser permission into a declared slot store; writes go through `ConfigForm.set`, and the row disables its switches while one is in flight.
 
-[`installNotifier`](src/client/notifier.ts) owns the transition policy and retains the previous status snapshot, while [`deriveEvents`](src/client/events.ts) derives the transitions themselves as a pure function. [`desktop.ts`](src/client/desktop.ts) wraps the Notification API, including the missing-API and refusal paths; [`sound.ts`](src/client/sound.ts) synthesizes two scheduled sine tones through WebAudio, so the package ships no audio asset.
+[`installNotifier`](src/client/notifier.ts) owns the transition policy and retains the previous status snapshot, while [`deriveEvents`](src/client/events.ts) derives the transitions themselves as a pure function. [`desktop.ts`](src/client/desktop.ts) wraps the Notification API, including the missing-API and refusal paths. [`sound.ts`](src/client/sound.ts) synthesizes the preset table and plays a decoded stored file, both through one WebAudio context and one output gain stage that carries the volume. [`custom-sound.ts`](src/client/custom-sound.ts) validates a picked file and keeps it in browser storage under a versioned key. When the selected sound is `custom` and this browser keeps no usable file, playback falls back to the chime instead of staying silent.
 
 </details>
 
@@ -82,11 +85,13 @@ None; the plugin changes no request.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- The Notification API needs a secure context: an HTTPS origin or a loopback address. A plain-HTTP LAN origin reports `unsupported` and keeps only the chime. The chime still requires one user gesture in the page before the browser lets audio start, which any settings write or preview supplies.
+- The Notification API needs a secure context: an HTTPS origin or a loopback address. A plain-HTTP LAN origin reports `unsupported` and keeps only the sound channel. Any sound still requires one user gesture in the page before the browser lets audio start, which any settings write or preview supplies.
 - Permission belongs to the origin, so an HTTPS proxy and a plain-HTTP LAN address keep separate grants.
 - Clicking a notification focuses this window; it does not select the Session that raised it.
 - A notification is raised per status change, not per message, so a queued turn that continues immediately does not raise a second one.
-- The volume control scales the synthesized chime only; a desktop notification's own loudness follows the operating system.
+- The volume control scales this package's own sound only; a desktop notification's own loudness follows the operating system.
+- Values above 100 percent amplify, so a loud file or an already loud output can clip. The slider is a loudness preference, not a guarantee of undistorted peaks.
+- The custom audio file lives in the browser storage of the browser that picked it, while the selected sound persists in the Host settings document. Another browser of the same Host therefore reads `custom` but has no file to play, and falls back to the chime until a file is picked there.
 - Completion reminders share the Host reading records with the sidebar, so a completion the user already acknowledged elsewhere may not raise a notification.
 
 <a id="dev-note"></a>
