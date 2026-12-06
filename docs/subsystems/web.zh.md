@@ -202,6 +202,17 @@ registerFetchProvider(provider: WebFetchProvider): () => void
 @Remote listProviders(): WebProviderList
 
 /**
+ * The registered search provider whose id is given, read-only. Provider
+ * aggregation — one provider delegating to others, such as a fallback
+ * chain — reaches the registry here; every caller that only runs one
+ * search goes through {@link WebRuntime.search}, whose selection rules
+ * stay the single public path.
+ * @param id - registry key of the provider.
+ * @returns the provider, or undefined while none is registered under the id.
+ */
+getSearchProvider(id: string): WebSearchProvider | undefined
+
+/**
  * Run one search through the selected provider. Resolves the provider at call
  * time with the selection rules above; throws {@link WebError} when the
  * capability cannot run. The seam enforces `request.maxResults` on the result:

@@ -153,6 +153,20 @@ Host service backing the generated `ctx.remote.settings` namespace. Every remote
  * @throws RemoteError when no document exists, preparation fails, or opening fails.
  */
 @Remote async openSettingsDocument(signal: AbortSignal): Promise<SettingsDocumentOpenValue>
+
+/**
+ * Request a launcher-managed restart of the complete Host process.
+ * @param signal - caller lifetime; abort prevents a restart that has not begun.
+ * @returns confirmation that graceful teardown completed and replacement startup began.
+ * @throws RemoteError when restart is unsupported or already in progress.
+ */
+@Remote async restartHost(signal: AbortSignal): Promise<{ readonly restarting: true }>
+
+/**
+ * Whether this launcher can replace the current process after teardown.
+ * @returns whether a restart-capable launcher is available.
+ */
+@Remote canRestartHost(): boolean
 ```
 
 Source: [`packages/api/settings-controller/src/index.ts`](../../packages/api/settings-controller/src/index.ts)

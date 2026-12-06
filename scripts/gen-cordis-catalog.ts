@@ -116,6 +116,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   im: 'im.md',
   imConnector: 'im.md',
   imConnectorController: 'im.md',
+  bots: 'bots.md',
   inspector: 'extensions.md',
   webServer: 'web-server.md',
   webApp: 'web-server.md',
