@@ -3,6 +3,7 @@ scenario: dsh-doc-load
 profile: headless
 composition: default
 recording: authored
+platform: posix
 header:
   class: skill
 workspace:
