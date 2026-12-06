@@ -34,7 +34,11 @@ export const en: Record<WebAccessSettingsLocaleKey, string> = {
   invalidHosts: 'Enter host or host:port values separated by commas.',
 }
 
-/** Form-frame copy derived from this page's dictionary. */
+/**
+ * Form-frame copy derived from this page's dictionary.
+ * @param t - the page dictionary this frame derives its copy from.
+ * @returns the five form-frame labels for this page.
+ */
 export function formLabels(t: (key: WebAccessSettingsLocaleKey) => string): SettingsFormLabels {
   return { unavailable: t('unavailable'), readOnly: t('readOnly'), saveFailed: t('saveFailed'), save: t('save'), saving: t('saving') }
 }
