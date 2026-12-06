@@ -554,16 +554,20 @@ describe('chat session alongside other bots', () => {
         webServer: { register: ({ path, handler }: { path: string; handler: Handler }) => { routes.set(path, handler); return () => {} } },
         effect: (factory: () => unknown) => factory(),
         provide: () => {},
-        get: (name: string) => name === 'agents'
-          ? {
-            get: () => undefined,
-            create: async (options: { sessionId: string; setup: (c: unknown) => Promise<void> }) => {
-              created.push(options.sessionId)
-              return { agent: { session: { id: options.sessionId } }, dispose: async () => {} }
-            },
-            resume: async () => { throw new Error('unexpected resume') },
+        get: (name: string) => {
+          if (name === 'agents') {
+            return {
+              get: () => undefined,
+              create: async (options: { sessionId: string; setup: (c: unknown) => Promise<void> }) => {
+                created.push(options.sessionId)
+                return { agent: { session: { id: options.sessionId } }, dispose: async () => {} }
+              },
+              resume: async () => { throw new Error('unexpected resume') },
+            }
           }
-          : name === 'agentPresets' ? { mount: async () => ({}) } : undefined,
+          if (name === 'agentPresets') return { mount: async () => ({}) }
+          return undefined
+        },
       }
       apply(ctx as never, { dataDir: dir })
       await call(routes.get(`${BOTS_ROUTE}/create`)!, { body: { name: 'scout' } })

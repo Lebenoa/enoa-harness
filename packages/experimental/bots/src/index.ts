@@ -296,7 +296,10 @@ export class BotsService {
    * @returns one computer (this Host) and one agent (the composition runs start from).
    */
   options(): { computers: BotOption[]; agents: BotOption[] } {
-    const platform = process.platform === 'win32' ? 'Local Windows' : process.platform === 'darwin' ? 'Local macOS' : 'Local Linux'
+    let platform: string
+    if (process.platform === 'win32') platform = 'Local Windows'
+    else if (process.platform === 'darwin') platform = 'Local macOS'
+    else platform = 'Local Linux'
     return { computers: [{ id: 'local', label: platform }], agents: [{ id: 'default', label: 'Chat default' }] }
   }
 
@@ -392,8 +395,9 @@ export class BotsService {
         })
       }
     }
-    const handle = existing === undefined
-      ? await agents.create({
+    let handle
+    if (existing === undefined) {
+      handle = await agents.create({
         sessionId: brandString<SessionId>(`session-${randomUUID()}`),
         meta: {
           cwd: record.home,
@@ -404,11 +408,13 @@ export class BotsService {
         ...(this.agentOptions === undefined ? {} : { agentOptions: this.agentOptions }),
         setup,
       })
-      : await agents.resume({
+    } else {
+      handle = await agents.resume({
         resumeSessionId: existing,
         ...(this.agentOptions === undefined ? {} : { agentOptions: this.agentOptions }),
         setup,
       })
+    }
     const sessionId = handle.agent.session.id
     // The handle owns the agent: dropping it lets the runtime collect an idle
     // session between two requests, which would strand a queued prompt.

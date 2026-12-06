@@ -38,9 +38,14 @@ export function mapSearchResponse(response: unknown): WebSearchResult {
       || (item.publishedDate !== null && typeof item.publishedDate !== 'string')) {
       throw invalidResponse()
     }
-    const highlights = Array.isArray(item.highlights)
-      ? item.highlights.filter((excerpt): excerpt is string => typeof excerpt === 'string' && excerpt.length > 0)
-      : typeof item.text === 'string' && item.text.length > 0 ? [item.text] : []
+    let highlights: string[]
+    if (Array.isArray(item.highlights)) {
+      highlights = item.highlights.filter((excerpt): excerpt is string => typeof excerpt === 'string' && excerpt.length > 0)
+    } else if (typeof item.text === 'string' && item.text.length > 0) {
+      highlights = [item.text]
+    } else {
+      highlights = []
+    }
     return {
       url: item.url,
       ...typeof item.title === 'string' && item.title.length > 0 ? { title: item.title } : {},
@@ -164,9 +169,8 @@ async function dispatch(request: WebSearchRequest, apiKey: string | undefined, s
   try {
     // The tool answers either structured JSON with a `results` array or its
     // formatted text report; both project into the same source shape.
-    return Array.isArray(isRecord(result) ? result.results : undefined)
-      ? mapSearchResponse(result)
-      : mapExaText(typeof result === 'string' ? result : '')
+    if (Array.isArray(isRecord(result) ? result.results : undefined)) return mapSearchResponse(result)
+    return mapExaText(typeof result === 'string' ? result : '')
   } catch (error: unknown) {
     if (signal?.aborted === true || isAbortError(error)) throw aborted(signal, error)
     throw error

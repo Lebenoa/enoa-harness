@@ -97,28 +97,31 @@ async function loadComposition(
 ): Promise<Context> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-webserver-loader-'))
   const configPath = join(root, 'cordis.yml')
+  const tlsLines = (() => {
+    if (tls === undefined) return []
+    if (tls === null) return ['    tls:']
+    return [
+      '    tls:',
+      ...(tls.certFile === undefined ? [] : [`      certFile: '${tls.certFile}'`]),
+      ...(tls.keyFile === undefined ? [] : [`      keyFile: '${tls.keyFile}'`]),
+    ]
+  })()
+  const gzipLines = (() => {
+    if (!gzip) return []
+    return [
+      `    compression: ${compression}`,
+      '    compressionLevel: 1',
+      '    compressionThresholdBytes: 16',
+      ...(compression === 'br' ? ['    brotliQuality: 4'] : []),
+    ]
+  })()
   await writeFile(configPath, [
     "- name: '@deepseek-ai/dsh-host-webserver'",
     '  config:',
     `    host: '${host}'`,
     `    port: ${String(port)}`,
-    ...(tls === undefined
-      ? []
-      : tls === null
-        ? ['    tls:']
-        : [
-          '    tls:',
-          ...(tls.certFile === undefined ? [] : [`      certFile: '${tls.certFile}'`]),
-          ...(tls.keyFile === undefined ? [] : [`      keyFile: '${tls.keyFile}'`]),
-        ]),
-    ...(gzip
-      ? [
-        `    compression: ${compression}`,
-        '    compressionLevel: 1',
-        '    compressionThresholdBytes: 16',
-        ...compression === 'br' ? ['    brotliQuality: 4'] : [],
-      ]
-      : []),
+    ...tlsLines,
+    ...gzipLines,
     '',
   ].join('\n'))
 

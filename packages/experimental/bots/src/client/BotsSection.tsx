@@ -84,7 +84,7 @@ export function BotsSection(props: BotsSectionProps & Partial<BotsSectionOwnerPr
       const next = !current
       try {
         window.localStorage.setItem(EXPANDED_KEY, next ? '1' : '0')
-      } catch {
+      } catch (_error) {
         // The group still toggles for this page when storage refuses the write.
       }
       return next

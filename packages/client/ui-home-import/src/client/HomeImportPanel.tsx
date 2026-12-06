@@ -97,19 +97,45 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
     )
   }
 
-  const steps = status.steps.map((step, index) => (
-    <li className={css.step} key={`${step.category}-${index}`}>
-      <span className={css.category}>{step.category}</span>
-      <span className={[css.pill, step.action === 'copy' ? css.copy : css.skip].join(' ')}>
-        {step.action === 'copy' ? t('stepCopy') : t('stepSkip')}
-      </span>
-      {step.action === 'skip' && step.reason !== null
-        ? <span className={css.reason}>{step.reason === 'absent' ? t('absent') : t('exists')}</span>
-        : null}
-    </li>
-  ))
+  const steps = status.steps.map((step, index) => {
+    const reasonLabel = step.reason === 'absent' ? t('absent') : t('exists')
+    return (
+      <li className={css.step} key={`${step.category}-${index}`}>
+        <span className={css.category}>{step.category}</span>
+        <span className={[css.pill, step.action === 'copy' ? css.copy : css.skip].join(' ')}>
+          {step.action === 'copy' ? t('stepCopy') : t('stepSkip')}
+        </span>
+        {step.action === 'skip' && step.reason !== null
+          ? <span className={css.reason}>{reasonLabel}</span>
+          : null}
+      </li>
+    )
+  })
 
   const nothingToDo = status.copyCount === 0
+  const actions = (() => {
+    if (nothingToDo) {
+      return <Button variant="outline" onClick={() => { void load() }}>{t('retry')}</Button>
+    }
+    return (
+      <>
+        <Button
+          variant="primary"
+          disabled={busy || status.inUse}
+          onClick={() => { void applyImport(false) }}
+        >
+          {busy ? t('applying') : t('apply')}
+        </Button>
+        {status.inUse
+          ? (
+            <Button variant="outline" disabled={busy} onClick={() => { void applyImport(true) }}>
+              {t('force')}
+            </Button>
+          )
+          : null}
+      </>
+    )
+  })()
 
   return (
     <div className={css.panel}>
@@ -139,26 +165,7 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
       {nothingToDo ? <p className={css.muted}>{t('nothing')}</p> : null}
 
       <div className={css.actions}>
-        {nothingToDo
-          ? <Button variant="outline" onClick={() => { void load() }}>{t('retry')}</Button>
-          : (
-            <>
-              <Button
-                variant="primary"
-                disabled={busy || status.inUse}
-                onClick={() => { void applyImport(false) }}
-              >
-                {busy ? t('applying') : t('apply')}
-              </Button>
-              {status.inUse
-                ? (
-                  <Button variant="outline" disabled={busy} onClick={() => { void applyImport(true) }}>
-                    {t('force')}
-                  </Button>
-                )
-                : null}
-            </>
-          )}
+        {actions}
       </div>
 
       {message === '' ? null : <p className={css.result} role="status">{message}</p>}

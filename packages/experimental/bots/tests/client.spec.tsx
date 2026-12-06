@@ -181,7 +181,7 @@ describe('bots panel', () => {
     await act(async () => { fireEvent.change(details, { target: { value: 'watches CI' } }) })
     const create = within(dialog).getByRole('button', { name: en.create })
     await act(async () => { fireEvent.click(create) })
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
+    const calls = vi.mocked(globalThis.fetch).mock.calls
     const posted = calls.find(([url]) => url.includes('/create'))
     expect(JSON.parse(String(posted?.[1].body))).toEqual({ name: 'scout', role: 'watches CI', computer: 'local', agent: 'default' })
     // The dialog closes once the Host accepts the bot.
@@ -196,7 +196,7 @@ describe('bots panel', () => {
     const dialog = await openDialog()
     await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: en.cancel })) })
     expect(screen.queryByRole('dialog')).toBeNull()
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls
+    const calls = vi.mocked(globalThis.fetch).mock.calls
     expect(calls.some(([url]) => url.includes('/create'))).toBe(false)
     view.unmount()
   })
@@ -693,7 +693,7 @@ describe('chat guards', () => {
     const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
     await act(async () => { fireEvent.change(field, { target: { value: '   ' } }) })
     await act(async () => { fireEvent.keyDown(field, { key: 'Enter' }) })
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls
+    const calls = vi.mocked(globalThis.fetch).mock.calls
     expect(calls.some(([url]) => url.includes('/send'))).toBe(false)
 
     await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
@@ -733,7 +733,7 @@ describe('chat guards', () => {
     const field = view.container.querySelector('input[aria-label="' + en.chatPlaceholder + '"]')!
     await act(async () => { fireEvent.change(field, { target: { value: 'go' } }) })
     await act(async () => { fireEvent.keyDown(field, { key: 'Enter', shiftKey: true }) })
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string][] } }).mock.calls
+    const calls = vi.mocked(globalThis.fetch).mock.calls
     expect(calls.some(([url]) => url.includes('/send'))).toBe(false)
   })
 

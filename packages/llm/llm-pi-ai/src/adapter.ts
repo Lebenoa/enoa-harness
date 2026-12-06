@@ -461,9 +461,10 @@ export class PiAiAdapter extends LlmAdapter {
     const needsPlaceholder = model.api === 'anthropic-messages' && updates.toolUpdate === 'in-history' && hiddenOnly
       && options.messages.some(message => message.role === 'developer'
         && message.content.some(block => block.type === 'tool-addition' || block.type === 'tool-removal'))
+    const toolsField = options.tools === undefined ? {} : { tools }
     const request = needsPlaceholder
       ? { ...options, tools: [ANTHROPIC_TOOL_UPDATE_PLACEHOLDER, ...tools] }
-      : { ...options, ...options.tools === undefined ? {} : { tools } }
+      : { ...options, ...toolsField }
     const reasoning = resolveReasoningLevel(
       model,
       options.reasoningEffort ?? profile.reasoning,

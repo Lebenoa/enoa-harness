@@ -170,11 +170,11 @@ describe('migration panel', () => {
     const button = view.container.querySelector('button')
     expect(button?.disabled).toBe(false)
     await act(async () => { fireEvent.click(button!) })
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
+    const calls = vi.mocked(globalThis.fetch).mock.calls
     // The panel refreshes status after applying, so the apply call is not the last one.
-    const applyCall = calls.find(([url]) => url.includes('/apply'))
+    const applyCall = calls.find(([url]) => String(url).includes('/apply'))
     expect(applyCall).toBeDefined()
-    expect(JSON.parse(String(applyCall?.[1].body))).toEqual({ force: false })
+    expect(JSON.parse(String(applyCall?.[1]?.body))).toEqual({ force: false })
   })
 
   it('disables importing and offers the override when the source looks live', async () => {
@@ -185,9 +185,9 @@ describe('migration panel', () => {
     const force = buttons.find(button => button.textContent === en.force)
     expect(force).toBeDefined()
     await act(async () => { fireEvent.click(force!) })
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
-    const applyCall = calls.find(([url]) => url.includes('/apply'))
-    expect(JSON.parse(String(applyCall?.[1].body))).toEqual({ force: true })
+    const calls = vi.mocked(globalThis.fetch).mock.calls
+    const applyCall = calls.find(([url]) => String(url).includes('/apply'))
+    expect(JSON.parse(String(applyCall?.[1]?.body))).toEqual({ force: true })
   })
 
   it('reports an earlier import instead of offering the same copy again', async () => {
@@ -198,8 +198,8 @@ describe('migration panel', () => {
     expect(view.container.querySelector('button')?.textContent).toBe(en.retry)
     // Retrying re-reads status instead of leaving the page stale.
     await act(async () => { fireEvent.click(view.container.querySelector('button')!) })
-    const calls = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
-    expect(calls.filter(([url]) => url.includes('/status')).length).toBeGreaterThan(1)
+    const calls = vi.mocked(globalThis.fetch).mock.calls
+    expect(calls.filter(([url]) => String(url).includes('/status')).length).toBeGreaterThan(1)
   })
 
   it('says so when the Host cannot read the previous home', async () => {

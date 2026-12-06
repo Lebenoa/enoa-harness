@@ -87,9 +87,10 @@ export function apply(ctx: ClientContext): void {
 
   const detail = (event: NotificationEvent): NotificationCopy => {
     const title = ctx.sessions.list.getSnapshot().byId[event.sessionId]?.displayTitle
-    const body = event.kind === 'attention'
-      ? t('notification.attention')
-      : event.kind === 'failed' ? t('notification.failed') : t('notification.complete')
+    let body: string
+    if (event.kind === 'attention') body = t('notification.attention')
+    else if (event.kind === 'failed') body = t('notification.failed')
+    else body = t('notification.complete')
     return { title: title ?? t('notification.appName'), body }
   }
 

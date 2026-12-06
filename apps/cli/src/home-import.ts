@@ -90,9 +90,15 @@ export async function runHomeImport(
 
   for (const step of plan.steps) {
     const relative = step.target.slice(target.length).replace(/^[\\/]/u, '')
-    io.write(step.action === 'copy'
-      ? `copy   ${step.category} -> ${describe(target)}/${relative}`
-      : `skip   ${step.category} (${step.reason === 'absent' ? 'not in the source home' : 'already present'})`)
+    let message: string
+    if (step.action === 'copy') {
+      message = `copy   ${step.category} -> ${describe(target)}/${relative}`
+    } else if (step.reason === 'absent') {
+      message = `skip   ${step.category} (not in the source home)`
+    } else {
+      message = `skip   ${step.category} (already present)`
+    }
+    io.write(message)
   }
   if (options.dryRun) {
     io.write(`Dry run: ${plan.copyCount} to copy, ${plan.skipCount} to skip. Re-run without --dry-run to apply.`)

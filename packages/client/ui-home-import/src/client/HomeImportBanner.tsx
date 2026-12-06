@@ -60,7 +60,7 @@ export function HomeImportBanner(props: HomeImportBannerProps & { openPanel: () 
     setDismissed(true)
     try {
       window.localStorage.setItem(DISMISSED_KEY, source)
-    } catch {
+    } catch (_error) {
       // The page already hid the offer, so a refused write changes nothing here.
     }
   }, [])
@@ -71,7 +71,7 @@ export function HomeImportBanner(props: HomeImportBannerProps & { openPanel: () 
   let remembered: string | null = null
   try {
     remembered = window.localStorage.getItem(DISMISSED_KEY)
-  } catch {
+  } catch (_error) {
     // Storage refused: nothing was remembered, so the offer simply shows.
   }
   if (remembered === status.source) return null

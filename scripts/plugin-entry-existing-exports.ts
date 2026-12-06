@@ -76,6 +76,8 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
     'goalProjectionDefinition',
   ],
   '@deepseek-ai/dsh-goal-round-driver': ['renderGoalRoundPrompt'],
+  '@deepseek-ai/dsh-bots': ['BOTS_ROUTE', 'BotsService', 'IDENTITY_FILE', 'MEMORY_FILE', 'REGISTRY_FILE', 'slugOf'],
+  '@deepseek-ai/dsh-home-import': ['HOME_IMPORT_ROUTE'],
   '@deepseek-ai/dsh-host-directory-picker-auto': [
     'BACKEND_PACKAGES', 'canExecute', 'hasLinuxChooserBinary', 'resolveDirectoryPickerBackend',
   ],

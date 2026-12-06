@@ -1315,9 +1315,6 @@
   "packages/client/ui-settings-models/tests/components.client.spec.tsx": {
     "054598d8ad1d7daecc32a4e739a9013de29c3fc28fee0e365f88c34fc4590f17": 1
   },
-  "packages/client/ui-settings-models/tests/onboarding-dialog.client.spec.tsx": {
-    "2cdce2926dd404ddfefe940ee590a01f903dd54b5c273a41f0c36598404da5f9": 1
-  },
   "packages/client/ui-settings-subagent/src/client/subagent-model-selection-card-controller.ts": {
     "e929f1267c1568f3a4ae4b581ac3250a3031313cb3f7a4a09be5c9b7685771ba": 1
   },
@@ -2603,10 +2600,6 @@
   },
   "packages/host/webserver/src/index.ts": {
     "e0e276ef12b4b01011e5d76cd3822c5b631558172d78e063cc82ada0513a708a": 1
-  },
-  "packages/host/webserver/tests/webserver.spec.ts": {
-    "0494bc59c06003f6d303f254de019fdc48b3cb9dd6da1fb55629bb330b44205b": 1,
-    "6509bb6c9e0fd050d6a83fc00800483b1c96b2bfb13f7be303f8fdbf85a77afa": 1
   },
   "packages/interaction/user-questions/src/index.ts": {
     "a63a3850704dd97ba64d6740d2e63d7367d3c75f207104e19987c5215051c614": 1

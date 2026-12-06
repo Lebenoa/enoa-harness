@@ -175,25 +175,88 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
     }
   }, [inspect, note])
 
-  const registry = bots === null
-    ? <p className={css.empty}>{t('loading')}</p>
-    : bots.length === 0
-      ? <p className={css.empty}>{t('empty')}</p>
-      : (
-        <ul className={css.list}>
-          {bots.map(bot => (
-            <li key={bot.name}>
-              <button type="button" className={css.row} onClick={() => { void inspect(bot.name) }}>
-                <BotAvatar name={bot.name} />
-                <span className={css.rowText}>
-                  <span className={css.rowName}>{bot.name}</span>
-                  {bot.role === '' ? null : <span className={css.rowRole}>{bot.role}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )
+  const detail = (() => {
+    if (open === null) return null
+    return (
+      <section className={css.detail}>
+        <div className={css.detailHead}>
+          <BotAvatar name={open.name} />
+          <h3 className={css.detailName}>{open.name}</h3>
+        </div>
+        <div className={css.chat} aria-label={t('chatLabel')}>
+          {messages.length === 0 && !thinking
+            ? <p className={css.chatEmpty}>{t('chatEmpty')}</p>
+            : messages.map((message, index) => (
+              <p
+                key={`${message.role}-${index}`}
+                className={message.role === 'user' ? css.said : css.answered}
+              >
+                {message.text}
+              </p>
+            ))}
+          {thinking ? <p className={css.thinking}>{t('thinking')}</p> : null}
+        </div>
+        <div className={css.noteRow}>
+          <span className={css.field}>
+            <Input
+              value={draft}
+              aria-label={t('chatPlaceholder')}
+              placeholder={t('chatPlaceholder')}
+              onChange={event => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
+                  void send(open.name)
+                }
+              }}
+            />
+          </span>
+          <Button variant="primary" disabled={thinking || draft.trim() === ''} onClick={() => { void send(open.name) }}>
+            {t('send')}
+          </Button>
+        </div>
+        <details className={css.files}>
+          <summary className={css.fileLabel}>{t('instructions')}</summary>
+          <p className={css.fileLabel}>{t('identity')}</p>
+          <pre className={css.file}>{open.identity}</pre>
+          <p className={css.fileLabel}>{t('memory')}</p>
+          <pre className={css.file}>{open.memory}</pre>
+          <div className={css.noteRow}>
+            <span className={css.field}>
+              <Input
+                value={note}
+                aria-label={t('notePlaceholder')}
+                placeholder={t('notePlaceholder')}
+                onChange={(event) =>{  setNote(event.target.value) }}
+              />
+            </span>
+            <Button variant="outline" disabled={busy || note.trim() === ''} onClick={() => { void remember(open.name) }}>
+              {t('remember')}
+            </Button>
+          </div>
+        </details>
+      </section>
+    )
+  })()
+  const registry = (() => {
+    if (bots === null) return <p className={css.empty}>{t('loading')}</p>
+    if (bots.length === 0) return <p className={css.empty}>{t('empty')}</p>
+    return (
+      <ul className={css.list}>
+        {bots.map(bot => (
+          <li key={bot.name}>
+            <button type="button" className={css.row} onClick={() => { void inspect(bot.name) }}>
+              <BotAvatar name={bot.name} />
+              <span className={css.rowText}>
+                <span className={css.rowName}>{bot.name}</span>
+                {bot.role === '' ? null : <span className={css.rowRole}>{bot.role}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+  })()
 
   return (
     <div className={css.panel}>
@@ -208,68 +271,7 @@ export function BotsPanel(props: BotsPanelProps): React.ReactNode {
       <div className={css.workspace}>
         <div>{registry}</div>
         {open === null ? <p className={css.placeholder}>{t('selectBot')}</p> : null}
-        {open === null
-          ? null
-          : (
-            <section className={css.detail}>
-              <div className={css.detailHead}>
-                <BotAvatar name={open.name} />
-                <h3 className={css.detailName}>{open.name}</h3>
-              </div>
-              <div className={css.chat} aria-label={t('chatLabel')}>
-                {messages.length === 0 && !thinking
-                  ? <p className={css.chatEmpty}>{t('chatEmpty')}</p>
-                  : messages.map((message, index) => (
-                    <p
-                      key={`${message.role}-${index}`}
-                      className={message.role === 'user' ? css.said : css.answered}
-                    >
-                      {message.text}
-                    </p>
-                  ))}
-                {thinking ? <p className={css.thinking}>{t('thinking')}</p> : null}
-              </div>
-              <div className={css.noteRow}>
-                <span className={css.field}>
-                  <Input
-                    value={draft}
-                    aria-label={t('chatPlaceholder')}
-                    placeholder={t('chatPlaceholder')}
-                    onChange={event => setDraft(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && !event.shiftKey) {
-                        event.preventDefault()
-                        void send(open.name)
-                      }
-                    }}
-                  />
-                </span>
-                <Button variant="primary" disabled={thinking || draft.trim() === ''} onClick={() => { void send(open.name) }}>
-                  {t('send')}
-                </Button>
-              </div>
-              <details className={css.files}>
-                <summary className={css.fileLabel}>{t('instructions')}</summary>
-                <p className={css.fileLabel}>{t('identity')}</p>
-                <pre className={css.file}>{open.identity}</pre>
-                <p className={css.fileLabel}>{t('memory')}</p>
-                <pre className={css.file}>{open.memory}</pre>
-                <div className={css.noteRow}>
-                  <span className={css.field}>
-                    <Input
-                      value={note}
-                      aria-label={t('notePlaceholder')}
-                      placeholder={t('notePlaceholder')}
-                      onChange={(event) =>{  setNote(event.target.value) }}
-                    />
-                  </span>
-                  <Button variant="outline" disabled={busy || note.trim() === ''} onClick={() => { void remember(open.name) }}>
-                    {t('remember')}
-                  </Button>
-                </div>
-              </details>
-            </section>
-          )}
+        {detail}
       </div>
 
       <BotsCreateDialog
