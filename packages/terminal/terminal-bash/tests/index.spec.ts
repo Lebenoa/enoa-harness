@@ -1,10 +1,13 @@
+/* oxlint-disable typescript/no-unsafe-assignment -- Vitest asymmetric matchers are typed as any. */
+
 import { describe, expect, it, vi } from 'vitest'
-import { unsupportedModel, provideWorkingDirectoryFixture, unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createLiveSession, createUnpublishedSession, MemorySessionDataService, unsupportedModel, provideWorkingDirectoryFixture, unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { PassThrough } from 'node:stream'
 import { resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
-import SessionStore, { SESSION_FORMAT_VERSION, Session, type SessionId } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import SandboxProvider from '@deepseek-ai/dsh-sandbox'
 import type { ConfinedArgv, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
@@ -50,10 +53,10 @@ function config(): ResolvedConfig {
   }
 }
 
-function agent(ctx: Context, cwd?: string): Agent {
+async function agent(ctx: Context, cwd?: string): Promise<Agent> {
   const id = brandString<SessionId>('agent')
-  const session = Session.create(id, undefined, {
-    version: SESSION_FORMAT_VERSION, id, createdAt: 0, isSeeded: false, ...cwd === undefined ? {} : { cwd },
+  const session = await createUnpublishedSession(ctx, {
+    id, header: { version: SESSION_FORMAT_VERSION, id, createdAt: 0, isSeeded: false, ...cwd === undefined ? {} : { cwd } },
   })
   return {
     id, options: {}, session, model: unsupportedModel(),
@@ -98,25 +101,16 @@ function spec(owner: Agent, signal?: AbortSignal) {
   }
 }
 
-/**
- * Session stub an injectable factory returns. A startup path exercises only
- * `initialize` and `close`; the other members carry inert values so one helper
- * serves every case, and an override replaces whichever one a case observes.
- * @param overrides - members this case supplies instead of the inert default.
- * @returns the session the backend receives; the class's own state stays unused.
- */
-function stubLocalSession(overrides: Partial<LocalPtySession> = {}): LocalPtySession {
-  const stub: Partial<LocalPtySession> = {
+function stubLocalSession(initialize: () => Promise<void> = () => Promise.resolve()): LocalPtySession {
+  return {
     motd: '',
-    initialize: () => Promise.resolve(),
+    initialize,
     startSend: () => { throw new Error('unused') },
     read: () => { throw new Error('unused') },
     signal: () => Promise.resolve({ delivered: true, targetPgid: 1 }),
     status: () => ({ kind: 'running' as const }),
     close: () => Promise.resolve(),
-    ...overrides,
-  }
-  return stub as LocalPtySession
+  } as unknown as LocalPtySession
 }
 
 function registerStubLocalBackend(ctx: Context, createSession: () => LocalPtySession) {
@@ -135,38 +129,40 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(EmptySandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'read-only', workspaceRoot: '/tmp' })
     const backend = new BashTerminalBackend(ctx, config(), async () => terminalHandle())
     const controller = new AbortController()
     const abortReason = new Error('spawn aborted')
     controller.abort(abortReason)
-    await expect(backend.spawn(spec(agent(ctx), controller.signal))).rejects.toBe(abortReason)
-    await expect(backend.spawn(spec(agent(ctx)))).rejects.toThrow('empty argv')
-    await expect(backend.spawn(spec(agent(ctx)))).rejects.toMatchObject({ name: 'SubprocessError', code: 'SUBPROCESS_INVALID_ARGV' })
+    await expect(backend.spawn(spec(await agent(ctx), controller.signal))).rejects.toBe(abortReason)
+    await expect(backend.spawn(spec(await agent(ctx)))).rejects.toThrow('empty argv')
+    await expect(backend.spawn(spec(await agent(ctx)))).rejects.toMatchObject({ name: 'SubprocessError', code: 'SUBPROCESS_INVALID_ARGV' })
   })
 
   it('closes failed startup and aggregates cleanup failure', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/tmp' })
     const spawnTerminal = async (): Promise<SubprocessTerminalHandle> => terminalHandle()
 
     const closed = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const failed = stubLocalSession({ initialize: () => Promise.reject(new Error('startup failed')), close: closed })
+    const failed = { initialize: () => Promise.reject(new Error('startup failed')), close: closed } as unknown as LocalPtySession
     const backend = new BashTerminalBackend(ctx, config(), spawnTerminal, () => failed)
-    await expect(backend.spawn(spec(agent(ctx)))).rejects.toThrow('startup failed')
+    await expect(backend.spawn(spec(await agent(ctx)))).rejects.toThrow('startup failed')
     expect(closed).toHaveBeenCalledWith('PTY startup failed')
 
     const startupFailure = new Error('startup failed')
     const cleanupFailure = new Error('cleanup failed')
-    const doublyFailed = stubLocalSession({
+    const doublyFailed = {
       initialize: () => Promise.reject(startupFailure),
       close: () => Promise.reject(cleanupFailure),
-    })
+    } as unknown as LocalPtySession
     const aggregate = new BashTerminalBackend(ctx, config(), spawnTerminal, () => doublyFailed)
-    await expect(aggregate.spawn(spec(agent(ctx)))).rejects.toEqual(expect.objectContaining({
+    await expect(aggregate.spawn(spec(await agent(ctx)))).rejects.toEqual(expect.objectContaining({
       name: 'TerminalBackendCleanupError',
       code: 'CLEANUP_FAILED',
       spawnError: startupFailure,
@@ -179,6 +175,7 @@ describe('BashTerminalBackend startup rollback', () => {
   it('awaits terminal cleanup when session construction fails', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/tmp' })
     const quiescent = Promise.withResolvers<undefined>()
@@ -198,7 +195,7 @@ describe('BashTerminalBackend startup rollback', () => {
       },
     )
 
-    const spawning = backend.spawn(spec(agent(ctx)))
+    const spawning = backend.spawn(spec(await agent(ctx)))
     await constructionStarted.promise
     expect(terminal.terminate).toHaveBeenCalledOnce()
     let settled = false
@@ -215,23 +212,24 @@ describe('BashTerminalBackend startup rollback', () => {
   it('starts startup rollback when cancellation wins a stalled initialization', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/tmp' })
     const initialization = Promise.withResolvers<undefined>()
     const initializationStarted = Promise.withResolvers<undefined>()
     const close = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const session = stubLocalSession({
+    const session = {
       initialize: () => {
         initializationStarted.resolve(undefined)
         return initialization.promise
       },
       close,
-    })
+    } as unknown as LocalPtySession
     const backend = new BashTerminalBackend(ctx, config(), async () => terminalHandle(), () => session)
     const controller = new AbortController()
     const reason = new Error('cancel stalled startup')
 
-    const spawning = backend.spawn(spec(agent(ctx), controller.signal))
+    const spawning = backend.spawn(spec(await agent(ctx), controller.signal))
     await initializationStarted.promise
     controller.abort(reason)
 
@@ -244,6 +242,7 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(RecordingSandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: '/workspace' })
     const entered = Promise.withResolvers<AbortSignal>()
@@ -255,7 +254,7 @@ describe('BashTerminalBackend startup rollback', () => {
     const spawnTerminal = vi.fn(async () => terminalHandle())
     const backend = new BashTerminalBackend(ctx, config(), spawnTerminal)
     const controller = new AbortController()
-    const spawning = backend.spawn(spec(agent(ctx), controller.signal))
+    const spawning = backend.spawn(spec(await agent(ctx), controller.signal))
     const signal = await entered.promise
     controller.abort(new Error('cancel confinement'))
     expect(signal.aborted).toBe(true)
@@ -269,6 +268,7 @@ describe('BashTerminalBackend startup rollback', () => {
     // The Agent's Session records no directory, so the directory service's default bounds it.
     provideWorkingDirectoryFixture(ctx, resolve('/workspace'))
     await ctx.plugin(RecordingSandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: '/workspace' })
     const terminal = terminalHandle()
@@ -278,7 +278,7 @@ describe('BashTerminalBackend startup rollback', () => {
       return terminal
     }
     const initialized = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const session = stubLocalSession({ initialize: initialized })
+    const session = { initialize: initialized } as unknown as LocalPtySession
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellArgs: ['-i'] },
@@ -288,7 +288,7 @@ describe('BashTerminalBackend startup rollback', () => {
     const previous = process.env.PTY_TEST_SECRET
     process.env.PTY_TEST_SECRET = 'must-not-leak'
     try {
-      expect(await backend.spawn({ ...spec(agent(ctx)), cwd: '/work' })).toBe(session)
+      expect(await backend.spawn({ ...spec(await agent(ctx)), cwd: '/work' })).toBe(session)
     } finally {
       if (previous === undefined) delete process.env.PTY_TEST_SECRET
       else process.env.PTY_TEST_SECRET = previous
@@ -318,6 +318,7 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(RecordingSandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'read-only', workspaceRoot: '/deployment-fallback' })
     const terminal = terminalHandle()
@@ -327,14 +328,14 @@ describe('BashTerminalBackend startup rollback', () => {
       return terminal
     }
     const initialized = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-    const session = stubLocalSession({ initialize: initialized })
+    const session = { initialize: initialized } as unknown as LocalPtySession
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellArgs: ['-i'] },
       spawnTerminal,
       () => session,
     )
-    const owner = agent(ctx, '/session-workspace')
+    const owner = await agent(ctx, '/session-workspace')
     setSandboxMode(owner.session, 'workspace-write')
     expect(await backend.spawn(spec(owner))).toBe(session)
 
@@ -351,6 +352,7 @@ describe('BashTerminalBackend startup rollback', () => {
   it('rejects a confined spawn without a sandbox provider', async () => {
     const confinedCtx = new Context()
     provideWorkingDirectoryFixture(confinedCtx)
+    await confinedCtx.plugin(MemorySessionDataService)
     await confinedCtx.plugin(SessionProjectionRegistry)
     await confinedCtx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: '/workspace' })
     const confined = new BashTerminalBackend(
@@ -359,16 +361,17 @@ describe('BashTerminalBackend startup rollback', () => {
       async () => { throw new Error('terminal spawn must not run') },
       () => stubLocalSession(),
     )
-    await expect(confined.spawn(spec(agent(confinedCtx)))).rejects.toThrow(
+    await expect(confined.spawn(spec(await agent(confinedCtx)))).rejects.toThrow(
       'sandbox mode "workspace-write" requires a ctx.sandbox provider in the execution world',
     )
-    await expect(confined.spawn(spec(agent(confinedCtx)))).rejects.toEqual(expect.objectContaining({ name: 'TerminalError', code: 'NO_SANDBOX' }))
+    await expect(confined.spawn(spec(await agent(confinedCtx)))).rejects.toEqual(expect.objectContaining({ name: 'TerminalError', code: 'NO_SANDBOX' }))
   })
 
   it('forwards terminal allocation cancellation directly', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(EmptySandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/tmp' })
 
@@ -383,7 +386,7 @@ describe('BashTerminalBackend startup rollback', () => {
       },
       () => stubLocalSession(),
     )
-    await published.spawn(spec(agent(ctx), publishedController.signal))
+    await published.spawn(spec(await agent(ctx), publishedController.signal))
     expect(publishedSignal).toBe(publishedController.signal)
     publishedController.abort(new Error('originating turn ended'))
     expect(publishedSignal?.aborted).toBe(true)
@@ -403,7 +406,7 @@ describe('BashTerminalBackend startup rollback', () => {
       }),
       () => stubLocalSession(),
     )
-    const spawning = pending.spawn(spec(agent(ctx), pendingController.signal))
+    const spawning = pending.spawn(spec(await agent(ctx), pendingController.signal))
     const pendingSignal = await seen.promise
     const reason = new Error('cancel pending allocation')
     pendingController.abort(reason)
@@ -415,6 +418,7 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(EmptySandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
     const output = new PassThrough()
@@ -433,13 +437,13 @@ describe('BashTerminalBackend startup rollback', () => {
         outcome.resolve({ exitCode: null, signal: 'SIGTERM' })
       },
     }
-    queueMicrotask(() => { output.write(Buffer.from('\x1b]133;D;0\x07dsh> ')) })
+    queueMicrotask(() => { output.write(Buffer.from('\x1b]133;D;0\x07enoa> ')) })
     const backend = new BashTerminalBackend(
       ctx,
       config(),
       async () => terminal,
     )
-    const session = await backend.spawn(spec(agent(ctx)))
+    const session = await backend.spawn(spec(await agent(ctx)))
     expect(session.motd).toBe('enoa> ')
     await session.close('test complete')
   })
@@ -448,11 +452,13 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(EmptySandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
     let spawned: SubprocessTerminalSpawnSpec | undefined
     let sent: TerminalSendRequest | undefined
-    const session = stubLocalSession({
+    const session = {
+      motd: '',
       startSend: (request: TerminalSendRequest) => {
         sent = request
         return {
@@ -465,14 +471,14 @@ describe('BashTerminalBackend startup rollback', () => {
         }
       },
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
-    })
+    } as unknown as LocalPtySession
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
       async (spec) => { spawned = spec; return terminalHandle() },
       () => session,
     )
-    expect(await backend.spawn(spec(agent(ctx)))).toBe(session)
+    expect(await backend.spawn(spec(await agent(ctx)))).toBe(session)
     expect(sent).toMatchObject({ text: ENCODING_PREAMBLE + PWSH_PROMPT_SETUP, submit: true })
     expect(session.motd).toBe('setup-echo enoa> ')
     expect(spawned?.env).toMatchObject({
@@ -486,10 +492,12 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(EmptySandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
     const sends: TerminalSendRequest[] = []
-    const session = stubLocalSession({
+    const session = {
+      motd: '',
       startSend: (request: TerminalSendRequest) => {
         sends.push(request)
         const second = sends.length > 1
@@ -504,14 +512,14 @@ describe('BashTerminalBackend startup rollback', () => {
         }
       },
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
-    })
+    } as unknown as LocalPtySession
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
       async () => terminalHandle(),
       () => session,
     )
-    await backend.spawn(spec(agent(ctx)))
+    await backend.spawn(spec(await agent(ctx)))
     expect(sends).toHaveLength(2)
     expect(sends[1]).toMatchObject({ text: '', submit: false })
     expect(session.motd).toBe('enoa> ')
@@ -521,9 +529,10 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(EmptySandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
-    const sessionFor = (waitReason: TerminalWaitReason): LocalPtySession => stubLocalSession({
+    const sessionFor = (waitReason: TerminalWaitReason): LocalPtySession => ({
       startSend: () => ({
         done: Promise.resolve({
           viewport: 'no-prompt', waitReason,
@@ -534,13 +543,13 @@ describe('BashTerminalBackend startup rollback', () => {
       }),
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
       close: () => Promise.resolve(),
-    })
+    }) as unknown as LocalPtySession
     const exited = new BashTerminalBackend(ctx, { ...config(), shellDialect: 'pwsh' }, async () => terminalHandle(), () => sessionFor('session_exit'))
-    await expect(exited.spawn(spec(agent(ctx)))).rejects.toThrow('PTY shell exited during startup')
-    await expect(exited.spawn(spec(agent(ctx)))).rejects.toEqual(expect.objectContaining({ name: 'TerminalError', code: 'STARTUP_EXITED' }))
+    await expect(exited.spawn(spec(await agent(ctx)))).rejects.toThrow('PTY shell exited during startup')
+    await expect(exited.spawn(spec(await agent(ctx)))).rejects.toEqual(expect.objectContaining({ name: 'TerminalError', code: 'STARTUP_EXITED' }))
     const timedOut = new BashTerminalBackend(ctx, { ...config(), shellDialect: 'pwsh' }, async () => terminalHandle(), () => sessionFor('timeout'))
-    await expect(timedOut.spawn(spec(agent(ctx)))).rejects.toThrow('did not reach readiness before startup timeout')
-    await expect(timedOut.spawn(spec(agent(ctx)))).rejects.toEqual(expect.objectContaining({ name: 'TerminalError', code: 'STARTUP_TIMEOUT' }))
+    await expect(timedOut.spawn(spec(await agent(ctx)))).rejects.toThrow('did not reach readiness before startup timeout')
+    await expect(timedOut.spawn(spec(await agent(ctx)))).rejects.toEqual(expect.objectContaining({ name: 'TerminalError', code: 'STARTUP_TIMEOUT' }))
   })
 
   it('bounds all pwsh startup retries with one deadline', async () => {
@@ -549,6 +558,7 @@ describe('BashTerminalBackend startup rollback', () => {
       const ctx = new Context()
       provideWorkingDirectoryFixture(ctx)
       await ctx.plugin(EmptySandbox)
+      await ctx.plugin(MemorySessionDataService)
       await ctx.plugin(SessionProjectionRegistry)
       await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
       const pending = Promise.withResolvers<{
@@ -560,7 +570,8 @@ describe('BashTerminalBackend startup rollback', () => {
       let sends = 0
       let cancellations = 0
       let closes = 0
-      const session = stubLocalSession({
+      const session = {
+        motd: '',
         startSend: () => {
           sends += 1
           return {
@@ -576,7 +587,7 @@ describe('BashTerminalBackend startup rollback', () => {
         },
         read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
         close: () => { closes += 1; return Promise.resolve() },
-      })
+      } as unknown as LocalPtySession
       const backend = new BashTerminalBackend(
         ctx,
         { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
@@ -584,7 +595,7 @@ describe('BashTerminalBackend startup rollback', () => {
         () => session,
       )
 
-      const spawning = backend.spawn(spec(agent(ctx)))
+      const spawning = backend.spawn(spec(await agent(ctx)))
       await vi.advanceTimersByTimeAsync(0)
       expect(sends).toBe(2)
       const rejected = expect(spawning).rejects.toThrow('did not reach readiness before startup timeout')
@@ -602,10 +613,12 @@ describe('BashTerminalBackend startup rollback', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(EmptySandbox)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/workspace' })
     const sends: TerminalSendRequest[] = []
-    const session = stubLocalSession({
+    const session = {
+      motd: '',
       startSend: (request: TerminalSendRequest) => {
         sends.push(request)
         return {
@@ -618,7 +631,7 @@ describe('BashTerminalBackend startup rollback', () => {
         }
       },
       read: () => ({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: false }),
-    })
+    } as unknown as LocalPtySession
     const backend = new BashTerminalBackend(
       ctx,
       { ...config(), shellDialect: 'pwsh', shellPath: 'pwsh' },
@@ -626,7 +639,7 @@ describe('BashTerminalBackend startup rollback', () => {
       () => session,
     )
     const signal = new AbortController().signal
-    const spawned = await backend.spawn({ ...spec(agent(ctx)), signal })
+    const spawned = await backend.spawn({ ...spec(await agent(ctx)), signal })
     expect(spawned.motd).toBe('enoa> ')
     expect(sends).toHaveLength(1)
     expect(sends[0]?.signal).toBe(signal)
@@ -646,6 +659,7 @@ describe('terminal-bash plugin shape', () => {
   it('validates config and registers the configured backend', async () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(TerminalSessionService)
@@ -661,6 +675,7 @@ describe('terminal-bash plugin shape', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(TerminalSessionService)
@@ -669,7 +684,7 @@ describe('terminal-bash plugin shape', () => {
     await ctx.plugin(StubSubprocessRuntime)
     await ctx.plugin(ptyLocal, config())
 
-    const session = ctx.sessions.create(brandString<SessionId>('unowned-mode'))
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('unowned-mode') })
     expect(() => {
       session.append('turn/start', { turn: 1 })
     }).not.toThrow()
@@ -680,6 +695,7 @@ describe('terminal-bash plugin shape', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(TerminalSessionService)
@@ -687,7 +703,7 @@ describe('terminal-bash plugin shape', () => {
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/tmp' })
     await ctx.plugin(StubSubprocessRuntime)
 
-    const session = ctx.sessions.create(brandString<SessionId>('mode-owner'))
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('mode-owner') })
     const ownerFiber = await ctx.plugin(() => {})
     const owner: Agent = {
       id: session.id, options: {}, session, model: unsupportedModel(),
@@ -703,7 +719,7 @@ describe('terminal-bash plugin shape', () => {
     const providerFiber = await registerStubLocalBackend(ctx, () => stubLocalSession())
     const created = await ctx.terminals.spawn(owner, { type: 'stub' })
 
-    const unrelated = ctx.sessions.create(brandString<SessionId>('unrelated-mode'))
+    const unrelated = await createLiveSession(ctx, { id: brandString<SessionId>('unrelated-mode') })
     expect(() => { setSandboxMode(unrelated, 'read-only') }).not.toThrow()
     expect(() => {
       session.append('turn/start', { turn: 1 })
@@ -712,15 +728,19 @@ describe('terminal-bash plugin shape', () => {
     expect(() => { setSandboxMode(session, 'danger-full-access') }).not.toThrow()
     await providerFiber.dispose()
     expect(ctx.terminals.listBackends()).toEqual([])
-    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(
-      'cannot change sandbox mode from "danger-full-access" to "read-only" while persistent terminal sessions are open or being created; wait for creation to settle and close them first',
-    )
+    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(expect.objectContaining({
+      errors: expect.arrayContaining([expect.objectContaining({
+        message: expect.stringContaining('cannot change sandbox mode from "danger-full-access" to "read-only" while persistent terminal sessions are open or being created; wait for creation to settle and close them first'),
+      })]),
+    }))
     expect(session.snapshotEvents().filter(event => event.type === 'sandbox/mode')).toHaveLength(1)
 
     const replacementFiber = await registerStubLocalBackend(ctx, () => stubLocalSession())
     const second = await ctx.terminals.spawn(owner, { type: 'stub' })
     await replacementFiber.dispose()
-    expect(() => { setSandboxMode(session, 'read-only') }).toThrow('open or being created')
+    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(expect.objectContaining({
+      errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('open or being created') })]),
+    }))
 
     await ctx.terminals.kill(owner, created.sessionId)
     await ctx.terminals.kill(owner, second.sessionId)
@@ -732,6 +752,7 @@ describe('terminal-bash plugin shape', () => {
     const ctx = new Context()
     provideWorkingDirectoryFixture(ctx)
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(TerminalSessionService)
@@ -739,7 +760,7 @@ describe('terminal-bash plugin shape', () => {
     await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: '/tmp' })
     await ctx.plugin(StubSubprocessRuntime)
 
-    const session = ctx.sessions.create(brandString<SessionId>('pending-mode-owner'))
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('pending-mode-owner') })
     const ownerFiber = await ctx.plugin(() => {})
     const owner: Agent = {
       id: session.id, options: {}, session, model: unsupportedModel(),
@@ -753,11 +774,13 @@ describe('terminal-bash plugin shape', () => {
     }
     await ctx.agents.register(owner)
     const gate = Promise.withResolvers<undefined>()
-    await registerStubLocalBackend(ctx, () => stubLocalSession({ initialize: () => gate.promise }))
+    await registerStubLocalBackend(ctx, () => stubLocalSession(() => gate.promise))
     const spawning = ctx.terminals.spawn(owner, { type: 'stub' })
 
     expect(ctx.terminals.hasOwnerActivity(owner)).toBe(true)
-    expect(() => { setSandboxMode(session, 'read-only') }).toThrow('open or being created')
+    expect(() => { setSandboxMode(session, 'read-only') }).toThrow(expect.objectContaining({
+      errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('open or being created') })]),
+    }))
     gate.resolve(undefined)
     const created = await spawning
     await ctx.terminals.kill(owner, created.sessionId)

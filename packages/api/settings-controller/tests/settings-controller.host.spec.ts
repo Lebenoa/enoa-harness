@@ -2,10 +2,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { remoteErrorOf, remoteMethods } from '@deepseek-ai/dsh-typert-protocol'
-import { Peer } from '@deepseek-ai/dsh-client-connection'
-import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import TypertGatewayService from '@deepseek-ai/dsh-api-gateway'
-import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
+import LlmRuntime from '@deepseek-ai/dsh-llm'
 import SettingsController from '../src/index.ts'
 import { configurationFixture } from '../../../settings/settings/tests/configuration-fixture.ts'
 
@@ -25,28 +22,16 @@ describe('settings Remote', () => {
     expect(ctx.get('credentialsController')).toBeDefined()
   })
 
-  it('allows only an owner and delegates Host restart to the launcher', async () => {
-    const fixture = await configurationFixture()
-    await fixture.ctx.plugin(TypertRegistry)
-    await fixture.ctx.plugin(RemoteAccessService)
-    await fixture.ctx.plugin(TypertGatewayService)
-    const restart = vi.fn(async () => {})
-    fixture.ctx.provide('appRestart', restart)
-    const controller = new SettingsController(fixture.ctx, { restart })
-    expect(controller.canRestartHost()).toBe(true)
-    await expect(fixture.ctx.typertGateway.invoke({
-      peer: new Peer(fixture.ctx, { principal: { kind: 'owner' } }),
-      namespace: 'settings', method: 'restartHost', args: {},
-    })).resolves.toEqual({ restarting: true })
-    expect(restart).toHaveBeenCalledOnce()
-
-    await expect(fixture.ctx.typertGateway.invoke({
-      peer: new Peer(fixture.ctx, { principal: { kind: 'test-guest', guest: 'restart-test' } }),
-      namespace: 'settings', method: 'restartHost', args: {},
-    })).rejects.toMatchObject({ code: 'remote-access/denied' })
-    expect(restart).toHaveBeenCalledOnce()
-
-    expect(new SettingsController(new Context()).canRestartHost()).toBe(false)
+  it('publishes the model catalog and login default without a Session controller', async () => {
+    const { ctx } = await configurationFixture({ hmr: false })
+    await ctx.plugin(LlmRuntime)
+    await ctx.plugin(SettingsController)
+    const models = ctx.modelController
+    expect(models.typertRemote.namespace).toBe('models')
+    expect(remoteMethods(models).map(method => method.method).sort()).toEqual(['catalog', 'initializeDefaultModel'])
+    expect(await models.catalog()).toEqual({
+      default: ctx.agentDefaultModel.currentSelection(), groups: [], failures: [], routableProviders: [],
+    })
   })
 
   it('redacts every described layer and applies mutations through the consumer', async () => {

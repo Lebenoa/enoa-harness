@@ -1,5 +1,5 @@
 /** Source preparation publishes for the selected Windows architecture; installed helpers never compile. */
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { SubprocessHandle, SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
@@ -16,7 +16,7 @@ async function fixture(source: boolean, architecture: NativeArchitecture = 'x64'
   const otherArchitecture = nativeExecutablePath(packageRoot, architecture === 'x64' ? 'arm64' : 'x64')
   for (const path of [executable, local, otherArchitecture]) {
     await mkdir(dirname(path), { recursive: true })
-    await writeFile(path, 'helper', { mode: 0o755 })
+    await writeFile(path, 'helper', { mode: 0o644 })
   }
   if (source) await writeFile(join(root, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-root' }))
   const handle = {
@@ -40,6 +40,7 @@ it.each([['darwin', 'arm64'], ['linux', 'x64'], ['win32', 'ia32']])('rejects uns
 it.each(['x64', 'arm64'] as const)('publishes source output for %s even when that output exists', async (architecture) => {
   const f = await fixture(true, architecture)
   expect(await prepareNativeExecutable(f.spec)).toBe(f.executable)
+  if (process.platform !== 'win32') expect((await stat(f.executable)).mode & 0o777).toBe(0o755)
   const nativeRoot = join(f.spec.packageRoot, 'native')
   expect(f.spawn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     argv: ['dotnet', 'publish', join(nativeRoot, 'entry', 'CuaWindows.csproj'),
@@ -49,25 +50,6 @@ it.each(['x64', 'arm64'] as const)('publishes source output for %s even when tha
   }))
   expect(f.handle.terminate).toHaveBeenCalledOnce()
   expect(f.handle.waitForExit).toHaveBeenCalledOnce()
-})
-
-it.each(['x64', 'arm64'] as const)('skips compilation when published output is current for %s', async (architecture) => {
-  const f = await fixture(true, architecture)
-  await mkdir(join(f.spec.packageRoot, 'native', 'entry'), { recursive: true })
-  await writeFile(join(f.spec.packageRoot, 'native', 'entry', 'CuaWindows.csproj'), '<Project />')
-  await utimes(f.executable, new Date(Date.now() + 60_000), new Date(Date.now() + 60_000))
-  expect(await prepareNativeExecutable(f.spec)).toBe(f.executable)
-  expect(f.spawn).not.toHaveBeenCalled()
-})
-
-it.each(['x64', 'arm64'] as const)('republishes when a native source is newer than the output for %s', async (architecture) => {
-  const f = await fixture(true, architecture)
-  await mkdir(join(f.spec.packageRoot, 'native', 'entry'), { recursive: true })
-  await writeFile(join(f.spec.packageRoot, 'native', 'entry', 'CuaWindows.csproj'), '<Project />')
-  await utimes(join(f.spec.packageRoot, 'native', 'entry', 'CuaWindows.csproj'), new Date(Date.now() + 60_000), new Date(Date.now() + 60_000))
-  await utimes(f.executable, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000))
-  expect(await prepareNativeExecutable(f.spec)).toBe(f.executable)
-  expect(f.spawn).toHaveBeenCalledOnce()
 })
 
 it('rejects missing published output without falling back to local or another architecture', async () => {
@@ -105,4 +87,23 @@ it('rejects canceled helper preparation before compilation', async () => {
   controller.abort(new Error('provider unloaded'))
   await expect(prepareNativeExecutable({ ...f.spec, signal: controller.signal })).rejects.toThrow('provider unloaded')
   expect(f.spawn).not.toHaveBeenCalled()
+})
+
+it.each(['x64', 'arm64'] as const)('skips compilation when published output is current for %s', async (architecture) => {
+  const f = await fixture(true, architecture)
+  await mkdir(join(f.spec.packageRoot, 'native', 'entry'), { recursive: true })
+  await writeFile(join(f.spec.packageRoot, 'native', 'entry', 'CuaWindows.csproj'), '<Project />')
+  await utimes(f.executable, new Date(Date.now() + 60_000), new Date(Date.now() + 60_000))
+  expect(await prepareNativeExecutable(f.spec)).toBe(f.executable)
+  expect(f.spawn).not.toHaveBeenCalled()
+})
+
+it.each(['x64', 'arm64'] as const)('republishes when a native source is newer than the output for %s', async (architecture) => {
+  const f = await fixture(true, architecture)
+  await mkdir(join(f.spec.packageRoot, 'native', 'entry'), { recursive: true })
+  await writeFile(join(f.spec.packageRoot, 'native', 'entry', 'CuaWindows.csproj'), '<Project />')
+  await utimes(join(f.spec.packageRoot, 'native', 'entry', 'CuaWindows.csproj'), new Date(Date.now() + 60_000), new Date(Date.now() + 60_000))
+  await utimes(f.executable, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000))
+  expect(await prepareNativeExecutable(f.spec)).toBe(f.executable)
+  expect(f.spawn).toHaveBeenCalledOnce()
 })

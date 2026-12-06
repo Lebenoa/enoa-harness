@@ -36,6 +36,7 @@ describe('dsh-base bundle', () => {
       mode: 'FEEDBACK_ONLY',
       exporter: { url: { __jsExpr: 'process.env.DSH_TELEMETRY_OTLP_URL' } },
     })
+    expect(rows.find(row => row.id === 'session-telemetry-otel')?.config?.['recordFormat']).toBe('per-batch')
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({
       config: { root: [] },
     })

@@ -1,8 +1,7 @@
 /**
  * Host Remote owner for the configuration surfaces over the settings-domain
- * seams. Two namespaces: `settings`, the redacted reads and writes of
- * `ctx.settings`, owned by the class below; and `credentials`, mounted from
- * here as its own plugin.
+ * services. Settings owns redacted reads and writes. Its sibling controllers
+ * expose credentials and the model catalog.
  *
  * @module @deepseek-ai/dsh-api-settings-controller
  */
@@ -19,10 +18,12 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
+import { ModelController } from './models.ts'
 import type { SettingsDocumentOpenValue } from './types.ts'
 import type { AppRestart } from '@deepseek-ai/dsh-cmdline'
 
 export { CredentialsController } from './credentials.ts'
+export { ModelController } from './models.ts'
 export type * from './types.ts'
 
 const settingsNamespaceRequestSchema = z.object({ ns: z.string().min(1) })
@@ -81,9 +82,11 @@ export class SettingsController extends TypertRemoteService {
   private readonly injectedRestart: AppRestart | undefined
 
   /**
-   * Register the settings namespace and mount the credentials namespace beside
-   * it. Both namespaces stay registered when a provider is absent so calls can
-   * return the configuration API's actionable missing-provider diagnostic.
+   * Register the settings namespace and mount the credentials and models
+   * namespaces beside it. Settings and credentials stay registered when a
+   * provider is absent so calls can return the configuration API's actionable
+   * missing-provider diagnostic; models is registered only while the LLM
+   * registry and the Agent default-model service are present.
    * @param ctx - Host context where settings and credential providers may be mounted.
    */
   constructor(ctx: Context, internals: SettingsControllerInternals = {}) {
@@ -91,6 +94,7 @@ export class SettingsController extends TypertRemoteService {
     this.openTextFile = internals.openTextFile ?? openNativeTextFile
     this.injectedRestart = internals.restart
     ctx.plugin(CredentialsController)
+    ctx.plugin(ModelController)
   }
 
   /**
@@ -241,7 +245,10 @@ export class SettingsController extends TypertRemoteService {
     return namespaceView(descriptor)
   }
 
-  /** Whether this launcher can replace the current process after teardown. */
+  /**
+   * Whether this launcher can replace the current process after teardown.
+   * @returns whether a restart-capable launcher is available.
+   */
   @Remote
   canRestartHost(): boolean {
     return this.injectedRestart !== undefined || this.ctx.get('appRestart') !== undefined
