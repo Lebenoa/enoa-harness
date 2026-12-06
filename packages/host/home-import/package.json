@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-home-import",
   "description": "Guided migration of a pre-rename harness home into the current one, served to the Web client",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

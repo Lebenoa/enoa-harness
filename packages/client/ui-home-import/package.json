@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-home-import",
   "description": "Home migration panel: shows what `enoa home import` would copy and applies it",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },
