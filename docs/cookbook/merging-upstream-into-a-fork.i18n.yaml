@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for merging-upstream-into-a-fork.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/cookbook/merging-upstream-into-a-fork.md
+/merging-upstream-into-a-fork:
+  en: b5985b694460c35e
+  zh: 55e8021ec337ad15
+/merging-upstream-into-a-fork/1-prepare:
+  en: 90ad01550198a538
+  zh: 5f603974cbf6ba47
+/merging-upstream-into-a-fork/2-merge-in-a-disposable-worktree:
+  en: d77bab6983ed1ffa
+  zh: df4a3c8f80abceef
+/merging-upstream-into-a-fork/3-verify-before-promoting:
+  en: 9e4473f345d495ed
+  zh: 58b6676ab72ed86d
+/merging-upstream-into-a-fork/4-promote-and-clean-up:
+  en: c330a6e0e0abdd8f
+  zh: 995774b647419831
+/merging-upstream-into-a-fork/5-push-and-watch:
+  en: 5b77f9a6c0afc2fe
+  zh: ddd17ed0be7d125e
+/merging-upstream-into-a-fork/further-exploration:
+  en: 0aa02283d58a2049
+  zh: 580c9885f80fa7f8
+/merging-upstream-into-a-fork/dev-note:
+  en: f878b23485af7d85
+  zh: 15011ca481255e32
