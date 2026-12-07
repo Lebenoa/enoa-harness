@@ -32,6 +32,7 @@ import { McpGeneration } from './generation.ts'
 import { McpTemplateBinding } from './credentials.ts'
 import { MissingTemplateValue } from './templates.ts'
 import { McpSessionRefused, McpToolRegistrationError, syncTools } from './tools.ts'
+import { ShellAccess } from './shell-access.ts'
 import { McpToolLoader } from './tool-loading.ts'
 import type { McpToolSend, ToolDisposers } from './tools.ts'
 import type { Config } from './index.ts'
@@ -152,6 +153,16 @@ export function startConnection(
   const loader = config.toolLoading === 'eager'
     ? undefined
     : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, deferral, status)
+  // Shell access is opt-in: without it, the endpoint and its directory never exist.
+  const shellEnv = config.shellAccess === true && loader !== undefined ? ctx.get('shellEnv') : undefined
+  const shellAccess = shellEnv === undefined || loader === undefined
+    ? undefined
+    : new ShellAccess(ctx, config.serverName, () => loader.definitions(), config.toolCallTimeoutMs)
+  if (shellAccess !== undefined && shellEnv !== undefined) {
+    void shellAccess.register(shellEnv).catch((error: unknown) => {
+      ctx.logger.warn(`${label}: shell access unavailable: ${diagnostic(error, 'shell access')}`)
+    })
+  }
   type Generation = {
     wire: McpGeneration
     connectedAt?: number
@@ -214,6 +225,7 @@ export function startConnection(
     }
     disposers = new Map()
     sends = new Map()
+    shellAccess?.invalidate()
     serverInstructions = ''
   }
 

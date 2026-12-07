@@ -95,6 +95,8 @@ export interface StdioConfig {
    * `search` is a deprecated alias for it. Default `eager`.
    */
   toolLoading: 'eager' | 'listed' | 'dispatch' | 'search'
+  /** Offer a per-agent launcher directory so a shell command can dispatch a deferred tool. */
+  shellAccess: boolean
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }
@@ -134,6 +136,8 @@ export interface StreamableHttpConfig {
    * `search` is a deprecated alias for it. Default `eager`.
    */
   toolLoading: 'eager' | 'listed' | 'dispatch' | 'search'
+  /** Offer a per-agent launcher directory so a shell command can dispatch a deferred tool. */
+  shellAccess: boolean
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
   catalogDescriptionMaxLength: number
 }

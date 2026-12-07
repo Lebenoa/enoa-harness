@@ -45,10 +45,12 @@ export interface McpManagedServerEntry {
   reconnect?: ReconnectConfig
   /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
   toolLoading: 'eager' | 'listed' | 'dispatch' | 'search'
+  /** Offer a per-agent launcher directory so a shell command can dispatch a deferred tool. */
+  shellAccess: boolean
 }
 
 /** Entry fields the schema defaults. */
-type DefaultedField = 'command' | 'url' | 'args' | 'env' | 'cwd' | 'headers' | 'enabled' | 'startupTimeoutMs' | 'toolLoading'
+type DefaultedField = 'command' | 'url' | 'args' | 'env' | 'cwd' | 'headers' | 'enabled' | 'startupTimeoutMs' | 'toolLoading' | 'shellAccess'
 
 type EntryInput = Omit<McpManagedServerEntry, DefaultedField> & Partial<Pick<McpManagedServerEntry, DefaultedField>>
 
@@ -74,4 +76,5 @@ export const ServerEntrySchema = z.object({
   closeTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS),
   reconnect: z.any(),
   toolLoading: z.union(['eager', 'listed', 'dispatch', 'search']).default('eager'),
+  shellAccess: z.boolean().default(false),
 }) as z<EntryInput, McpManagedServerEntry>

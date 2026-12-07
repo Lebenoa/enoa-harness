@@ -639,6 +639,7 @@ export default class McpServerManager extends TypertRemoteService {
       startupTimeoutMs: entry.startupTimeoutMs,
       ...entry.reconnect === undefined ? {} : { reconnect: entry.reconnect },
       toolLoading: entry.toolLoading,
+      shellAccess: entry.shellAccess,
     }
     const path = ['servers', name]
     if (entry.transport === 'stdio') {

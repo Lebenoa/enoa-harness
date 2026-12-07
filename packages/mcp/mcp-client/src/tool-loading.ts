@@ -127,6 +127,14 @@ export class McpToolLoader {
   }
 
   /**
+   * The published generation's tools by public name.
+   * @returns the tool definitions a `call` invocation can reach.
+   */
+  definitions(): ReadonlyMap<string, ToolDefinition> {
+    return this.offered
+  }
+
+  /**
    * The system prompt section teaching the deferred surface: which tools exist,
    * that their schemas are withheld, and the list/help/run flow.
    * @returns the section text, or an empty string while nothing is published.

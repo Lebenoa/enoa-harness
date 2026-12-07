@@ -73,6 +73,12 @@ export interface BashEnvVariableInfo extends BashEnvVariable {
   key: DshEnvironmentKey
 }
 
+/** What a path provider is told about one shell execution. */
+export interface ShellPathExecution {
+  /** The agent whose shell is running, when one exists. */
+  readonly agent?: ToolExecution['agent']
+}
+
 /**
  * A plugin contribution to the `PATH` every model shell call starts with.
  * Declared once so conflict detection and disposal match variable
@@ -89,7 +95,7 @@ export interface ShellPathProvider {
    * @param execution - the shell tool execution and its optional calling agent.
    * @returns absolute directories, most specific first; an empty list contributes nothing.
    */
-  resolve(execution: ToolExecution): readonly string[]
+  resolve(execution: ShellPathExecution): readonly string[]
 }
 
 const DSH_SHELL_KEY = `${DSH_ENV_PREFIX}SHELL` as const

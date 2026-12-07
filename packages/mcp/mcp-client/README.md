@@ -69,6 +69,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.maxDelayMs` | `30,000` | Backoff ceiling; also the uptime after which the attempt budget resets |
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
 | `toolLoading` | `eager` | `listed` declares each tool with its name and description but no parameters, so every provider can call it; `search` withholds the declarations entirely. Both reach the tools through `mcp__<serverName>__call`, which lists them, explains one, or runs it, so the request's tool list never changes |
+| `shellAccess` | `false` | Also publish a per-agent launcher directory on the model shell's `PATH`, so a shell command can dispatch a deferred tool directly |
 | `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in a search result |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-mcp-client) is the exhaustive source for every accepted field.
@@ -127,6 +128,17 @@ Explicit authorization uses the [manager](../mcp-manager/README.md#oauth-authori
 -----
 
 <a id="understand-the-implementation"></a>
+### Running a deferred tool from a shell
+
+`shellAccess: true` additionally publishes a launcher directory for each agent that has a shell. The directory is the capability: it is resolved per shell execution from the calling agent, holds one launcher per tool of the current generation, and each launcher carries a secret bound to that agent. A shell with no agent resolves no directory, and revoking or re-syncing the generation drops the directories so the next call rewrites them.
+
+```sh
+mcp__horizon__call search --query "pricing" | grep -i acme
+```
+
+Each launcher is a short Node wrapper over a loopback endpoint in the harness process; the endpoint dispatches through the same execution pipeline as `call`, so approval and guards apply unchanged. It is loopback HTTP rather than a named pipe because the Windows write-restriction sandbox lowers the child's token — a pipe would need its DACL opened to the restricting SID, while the sandbox leaves loopback reach intact. Measured on Windows, one dispatch costs about 78 ms, of which 1.5 ms is the endpoint.
+
+Prefer `call` when the result is read once, and this when the result should be filtered before the model sees it: the tool's text goes to stdout, so `grep`, `head`, or `jq` can shrink it before it enters the transcript.
 ## Understand the implementation
 
 <details>
