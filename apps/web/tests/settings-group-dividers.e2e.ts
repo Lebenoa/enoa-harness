@@ -9,7 +9,7 @@ import { openSettings, saveFailureShot } from './support.ts'
 const FIXTURES = fileURLToPath(new URL('./fixtures/plugins/', import.meta.url))
 const CASES = [
   { fixture: 'legacy', slot: 'settings.general.item' },
-  { fixture: 'grouped', slot: 'settings.general.group.notifications.item' },
+  { fixture: 'grouped', slot: 'settings.general.group.interaction.item' },
   { fixture: 'custom', slot: 'settings.general.group.repro.item' },
 ] as const
 

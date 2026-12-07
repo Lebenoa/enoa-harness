@@ -2,6 +2,7 @@
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
+  'nav': '通知',
   'notifications.desktop.title': '桌面通知',
   'notifications.desktop.description': '事件发生时显示系统通知',
   'notifications.desktop.allow': '允许通知',
@@ -47,6 +48,7 @@ export type NotificationKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
+  'nav': 'Notifications',
   'notifications.desktop.title': 'Desktop notifications',
   'notifications.desktop.description': 'Show a system notification when something happens',
   'notifications.desktop.allow': 'Allow notifications',
@@ -89,6 +91,7 @@ export const en = {
 
 /** Japanese dictionary. */
 export const ja = {
+  'nav': '通知',
   'notifications.desktop.title': 'デスクトップ通知',
   'notifications.desktop.description': 'イベント発生時にシステム通知を表示します',
   'notifications.desktop.allow': '通知を許可',
@@ -131,6 +134,7 @@ export const ja = {
 
 /** Spanish dictionary. */
 export const es = {
+  'nav': 'Notificaciones',
   'notifications.desktop.title': 'Notificaciones de escritorio',
   'notifications.desktop.description': 'Muestra una notificación del sistema cuando ocurre un evento',
   'notifications.desktop.allow': 'Permitir notificaciones',
@@ -173,6 +177,7 @@ export const es = {
 
 /** French dictionary. */
 export const fr = {
+  'nav': 'Notifications',
   'notifications.desktop.title': 'Notifications de bureau',
   'notifications.desktop.description': 'Affiche une notification système lorsqu’un événement survient',
   'notifications.desktop.allow': 'Autoriser les notifications',
@@ -215,6 +220,7 @@ export const fr = {
 
 /** German dictionary. */
 export const de = {
+  'nav': 'Benachrichtigungen',
   'notifications.desktop.title': 'Desktop-Benachrichtigungen',
   'notifications.desktop.description': 'Zeigt eine Systembenachrichtigung, wenn ein Ereignis eintritt',
   'notifications.desktop.allow': 'Benachrichtigungen erlauben',
@@ -257,6 +263,7 @@ export const de = {
 
 /** Russian dictionary. */
 export const ru = {
+  'nav': 'Уведомления',
   'notifications.desktop.title': 'Уведомления на рабочем столе',
   'notifications.desktop.description': 'Показывать системное уведомление при событии',
   'notifications.desktop.allow': 'Разрешить уведомления',
@@ -299,6 +306,7 @@ export const ru = {
 
 /** Brazilian Portuguese dictionary. */
 export const pt = {
+  'nav': 'Notificações',
   'notifications.desktop.title': 'Notificações da área de trabalho',
   'notifications.desktop.description': 'Mostra uma notificação do sistema quando um evento ocorre',
   'notifications.desktop.allow': 'Permitir notificações',

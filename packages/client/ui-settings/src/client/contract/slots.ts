@@ -107,8 +107,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     'settings.general.group.display.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
     /** Sending behavior, shortcuts, and link preferences. */
     'settings.general.group.interaction.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
-    /** Notification preferences contributed by available providers. */
-    'settings.general.group.notifications.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
     /** Data and Session-log preferences. */
     'settings.general.group.data.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
     /** Release and update information. */
@@ -126,7 +124,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export type SettingsGeneralGroupItemSlot =
   | 'settings.general.group.display.item'
   | 'settings.general.group.interaction.item'
-  | 'settings.general.group.notifications.item'
   | 'settings.general.group.data.item'
   | 'settings.general.group.updates.item'
 

@@ -16,7 +16,9 @@ import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import { NOTIFICATION_DEFAULTS, NOTIFICATIONS_SETTINGS_NAMESPACE, type NotificationSettings } from '../settings.ts'
+import { NotificationsSection } from './NotificationsSection.tsx'
 import { NotificationRow, type NotificationRowInjected } from './NotificationRow.tsx'
+import type {} from './slots.ts'
 import type { NotificationKey } from './locales.ts'
 import { de, en, es, fr, ja, pt, ru, zh } from './locales.ts'
 import { createCustomSoundStore } from './custom-sound.ts'
@@ -128,8 +130,17 @@ export function apply(ctx: ClientContext): void {
     subagent: (sessionId: SessionId) => ctx.sessions.list.getSnapshot().byId[sessionId]?.origin === 'subagent',
   }), 'ui-notifications: status subscription')
 
-  ctx.slots.inject('settings.general.group.notifications.item', () => ctx.slots.register({
-    name: 'settings.general.group.notifications.item',
+  // The Notifications page sits right after General in the settings navigation.
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'notifications',
+    order: 5,
+    label: () => t('nav'),
+    locale: SETTINGS_NS,
+    children: { 'settings.notifications.item': { kind: 'list', scope: 'root' } },
+  }, NotificationsSection))
+  ctx.slots.inject('settings.notifications.item', () => ctx.slots.register({
+    name: 'settings.notifications.item',
     id: 'browser-notifications',
     order: 10,
     store,

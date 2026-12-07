@@ -37,7 +37,7 @@ export interface NotificationRowInjected {
 }
 
 /** Full component props: runtime share + store share + locale seat + injected face. */
-export type NotificationRowProps = PropsRuntime<'settings.general.group.notifications.item'>
+export type NotificationRowProps = PropsRuntime<'settings.notifications.item'>
   & PropsStore<ReturnType<typeof createNotificationRowStore>>
   & PropsLocale<'settings.notifications'>
   & InjectFace<NotificationRowInjected>

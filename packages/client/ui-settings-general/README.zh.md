@@ -61,11 +61,10 @@ Web 与桌面端的通用设置底部显示当前发布版本，使用构建注�
 | `general` | 10 | `settings.general.item` |
 | `display` | 20 | `settings.general.group.display.item` |
 | `interaction` | 30 | `settings.general.group.interaction.item` |
-| `notifications` | 40 | `settings.general.group.notifications.item` |
 | `data` | 50 | `settings.general.group.data.item` |
 | `updates` | 60 | `settings.general.group.updates.item` |
 
-默认「常规」分组保留语言、外观、字体，以及通过 `settings.general.item` 添加的贡献。「会话偏好」依次包含会话默认权限、工作步骤的三项偏好（工作步骤展示、工作步骤收起时机和收起后显示的回复）、个性化推荐、显示代码工作视图，以及性能与用量；「交互与快捷键」包含繁忙时发送、链接打开方式和快捷键。「数据管理」包含会话日志偏好与遥测同意开关：仅当 Host 提供 session-telemetry 条目时出现，写入该条目的 volatile `enabled` 字段，未开启前上传保持本地。「通知」分组在插件提供设置行前保持隐藏。设置行的 `id` 与 `order` 仅作用于所选 slot；无需 `groupId` 选项。
+默认「常规」分组保留语言、外观、字体，以及通过 `settings.general.item` 添加的贡献。「会话偏好」依次包含会话默认权限、工作步骤的三项偏好（工作步骤展示、工作步骤收起时机和收起后显示的回复）、个性化推荐、显示代码工作视图，以及性能与用量；「交互与快捷键」包含繁忙时发送、链接打开方式和快捷键。「数据管理」包含会话日志偏好与遥测同意开关：仅当 Host 提供 session-telemetry 条目时出现，写入该条目的 volatile `enabled` 字段，未开启前上传保持本地。通知偏好已移至独立的设置导航分区（[ui-notifications](../ui-notifications/README.zh.md)），不再占据「通用」下的分组。设置行的 `id` 与 `order` 仅作用于所选 slot；无需 `groupId` 选项。
 
 自定义分组通过声明合并把确切的设置行 key 加入 `SlotMap`，注册自己的组件，并在 `children` 中声明该设置行 slot 的运行时类型。组件通过 `PropsRenderSlots` 渲染子 outlet；页面提供外层标题和卡片。已有插件 `apply` 中的 `ctx`、绑定命名空间的 `t` 和模块级 `AcmeRow` 组件时，可这样注册：
 

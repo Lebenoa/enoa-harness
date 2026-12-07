@@ -43,7 +43,7 @@ import { DesktopUpdateSource } from './desktop-update-source.ts'
 import { CloseLabel, HeaderContent, TriggerContent } from './chrome.tsx'
 import { GeneralSection, type GeneralSectionInjected } from './GeneralSection.tsx'
 import { SettingsSectionView } from './SettingsSectionView.tsx'
-import { GeneralGroup, DisplayGroup, InteractionGroup, NotificationsGroup, DataGroup, UpdatesGroup } from './GeneralGroup.tsx'
+import { GeneralGroup, DisplayGroup, InteractionGroup, DataGroup, UpdatesGroup } from './GeneralGroup.tsx'
 import { CurrentVersionRow, type CurrentVersionRowInjected } from './CurrentVersionRow.tsx'
 import { DeveloperToolsRow, type DeveloperToolsRowInjected } from './DeveloperToolsRow.tsx'
 import { TelemetryRow, type TelemetryRowInjected } from './TelemetryRow.tsx'
@@ -165,11 +165,6 @@ export function apply(ctx: ClientContext): void {
     label: () => t('general.group.interaction'),
     children: { 'settings.general.group.interaction.item': { kind: 'list', scope: 'root' } },
   }, InteractionGroup))
-  ctx.slots.inject('settings.general.group', () => ctx.slots.register({
-    name: 'settings.general.group', id: 'notifications', order: 40,
-    label: () => t('general.group.notifications'),
-    children: { 'settings.general.group.notifications.item': { kind: 'list', scope: 'root' } },
-  }, NotificationsGroup))
   ctx.slots.inject('settings.general.group', () => ctx.slots.register({
     name: 'settings.general.group', id: 'data', order: 50,
     label: () => t('general.group.data'),

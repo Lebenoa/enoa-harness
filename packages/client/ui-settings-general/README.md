@@ -61,11 +61,10 @@ Register into an existing group’s item slot to choose its location:
 | `general` | 10 | `settings.general.item` |
 | `display` | 20 | `settings.general.group.display.item` |
 | `interaction` | 30 | `settings.general.group.interaction.item` |
-| `notifications` | 40 | `settings.general.group.notifications.item` |
 | `data` | 50 | `settings.general.group.data.item` |
 | `updates` | 60 | `settings.general.group.updates.item` |
 
-The default Preferences group retains language, appearance, fonts, and additive `settings.general.item` contributions. Chat experience contains Default session permission, the three work-details preferences (Work details, When to collapse work details, and Replies after collapse), Personalized recommendations, Show coding view, and performance/usage, in that order; Interaction contains busy-session sending, link opening, and shortcuts. Data management contains Session log preferences and the telemetry consent switch: it appears only while the Host serves a session-telemetry entry, writes that entry's volatile `enabled` field, and keeps uploads local until switched on. Notifications stays hidden until a plugin supplies rows. Item `id` and `order` apply within the chosen slot; no `groupId` option is needed.
+The default Preferences group retains language, appearance, fonts, and additive `settings.general.item` contributions. Chat experience contains Default session permission, the three work-details preferences (Work details, When to collapse work details, and Replies after collapse), Personalized recommendations, Show coding view, and performance/usage, in that order; Interaction contains busy-session sending, link opening, and shortcuts. Data management contains Session log preferences and the telemetry consent switch: it appears only while the Host serves a session-telemetry entry, writes that entry's volatile `enabled` field, and keeps uploads local until switched on. Notification preferences moved to their own settings navigation section ([ui-notifications](../ui-notifications/README.md)) and no longer occupy a General group. Item `id` and `order` apply within the chosen slot; no `groupId` option is needed.
 
 A custom group declaration-merges its exact item key into `SlotMap`, registers its own component, and declares that item slot at runtime in `children`. The component renders the child outlet through `PropsRenderSlots`; the page supplies the surrounding header and card. Given `ctx` in your plugin’s `apply`, a namespace-bound `t`, and your module-level `AcmeRow` component, register:
 

@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-settings-general/README.md
 /:
-  en: b12def981d836df5
-  zh: 9d813c1937f22c61
+  en: 44dc11f09902f647
+  zh: b6262a0dc23ddb40
 /deepseek-ai-dsh-client-ui-settings-general:
   en: 1017c980d55e1945
   zh: d3febd2062fce20f
 /deepseek-ai-dsh-client-ui-settings-general/summary:
-  en: 89faaab8a0040739
-  zh: 346b977693720b8a
+  en: 48bb0f27d79cd79b
+  zh: 1ef901da9ce65599
 /deepseek-ai-dsh-client-ui-settings-general/table-of-contents:
   en: c70d04baca0434f1
   zh: e0361f83e76dd846
@@ -18,8 +18,8 @@
   en: 2b3320655142ffdf
   zh: 20dde077885f62aa
 /deepseek-ai-dsh-client-ui-settings-general/use-this-package/the-general-section:
-  en: 5a830faeb0198cfa
-  zh: f588feea76c33eda
+  en: d8399c04aaf8aa74
+  zh: a2e812c135bd1d95
 /deepseek-ai-dsh-client-ui-settings-general/use-this-package/host-restart:
   en: ceadd36b3e1d0db4
   zh: 1a59853e224dd2b8
@@ -27,8 +27,8 @@
   en: 597df68b5913e8d7
   zh: bc9114f3e877679a
 /deepseek-ai-dsh-client-ui-settings-general/use-this-package/onboarding-steps:
-  en: f05d6488204dfce9
-  zh: 65ac57e84cb9fbbb
+  en: ed89dd007e755f96
+  zh: 386305c37dff89ed
 /deepseek-ai-dsh-client-ui-settings-general/understand-the-implementation:
   en: 2ba62c7be5b79052
   zh: 9220e867a0e88076

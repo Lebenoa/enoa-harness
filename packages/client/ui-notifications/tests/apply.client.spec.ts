@@ -14,6 +14,7 @@ import { NOTIFICATION_DEFAULTS, type NotificationSettings } from '../src/setting
 import type { SessionStatusFacts } from '../src/client/events.ts'
 import { apply, inject, SETTINGS_NS } from '../src/client/index.ts'
 import { NotificationRow } from '../src/client/NotificationRow.tsx'
+import type {} from '../src/client/slots.ts'
 
 vi.mock('../src/client/desktop.ts', () => ({
   notificationPermission: () => 'granted',
@@ -23,7 +24,8 @@ vi.mock('../src/client/desktop.ts', () => ({
 
 const { showNotification } = await import('../src/client/desktop.ts')
 
-const SLOT = 'settings.general.group.notifications.item'
+const SLOT = 'settings.notifications.item'
+const SECTION = 'settings.section'
 const SESSION = 'session-a' as SessionId
 
 /** Oscillator wave recorded by the stubbed browser audio context. */
@@ -156,7 +158,9 @@ async function bench({ settings = {}, origin }: BenchOptions = {}) {
   await fiber.await()
   const slots = ctx.get('slots') as SlotRegistry
   const declare = slots.register(
-    { name: 'root', children: { [SLOT]: { kind: 'list', scope: 'root' } } } as never,
+    // The section declares its own item seat, so the fixture root only
+    // declares the section outlet.
+    { name: 'root', children: { [SECTION]: { kind: 'list', scope: 'root' } } } as never,
     () => null,
   )
   const publish = (sessionId: SessionId, facts: SessionStatusFacts): void => {
@@ -166,8 +170,12 @@ async function bench({ settings = {}, origin }: BenchOptions = {}) {
 }
 
 describe('ui-notifications apply', () => {
-  it('registers the row and its dictionaries', async () => {
+  it('registers the settings navigation section and the row, plus its dictionaries', async () => {
     const b = await bench()
+    const sections = b.slots.entries(SECTION)
+    expect(sections.map(entry => entry.options.id)).toEqual(['notifications'])
+    expect(sections[0]?.options.order).toBe(5)
+    expect(sections[0]?.options.label).toBeDefined()
     const entries = b.slots.entries(SLOT)
     expect(entries.map(entry => entry.component)).toEqual([NotificationRow])
     expect(entries[0]?.options.id).toBe('browser-notifications')

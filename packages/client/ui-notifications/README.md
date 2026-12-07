@@ -1,5 +1,5 @@
 ---
-description: "Native browser notifications and a selectable notification sound — a synthesized preset or a file the browser keeps — for finished replies and pending approvals, with General Settings switches."
+description: "Native browser notifications and a selectable notification sound — a synthesized preset or a file the browser keeps — for finished replies and pending approvals, with a dedicated Notifications settings page."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Tell the user when the agent finishes a reply or waits for an answer, even when this tab is in the background. Two independent channels exist: a native browser notification and a short notification sound. Settings → General → Notifications carries one switch per channel and event kind, a background-only switch, and the sound choice: four synthesized presets or a file this browser keeps. Every switch, event kind, and selected sound persists in the Host settings document, so browsers of one Host share them; a custom audio file stays local to the browser that picked it.
+Tell the user when the agent finishes a reply or waits for an answer, even when this tab is in the background. Two independent channels exist: a native browser notification and a short notification sound. The settings navigation's Notifications page carries one switch per channel and event kind, a background-only switch, and the sound choice: four synthesized presets or a file this browser keeps. Every switch, event kind, and selected sound persists in the Host settings document, so browsers of one Host share them; a custom audio file stays local to the browser that picked it.
 
 ## Table of Contents
 
