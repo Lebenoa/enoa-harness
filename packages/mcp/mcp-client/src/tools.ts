@@ -28,8 +28,8 @@ import { describeError, McpLocalError, mcpRequestError, McpToolError } from './d
 import type { McpToolRegistrar } from './status.ts'
 import type { McpToolLoader } from './tool-loading.ts'
 
-/** Raw name of the search tool the model discovers deferred tools through. */
-export const SEARCH_RAW_NAME = 'search_tools'
+/** Raw name of the tool that lists, explains, and dispatches deferred tools. */
+export const CALL_RAW_NAME = 'call'
 
 /** Resolved options relevant to tool bridging. */
 export interface ToolBridgeOptions {

@@ -260,7 +260,7 @@ describe('mcp-manager', () => {
     })
     await waitForState(manager, 'lazy', 'connected')
 
-    expect(ctx.tools.get('mcp__lazy__search_tools')).toBeDefined()
+    expect(ctx.tools.get('mcp__lazy__call')).toBeDefined()
     expect(ctx.tools.get('mcp__lazy__remote')?.deferLoading).toBe(true)
   })
 

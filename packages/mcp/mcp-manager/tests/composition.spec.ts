@@ -84,7 +84,7 @@ async function watchProfile(ctx: Context): Promise<void> {
 /** The warning the startup audit writes for rows that did not activate; `''` when every row runs. */
 async function startupWarning(ctx: Context): Promise<string> {
   const warnings: string[] = []
-  await auditStartupEntries(ctx, 'dsh', line => warnings.push(line))
+  await auditStartupEntries(ctx, 'enoa', line => warnings.push(line))
   return warnings.join('')
 }
 

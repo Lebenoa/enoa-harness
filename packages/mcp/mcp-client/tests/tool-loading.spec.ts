@@ -77,9 +77,9 @@ async function deferred(ctx: Context, maxLength = 160, mode: DeferralMode = 'sea
   }
 }
 
-const SEARCH_TOOL = 'mcp__srv__search_tools'
+const CALL_TOOL = 'mcp__srv__call'
 
-it('registers every tool deferred plus one advertised search tool', async () => {
+it('registers every tool deferred plus one advertised call tool', async () => {
   const ctx = await host()
   const server = await deferred(ctx, 24)
   const disposers = await server.sync([
@@ -89,12 +89,12 @@ it('registers every tool deferred plus one advertised search tool', async () => 
   ])
 
   // One combined withdrawal covers the search tool and every deferred tool.
-  expect([...disposers.keys()]).toEqual([SEARCH_TOOL])
+  expect([...disposers.keys()]).toEqual([CALL_TOOL])
   expect(server.loader.size).toBe(3)
-  const search = ctx.tools.get(SEARCH_TOOL)!
-  expect(search).toBeDefined()
-  expect(search.deferLoading).toBeUndefined()
-  expect(search.description).toBe("Search the tools of MCP server srv by capability. Returns each match's name, description, and parameter schema; call a returned tool directly by its name.")
+  const call = ctx.tools.get(CALL_TOOL)!
+  expect(call).toBeDefined()
+  expect(call.deferLoading).toBeUndefined()
+  expect(call.description).toBe('List, explain, or run the tools of MCP server srv. Omit every argument to list them; pass a tool with no arguments (or with "--help") for its parameters; pass a tool and a JSON arguments object to run it.')
   for (const name of ['mcp__srv__search', 'mcp__srv__fetch', 'mcp__srv__ping']) {
     expect(ctx.tools.get(name)?.deferLoading).toBe(true)
   }
@@ -127,7 +127,7 @@ it('teaches the deferred flow through a system prompt section that follows the g
   expect(guidance).toBeDefined()
   expect(guidance?.text).toContain('This server exposes 1 tools')
   expect(guidance?.text).toContain('their names, descriptions, and schemas are not in your tool list')
-  expect(guidance?.text).toContain(`${SEARCH_TOOL} with a description of the capability you need`)
+  expect(guidance?.text).toContain(`${CALL_TOOL} with no arguments to list them`)
 
   // Withdrawing the generation withdraws the section: no stale instructions remain.
   server.clear()
@@ -135,28 +135,26 @@ it('teaches the deferred flow through a system prompt section that follows the g
   expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
 })
 
-it('declares the tools a search matched, so the next request can call them', async () => {
+it('runs a deferred tool without changing the request\'s tool list', async () => {
   const ctx = await host()
   const server = await deferred(ctx)
   const { agent } = await createAgent(ctx)
   await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
 
-  // Before searching, the assembly carries it only as a deferred declaration, which
-  // the adapters keep out of the request.
+  // The assembly carries it only as a deferred declaration, which the adapters
+  // keep out of the request.
   const before = await ctx.systemPrompt.assemble({ scope: agent })
   expect(before.tools.find(tool => tool.name === 'mcp__srv__fetch')?.deferLoading).toBe(true)
 
   const result = await executeToolFixture(ctx, {
-    name: SEARCH_TOOL, arguments: { query: 'fetch page' }, callId: ToolCallId('search'), signal: new AbortController().signal, agent,
+    name: CALL_TOOL, arguments: { tool: 'fetch', args: '{}' }, callId: ToolCallId('call'), signal: new AbortController().signal, agent,
   })
-  expect(JSON.stringify(result)).toContain('now declared for you')
-  expect(JSON.stringify(result)).toContain('mcp__srv__fetch')
+  expect(JSON.stringify(result)).toContain('called fetch')
 
-  // The next request declares the matched tool in full, which is what lets the model call it.
+  // Dispatching leaves the tool list untouched: declaring it here would rewrite
+  // the cached prefix and bill the whole conversation again.
   const after = await ctx.systemPrompt.assemble({ scope: agent })
-  const declared = after.tools.find(tool => tool.name === 'mcp__srv__fetch')
-  expect(declared?.deferLoading).toBeUndefined()
-  expect(declared?.parameters).toEqual(object)
+  expect(after.tools.find(tool => tool.name === 'mcp__srv__fetch')?.deferLoading).toBe(true)
 })
 it('teaches the listed flow: names in the tool list, parameters through the search', async () => {
   const ctx = await host()
@@ -172,7 +170,7 @@ it('teaches the listed flow: names in the tool list, parameters through the sear
   expect(guidance?.text).toContain('each is declared with its name and description but without its parameters')
 })
 
-it('returns at most three matches with name, description, and parameter schema', async () => {
+it('lists the offered tools and explains one on request', async () => {
   const ctx = await host()
   const server = await deferred(ctx, 40)
   await server.sync([
@@ -182,38 +180,43 @@ it('returns at most three matches with name, description, and parameter schema',
     { name: 'create_pr', description: 'Create a pull request.', inputSchema: object },
   ])
 
-  const result = await executeToolFixture(ctx, {
-    name: SEARCH_TOOL, arguments: { query: 'issue' }, callId: ToolCallId('search'),
+  const listing = await executeToolFixture(ctx, {
+    name: CALL_TOOL, arguments: {}, callId: ToolCallId('list'),
     signal: new AbortController().signal,
   }) as { content: { text: string }[] }
-  const text = result.content[0]!.text
-  expect(text).toContain('Matches. Call a returned tool directly by its name.')
-  expect(text).toContain('### mcp__srv__create_issue')
+  const text = listing.content[0]!.text
+  expect(text).toContain('4 tools.')
+  for (const name of ['create_issue', 'list_issues', 'fetch_page', 'create_pr']) expect(text).toContain(name)
   expect(text).toContain('Create a GitHub issue.')
-  expect(text).toContain('"title"')
-  expect(text).not.toContain('fetch_page')
-  expect(text.split('### ')).toHaveLength(3)
+
+  // A name with no arguments, or an explicit help request, answers with parameters.
+  const help = await executeToolFixture(ctx, {
+    name: CALL_TOOL, arguments: { tool: 'create_issue', args: '--help' }, callId: ToolCallId('help'),
+    signal: new AbortController().signal,
+  }) as { content: { text: string }[] }
+  expect(help.content[0]!.text).toContain('### mcp__srv__create_issue')
+  expect(help.content[0]!.text).toContain('"title"')
 
   const miss = await executeToolFixture(ctx, {
-    name: SEARCH_TOOL, arguments: { query: 'zzz' }, callId: ToolCallId('search'),
+    name: CALL_TOOL, arguments: { tool: 'zzz' }, callId: ToolCallId('miss'),
     signal: new AbortController().signal,
   }) as { content: { text: string }[] }
-  expect(miss.content[0]!.text).toBe('No tools matched. Try different words.')
+  expect(miss.content[0]!.text).toContain('No tool named "zzz"')
 })
 
-it('withdraws every deferred tool and the search tool with the generation and restores them from the next one', async () => {
+it('withdraws every deferred tool and the call tool with the generation and restores them from the next one', async () => {
   const ctx = await host()
   const server = await deferred(ctx)
   await server.sync([{ name: 'fetch', inputSchema: object }])
-  const search = ctx.tools.get(SEARCH_TOOL)!
+  const call = ctx.tools.get(CALL_TOOL)!
   const fetchTool = ctx.tools.get('mcp__srv__fetch')!
-  expect(server.status.registers(search)).toBe(true)
+  expect(server.status.registers(call)).toBe(true)
   expect(server.status.registers(fetchTool)).toBe(true)
 
   server.clear()
-  expect(server.status.registers(search)).toBe(false)
+  expect(server.status.registers(call)).toBe(false)
   expect(server.status.registers(fetchTool)).toBe(false)
-  expect(ctx.tools.get(SEARCH_TOOL)).toBeUndefined()
+  expect(ctx.tools.get(CALL_TOOL)).toBeUndefined()
   expect(ctx.tools.get('mcp__srv__fetch')).toBeUndefined()
   expect(server.loader.size).toBe(0)
 
@@ -221,21 +224,21 @@ it('withdraws every deferred tool and the search tool with the generation and re
   expect(ctx.tools.get('mcp__srv__fetch')?.description).toBe('New.')
 })
 
-it('leaves a server tool named like the search tool out of the generation', async () => {
+it('leaves a server tool named like the call tool out of the generation', async () => {
   const ctx = await host()
   const server = await deferred(ctx)
   const warn = vi.spyOn(server.owner.logger, 'warn')
 
-  await server.sync([{ name: 'search_tools', inputSchema: object }, { name: 'fetch', inputSchema: object }])
+  await server.sync([{ name: 'call', inputSchema: object }, { name: 'fetch', inputSchema: object }])
   expect(server.loader.size).toBe(1)
-  expect(warn).toHaveBeenCalledWith("mcp-client(srv): server tool \"search_tools\" is not offered because its name is the search tool's")
+  expect(warn).toHaveBeenCalledWith("mcp-client(srv): server tool \"call\" is not offered because its name is the call tool's")
 })
 
-it('fails the generation when another registration holds the search tool name', async () => {
+it('fails the generation when another registration holds the call tool name', async () => {
   const ctx = await host()
   const { defineTool } = await import('@deepseek-ai/dsh-tools')
   ctx.tools.register(defineTool({
-    name: SEARCH_TOOL, description: 'Foreign.', parameters: {},
+    name: CALL_TOOL, description: 'Foreign.', parameters: {},
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     execute: async () => 'foreign',
   }))
@@ -263,10 +266,10 @@ it('registers a deferred server through the plugin and calls its tools directly'
     name: 'mcp__demo__ping', arguments: {}, callId: ToolCallId('ping'), signal: new AbortController().signal, agent,
   })).toMatchObject({ isError: false })
   expect(await executeToolFixture(ctx, {
-    name: 'mcp__demo__search_tools', arguments: { query: 'ping' }, callId: ToolCallId('search'), signal: new AbortController().signal, agent,
+    name: 'mcp__demo__call', arguments: { tool: 'ping', args: '{}' }, callId: ToolCallId('call'), signal: new AbortController().signal, agent,
   })).toMatchObject({ isError: false })
 
   await fiber.dispose()
-  expect(ctx.tools.get('mcp__demo__search_tools')).toBeUndefined()
+  expect(ctx.tools.get('mcp__demo__call')).toBeUndefined()
   expect(ctx.tools.get('mcp__demo__ping')).toBeUndefined()
 })

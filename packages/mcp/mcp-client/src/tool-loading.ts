@@ -1,68 +1,68 @@
 /**
  * Deferred tool loading for one MCP server: every server tool is registered
  * with `deferLoading`, so the adapters keep its schema out of each model
- * request, and one advertised search tool is the model's discoverer. A search
- * returns the matching tools' names, descriptions, and parameter schemas, and
- * the model then calls a returned tool directly by its name — there is no
- * load step and no per-agent state.
+ * request, and one advertised `call` tool lists, explains, and dispatches them.
+ *
+ * The tool list never changes after the first request: listing, help, and
+ * execution all arrive as this tool's result, which the provider caches as an
+ * append. Declaring a discovered tool into the request instead would rewrite
+ * the cached prefix — `tools` precedes the system prompt and every message — and
+ * bill the whole conversation again on every discovery.
  *
  * @module
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { truncateWithoutSplittingSurrogatePair } from '@deepseek-ai/dsh-output-retention'
-import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
-import { defineTool, type ToolDefinition } from '@deepseek-ai/dsh-tools'
+import { defineTool, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { McpToolRegistrar } from './status.ts'
-import { publicToolName, SEARCH_RAW_NAME } from './tools.ts'
+import { CALL_RAW_NAME, publicToolName } from './tools.ts'
 
-export { SEARCH_RAW_NAME } from './tools.ts'
+export { CALL_RAW_NAME } from './tools.ts'
 
 /**
  * How the adapters declare a deferred server's tools.
  *
  * `'listed'` declares each tool with its name and description but no
- * parameters, so any provider that only calls declared functions can still
- * call it. `'search'` withholds every declaration, which needs provider-side
- * activation of a searched tool: DeepSeek's `defer_loading` and Anthropic's
- * tool search provide it, and a plain OpenAI-compatible route does not, where
- * the model then refuses to call a tool it cannot see declared.
+ * parameters, so any provider that only calls declared functions can still call
+ * it. `'search'` withholds every declaration; `call` remains the only way to
+ * reach those tools, which keeps the request's tool list fixed for the session.
  */
 export type DeferralMode = 'listed' | 'search'
 
-/**
- * One agent's tools that a search declared for it: a nearer scope whose
- * registrations shadow this server's deferred ones, so the next request
- * carries those definitions fully declared. A name stays declared while the
- * generation still offers it.
- */
-interface AgentDeclarations {
-  readonly scope: Scope
-  /** Raw names declared for this agent, by the registration that declares each. */
-  readonly names: Map<string, () => void>
+/** Arguments one `call` invocation accepts. */
+interface CallArgs {
+  /** Tool to inspect or run; omitted lists the server's tools. */
+  readonly tool?: string
+  /** JSON arguments object, or `--help` for the tool's parameters. */
+  readonly args?: string
 }
 
+/** Content requesting a tool's usage instead of a call: `--help`, `help`, or `?`. */
+const HELP_RE = /^\s*(?:--help|help|\?)?\s*$/iu
+
+/** Tools one listing names before it summarizes the rest. */
+const LISTING_LIMIT = 60
+
 /**
- * Owns one deferred server's search tool and the generation of deferred
- * definitions. A published generation registers the search tool and every
+ * Owns one deferred server's `call` tool and the generation of deferred
+ * definitions. A published generation registers the `call` tool and every
  * server tool marked `deferLoading`.
  */
 export class McpToolLoader {
-  /** Model-facing name of this server's search tool. */
+  /** Model-facing name of this server's `call` tool. */
   readonly name: string
-  private readonly searchTool: ToolDefinition
+  private readonly callTool: ToolDefinition
   /** The published generation's tools by raw name; empty while none is published. */
   private offered: ReadonlyMap<string, ToolDefinition> = new Map()
-  /** Tools a search declared for one agent, released with that agent. */
-  private readonly declarations = new Map<Agent, AgentDeclarations>()
 
   /**
-   * Define the search tool.
-   * @param ctx - the server plugin's context; it owns the search tool.
+   * Define the `call` tool.
+   * @param ctx - the server plugin's context; it owns the `call` tool.
    * @param serverName - the server's tool namespace.
-   * @param descriptionMaxLength - maximum characters of each tool's search summary.
-   * @param registrar - registers the search tool and the deferred tools for the instance's status handle.
+   * @param descriptionMaxLength - maximum characters of each tool's listing summary.
+   * @param registrar - registers the `call` tool and the deferred tools for the instance's status handle.
    */
   constructor(
     private readonly ctx: Context,
@@ -71,35 +71,38 @@ export class McpToolLoader {
     private readonly mode: DeferralMode,
     private readonly registrar: McpToolRegistrar,
   ) {
-    this.name = publicToolName(serverName, SEARCH_RAW_NAME)
-    this.searchTool = defineTool({
+    this.name = publicToolName(serverName, CALL_RAW_NAME)
+    this.callTool = defineTool({
       name: this.name,
-      description: `Search the tools of MCP server ${serverName} by capability. Returns each match's name, description, and parameter schema; call a returned tool directly by its name.`,
+      description: `List, explain, or run the tools of MCP server ${serverName}. Omit every argument to list them; pass a tool with no arguments (or with "--help") for its parameters; pass a tool and a JSON arguments object to run it.`,
       guidance: {
         section: `mcp:${serverName}:tools`,
         order: 'MCP_SERVERS',
         // Conditional wording: on routes that withhold deferred schemas this is
         // the only teaching; on routes that send everything eagerly the second
-        // sentence keeps it truthful and the model calls tools without searching.
+        // sentence keeps it truthful and the model calls tools without it.
         text: () => this.guidance(),
         retirement: `MCP server ${JSON.stringify(serverName)} no longer defers its tools; call its tools directly from your tool list.`,
       },
       parameters: {
-        query: { type: 'string', required: true, description: 'Words describing the capability you need.' },
+        tool: { type: 'string', description: 'Tool to list, explain, or run. Omit to list this server\'s tools.' },
+        args: {
+          type: 'string',
+          description: 'JSON arguments object for the tool, for example {"query":"x"}. Omit, or pass "--help", to get the tool\'s parameters instead of running it.',
+        },
       },
       output: {
         schema: { type: 'string' },
         render: (_args, value) => [{ type: 'text', text: value }],
       },
-      // `exec.agent` is absent outside an agent, where a match cannot be
-      // declared; the search still answers with the schemas it found.
-      execute: (args, exec) => Promise.resolve(this.search(args.query, exec.agent)),
-    })
-    ctx.on('agent/disposed', ({ agent }) => {
-      const declarations = this.declarations.get(agent)
-      this.declarations.delete(agent)
-      // Cordis contains disposal failures, and this plugin's unload awaits a disposal still in flight.
-      void declarations?.scope.dispose()
+      execute: async (args, exec) => {
+        const { tool, args: raw } = args as CallArgs
+        if (tool === undefined) return this.listing()
+        const definition = this.offered.get(tool)
+        if (definition === undefined) return this.unknown(tool)
+        if (raw === undefined || HELP_RE.test(raw)) return this.help(definition)
+        return this.dispatch(definition, raw, exec)
+      },
     })
   }
 
@@ -110,7 +113,7 @@ export class McpToolLoader {
 
   /**
    * The system prompt section teaching the deferred surface: which tools exist,
-   * that their schemas may be withheld, and the search-then-call-directly flow.
+   * that their schemas are withheld, and the list/help/run flow.
    * @returns the section text, or an empty string while nothing is published.
    */
   private guidance(): string {
@@ -121,98 +124,108 @@ export class McpToolLoader {
       `This server exposes ${this.offered.size} tools, and ${listed
         ? 'each is declared with its name and description but without its parameters'
         : 'their names, descriptions, and schemas are not in your tool list'}.`
-        + ` Call ${this.name} with a description of the capability you need before calling one of`
-        + ' them: it declares the matching tools for you and returns their parameter schemas, and you'
-        + ' then call one directly by its name, passing those parameters.',
+        + ` Call ${this.name} with no arguments to list them, with a tool name to read its parameters,`
+        + ' and with a tool name plus a JSON arguments object to run it.',
     ].join('\n\n')
   }
 
   /**
-   * Publish one generation: register the search tool and every server tool
-   * marked `deferLoading`, so the adapters keep their schemas out of each
-   * model request while the step still declares them callable.
-   * @param tools - the generation's tool definitions by raw name, without a tool named like the search tool.
-   * @returns the withdrawal, which unregisters the search tool and every deferred tool.
-   * @throws when the search tool name is already registered; nothing is published then.
+   * Publish one generation: register the `call` tool and every server tool
+   * marked `deferLoading`, so the adapters keep their schemas out of each model
+   * request while `call` still reaches them.
+   * @param tools - the generation's tool definitions by raw name, without a tool named like the `call` tool.
+   * @returns the withdrawal, which unregisters the `call` tool and every deferred tool.
+   * @throws when the `call` tool name is already registered; nothing is published then.
    */
   publish(tools: ReadonlyMap<string, ToolDefinition>): () => void {
     let offered = tools
-    if (offered.has(SEARCH_RAW_NAME)) {
-      this.ctx.logger.warn(`mcp-client(${this.serverName}): server tool "search_tools" is not offered because its name is the search tool's`)
+    if (offered.has(CALL_RAW_NAME)) {
+      this.ctx.logger.warn(`mcp-client(${this.serverName}): server tool "${CALL_RAW_NAME}" is not offered because its name is the call tool's`)
       const filtered = new Map(offered)
-      filtered.delete(SEARCH_RAW_NAME)
+      filtered.delete(CALL_RAW_NAME)
       offered = filtered
     }
-    const unregisterSearch = this.registrar.register(this.ctx, this.searchTool)
+    const unregisterCall = this.registrar.register(this.ctx, this.callTool)
     const unregisterTools = [...offered.values()].map(definition =>
       this.registrar.register(this.ctx, this.mode === 'listed'
         ? { ...definition, elidedDeclaration: true }
         : { ...definition, deferLoading: true }))
     this.offered = offered
     return () => {
-      unregisterSearch()
+      unregisterCall()
       for (const unregister of unregisterTools) unregister()
-      // A declared tool whose generation is gone can no longer be called, so
-      // each agent's declaration is released with the generation that offered it.
-      for (const declarations of this.declarations.values()) {
-        for (const unregister of declarations.names.values()) unregister()
-        declarations.names.clear()
-      }
       this.offered = new Map()
     }
   }
 
-  /** Rank offered tools by a capability query and return at most three with their parameter schemas. */
-  private search(query: string, agent: Agent | undefined): string {
+  /** Every offered tool with its one-line summary, bounded for a single result. */
+  private listing(): string {
     if (this.offered.size === 0) return 'No tools are available from this server.'
-    const terms = query.toLowerCase().split(/\s+/).filter(term => term !== '')
-    const matches = [...this.offered].map(([name, definition]) => {
-      const haystack = `${name} ${definition.description}`.toLowerCase()
-      const score = terms.reduce((total, term) =>
-        total + (name.toLowerCase().includes(term) ? 3 : 0) + (haystack.includes(term) ? 1 : 0), 0)
-      return { name, definition, score }
-    }).filter(match => match.score > 0)
-      .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name))
-      .slice(0, 3)
-    if (matches.length === 0) return 'No tools matched. Try different words.'
-    // Declaring the matches is what makes them callable: a model calls only
-    // tools its request carries, so a result that merely printed the schema
-    // sent the next step looking for a tool that was never declared.
-    const declared = agent === undefined ? [] : this.declare(agent, matches.map(match => match.name))
+    const names = [...this.offered.keys()]
+    const shown = names.slice(0, LISTING_LIMIT)
+    const lines = shown.map((name) => {
+      const definition = this.offered.get(name)
+      return `- ${name} — ${this.summary(definition?.description ?? '')}`
+    })
+    if (names.length > shown.length) {
+      lines.push(`- … ${String(names.length - shown.length)} more tools; call this tool with a name to read one.`)
+    }
     return [
-      declared.length === 0
-        ? 'Matches. Call a returned tool directly by its name.'
-        : `Matches, now declared for you: ${declared.join(', ')}. Call one directly by its name.`,
-      ...matches.map(match => [
-        `### ${publicToolName(this.serverName, match.name)}`,
-        this.summary(match.definition.description),
-        `Parameters: ${JSON.stringify(match.definition.parameters)}`,
-      ].join('\n')),
-    ].join('\n\n')
+      `${String(this.offered.size)} tools. Pass a name as "tool" for its parameters, or a name plus a JSON object in "args" to run it.`,
+      ...lines,
+    ].join('\n')
+  }
+
+  /** Usage and parameters for one offered tool. */
+  private help(definition: ToolDefinition): string {
+    return [
+      `### ${definition.name}`,
+      definition.description,
+      `Parameters: ${JSON.stringify(definition.parameters)}`,
+      'Run it by passing this name as "tool" and a JSON arguments object as "args".',
+    ].join('\n')
+  }
+
+  /** The tool names a mistyped request could have meant. */
+  private unknown(tool: string): string {
+    const names = [...this.offered.keys()]
+    return [
+      `No tool named ${JSON.stringify(tool)} on MCP server ${this.serverName}.`,
+      names.length === 0 ? 'This server offers no tools.' : `Available: ${names.join(', ')}.`,
+    ].join(' ')
   }
 
   /**
-   * Declare offered tools for one agent in a scope nearer than this server's
-   * deferred registrations, so the next request carries them fully declared.
-   * @param agent - the agent whose following requests receive the declarations.
-   * @param names - raw names to declare; an already-declared name is skipped.
-   * @returns the public names this call newly declared.
+   * Run one offered tool through the shared execution pipeline, so approval,
+   * guards, step admission, and result rendering behave exactly as a direct call.
+   * @param definition - the offered tool to run.
+   * @param raw - the JSON arguments object the model supplied.
+   * @param exec - the enclosing call's identity, cancellation, and scope.
+   * @returns the nested call's text, or an error the model can repair from.
    */
-  private declare(agent: Agent, names: readonly string[]): string[] {
-    let declarations = this.declarations.get(agent)
-    if (declarations === undefined) {
-      declarations = { scope: createScope(this.ctx, agent), names: new Map() }
-      this.declarations.set(agent, declarations)
-    }
-    const declared: string[] = []
-    for (const name of names) {
-      if (declarations.names.has(name)) continue
-      const definition = this.offered.get(name)
-      if (definition === undefined) continue
-      declarations.names.set(name, this.registrar.register(declarations.scope.ctx, definition))
-      declared.push(definition.name)
-    }
-    return declared
+  private async dispatch(
+    definition: ToolDefinition,
+    raw: string,
+    exec: ToolRunContext,
+  ): Promise<string> {
+    // The nested call keeps the enclosing call id: it is not logged separately,
+    // so the identity only correlates the result with this dispatch.
+    const result = await this.ctx.tools.execute({
+      calls: [{ type: 'tool-call' as const, id: exec.callId, name: definition.name, arguments: raw }],
+      signal: exec.signal,
+      ...exec.agent === undefined ? {} : { agent: exec.agent },
+      ...exec.toolStep === undefined ? {} : { toolStep: exec.toolStep },
+    })
+    const outcome = result.results[0]?.result
+    if (outcome === undefined) return `${definition.name} returned no result.`
+    return this.text(outcome.content, outcome.isError === true)
+  }
+
+  /** Flatten content blocks to text, naming any block a text-only result cannot carry. */
+  private text(content: readonly ContentBlock[], isError: boolean): string {
+    const parts = content.map(block => block.type === 'text' ? block.text : `[${block.type} result omitted]`)
+    const body = parts.join('\n')
+    return isError ? `Error: ${body}` : body
   }
 
   /** First description line with whitespace collapsed, capped at the configured length. */
