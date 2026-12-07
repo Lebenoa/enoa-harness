@@ -13,7 +13,7 @@ Loading this skill does not authorize changes. Report unless the user asks for a
 
 `list_bundles` and `list_plugins` report the two levels; read their results as the tool documents them. Two things they do not tell you:
 
-- A refused row and a row the user switched off both show as inactive. The launcher distinguishes them at startup: `dsh: disabling profile plugin <row id or module>: <reason>`, and `dsh: skipping profile bundle "<name>": <reason>` for a skipped bundle. Ask the user for that output when the session lacks it.
+- A refused row and a row the user switched off both show as inactive. The launcher distinguishes them at startup: `enoa: disabling profile plugin <row id or module>: <reason>`, and `enoa: skipping profile bundle "<name>": <reason>` for a skipped bundle. Ask the user for that output when the session lacks it.
 - `enabled` records the saved selection, not the compatibility verdict: a plugin the user disabled after it broke is still refused.
 
 Record each blocked package, its resolved version, `source`, and the newest release its requirements accept.
