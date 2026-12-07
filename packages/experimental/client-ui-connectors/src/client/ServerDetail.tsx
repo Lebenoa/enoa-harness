@@ -285,6 +285,7 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
   }, [draft, onSave, problems, status])
   const setTransport = useCallback((transport: Transport): void => { set({ transport }) }, [set])
   const setToolLoading = useCallback((toolLoading: ToolLoading): void => { set({ toolLoading }) }, [set])
+  const setShellAccess = useCallback((shellAccess: boolean): void => { set({ shellAccess }) }, [set])
   const startRemoval = useCallback((): void => { setRemoving(true) }, [])
   const cancelConfirm = useCallback((): void => { setConfirming(false) }, [])
   const confirmSave = useCallback((): void => {
@@ -340,6 +341,14 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
             onChange={setToolLoading} />
           <span className={css.hint}>{t(loadingHint(draft.toolLoading))}</span>
         </div>
+        {draft.toolLoading === 'eager'
+          ? null
+          : (
+            <div className={css.field}>
+              <Checkbox checked={draft.shellAccess} label={t('form.shellAccess')} onChange={setShellAccess} />
+              <span className={css.hint}>{t('form.shellAccessHint')}</span>
+            </div>
+          )}
         {submitted && problems.length > 0
           ? <ul className={css.problems} role="alert">{problems.map(problem => <li key={problem}>{t(`problem.${problem}`)}</li>)}</ul>
           : null}

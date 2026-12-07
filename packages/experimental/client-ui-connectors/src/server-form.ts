@@ -13,7 +13,7 @@ const CREDENTIAL_TOKEN = /\$\{credential:([A-Za-z_][A-Za-z0-9_]*)\}/g
 // The Loader evaluates a map that carries this key as a `!!js` expression.
 const EXPRESSION_KEY = '__jsExpr'
 // A save writes these fields again, except `enabled`, which a server row refuses and a save therefore drops.
-const FORM_FIELDS = ['serverName', 'transport', 'url', 'headers', 'command', 'args', 'env', 'cwd', 'enabled', 'oauth', 'toolLoading']
+const FORM_FIELDS = ['serverName', 'transport', 'url', 'headers', 'command', 'args', 'env', 'cwd', 'enabled', 'oauth', 'toolLoading', 'shellAccess']
 // A save writes these `oauth` fields again and keeps the others, such as the credential key of the grant.
 const OAUTH_FORM_FIELDS = ['clientId', 'scope']
 
@@ -24,7 +24,7 @@ const OAUTH_FORM_FIELDS = ['clientId', 'scope']
 export function emptyDraft(): ServerDraft {
   return {
     name: '', transport: 'streamable-http', url: '', headers: [], command: '', args: [], env: [], cwd: '',
-    auth: 'none', token: '', clientId: '', scope: '', toolLoading: 'eager',
+    auth: 'none', token: '', clientId: '', scope: '', toolLoading: 'eager', shellAccess: false,
   }
 }
 
@@ -102,6 +102,7 @@ export function draftFromEntry(name: string, raw: Readonly<Record<string, JsonVa
     clientId: text(oauth.clientId),
     scope: text(oauth.scope),
     toolLoading: loadingOf(raw.toolLoading),
+    shellAccess: raw.shellAccess === true,
   }
 }
 
@@ -169,7 +170,7 @@ function rowValues(
  * @returns the entry, which names the server in `serverName`, and the secret values entered in the form.
  */
 export function entryFromDraft(draft: ServerDraft, raw: Readonly<Record<string, JsonValue>> = {}): DraftEntry {
-  const kept = { serverName: draft.name, toolLoading: draft.toolLoading, ...unedited(raw, FORM_FIELDS) }
+  const kept = { serverName: draft.name, toolLoading: draft.toolLoading, shellAccess: draft.shellAccess, ...unedited(raw, FORM_FIELDS) }
   const secrets: { ref: string; value: string }[] = []
   if (draft.transport === 'stdio') {
     const args = draft.args.map(arg => arg.trim()).filter(arg => arg !== '')

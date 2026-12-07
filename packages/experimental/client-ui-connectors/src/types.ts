@@ -35,6 +35,8 @@ export interface ServerDraft {
   readonly clientId: string
   readonly scope: string
   readonly toolLoading: ToolLoading
+  /** Also publish a per-agent launcher directory on the model shell's `PATH`. */
+  readonly shellAccess: boolean
 }
 
 /** A reason the form refuses to save; each has a `problem.<kind>` dictionary entry. */

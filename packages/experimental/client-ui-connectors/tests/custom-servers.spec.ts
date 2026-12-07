@@ -271,7 +271,7 @@ it('adds a new server as a row of the profile patch, then stores its secrets', a
     id: 'mcp-server-wiki',
     name: SERVER_ROW,
     config: {
-      serverName: 'wiki', toolLoading: 'eager', transport: 'streamable-http', url: 'https://wiki.example/mcp',
+      serverName: 'wiki', toolLoading: 'eager', shellAccess: false, transport: 'streamable-http', url: 'https://wiki.example/mcp',
       headers: { Authorization: 'Bearer ${credential:MCP_WIKI_TOKEN}' },
     },
   })
@@ -284,7 +284,7 @@ it('writes the row before storing its new secrets, then deletes the secrets the 
   const b = await bench()
   await b.service.saveServer(TOKEN, await b.revision(), 'mcp-server-docs')
   expect(b.options('docs')?.config).toEqual({
-    serverName: 'docs', toolLoading: 'eager', transport: 'streamable-http', url: DOCS_URL, headers: { Authorization: 'Bearer ${credential:MCP_DOCS_TOKEN}' },
+    serverName: 'docs', toolLoading: 'eager', shellAccess: false, transport: 'streamable-http', url: DOCS_URL, headers: { Authorization: 'Bearer ${credential:MCP_DOCS_TOKEN}' },
   })
   expect(b.calls).toEqual(['editRow mcp-server-docs', 'set MCP_DOCS_TOKEN', 'unset MCP_DOCS_HEADER_X_OLD'])
 })
@@ -292,20 +292,20 @@ it('writes the row before storing its new secrets, then deletes the secrets the 
 it('keeps the fields of the previous config that the form does not show', async () => {
   const b = await bench({ docs: { config: { ...OAUTH, startupTimeoutMs: 5_000 } } })
   await b.service.saveServer({ ...PLAIN, auth: 'oauth' }, await b.revision(), 'mcp-server-docs')
-  expect(b.options('docs')?.config).toEqual({ ...OAUTH, startupTimeoutMs: 5_000, toolLoading: 'eager' })
+  expect(b.options('docs')?.config).toEqual({ ...OAUTH, startupTimeoutMs: 5_000, toolLoading: 'eager', shellAccess: false })
 })
 
 it('writes the loading mode the draft names over the one the row had', async () => {
   const b = await bench({ docs: { config: { ...DOCS, toolLoading: 'dispatch' } } })
   await b.service.saveServer({ ...PLAIN, toolLoading: 'dispatch' }, await b.revision(), 'mcp-server-docs')
-  expect(b.options('docs')?.config).toEqual({ ...DOCS, headers: {}, toolLoading: 'dispatch' })
+  expect(b.options('docs')?.config).toEqual({ ...DOCS, headers: {}, toolLoading: 'dispatch', shellAccess: false })
 })
 
 it('keeps the grant an OAuth row names, under a server name that could not form a grant key', async () => {
   const oauth = { credentialKey: 'mcp-client/team-docs', requestTimeoutMs: 5000 }
   const b = await bench({ Docs_1: { config: { ...OAUTH, serverName: 'Docs_1', oauth } }, Wiki_1: { config: { ...DOCS, serverName: 'Wiki_1' } } })
   await b.service.saveServer({ ...PLAIN, name: 'Docs_1', auth: 'oauth', scope: 'read' }, await b.revision(), 'mcp-server-Docs_1')
-  expect(b.options('Docs_1')?.config).toEqual({ ...OAUTH, serverName: 'Docs_1', oauth: { ...oauth, scope: 'read' }, toolLoading: 'eager' })
+  expect(b.options('Docs_1')?.config).toEqual({ ...OAUTH, serverName: 'Docs_1', oauth: { ...oauth, scope: 'read' }, toolLoading: 'eager', shellAccess: false })
   // A row without a grant would name it after the server.
   await expect(b.service.saveServer({ ...PLAIN, name: 'Wiki_1', auth: 'oauth' }, await b.revision(), 'mcp-server-Wiki_1')).rejects.toMatchObject({
     code: 'connectors/refused', message: 'the server cannot be saved: name-oauth',

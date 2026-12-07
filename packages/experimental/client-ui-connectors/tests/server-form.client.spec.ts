@@ -110,7 +110,7 @@ describe('entryFromDraft', () => {
       env: [{ key: 'TOKEN', value: 's3cret', secret: true }, { key: 'OLD', value: '', secret: true, ref: 'MCP_FILES_ENV_OLD' }, { key: 'MODE', value: 'ro', secret: false }],
     }), { serverName: 'files', transport: 'stdio', url: 'https://stale', timeoutMs: 5 })).toEqual({
       entry: {
-        serverName: 'files', toolLoading: 'eager', timeoutMs: 5, transport: 'stdio', command: 'npx', args: ['-y', 'server'], cwd: '/srv',
+        serverName: 'files', toolLoading: 'eager', shellAccess: false, timeoutMs: 5, transport: 'stdio', command: 'npx', args: ['-y', 'server'], cwd: '/srv',
         env: { TOKEN: '${credential:MCP_FILES_ENV_TOKEN}', OLD: '${credential:MCP_FILES_ENV_OLD}', MODE: 'ro' },
       },
       secrets: [{ ref: 'MCP_FILES_ENV_TOKEN', value: 's3cret' }],
@@ -121,7 +121,7 @@ describe('entryFromDraft', () => {
   it('writes a remote entry with its headers and a new or kept header token', () => {
     expect(entryFromDraft(remote({ url: ' https://docs.example/mcp ', auth: 'token', token: 't0ken', headers: [{ key: 'X-Team', value: 'core', secret: false }] }))).toEqual({
       entry: {
-        serverName: 'docs', toolLoading: 'eager', transport: 'streamable-http', url: 'https://docs.example/mcp',
+        serverName: 'docs', toolLoading: 'eager', shellAccess: false, transport: 'streamable-http', url: 'https://docs.example/mcp',
         headers: { 'X-Team': 'core', 'Authorization': 'Bearer ${credential:MCP_DOCS_TOKEN}' },
       },
       secrets: [{ ref: 'MCP_DOCS_TOKEN', value: 't0ken' }],
@@ -147,7 +147,7 @@ describe('entryFromDraft', () => {
 
   it('names the server after the draft and drops the switch a server row refuses', () => {
     expect(entryFromDraft(remote(), { serverName: 'stale', enabled: false, toolCallTimeoutMs: 9 }).entry).toEqual({
-      serverName: 'docs', toolLoading: 'eager', toolCallTimeoutMs: 9, transport: 'streamable-http', url: 'https://docs.example/mcp', headers: {},
+      serverName: 'docs', toolLoading: 'eager', shellAccess: false, toolCallTimeoutMs: 9, transport: 'streamable-http', url: 'https://docs.example/mcp', headers: {},
     })
   })
 

@@ -413,6 +413,20 @@ describe('ServerDetail', () => {
     expect(local.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'dispatch' }))
   })
 
+  it('offers the shell switch only while the server defers its tools, and saves it', () => {
+    const form = renderPage(REMOTE)
+    // Eager sends every schema, so there is nothing for a launcher to defer.
+    expect(within(form.root).queryByRole('checkbox', { name: en['form.shellAccess'] })).toBeNull()
+
+    fireEvent.click(within(form.root).getByRole('tab', { name: en['form.toolLoadingDispatch'] }))
+    const toggle = within(form.root).getByRole('checkbox', { name: en['form.shellAccess'] })
+    expect(within(form.root).getByText(en['form.shellAccessHint'])).toBeTruthy()
+    fireEvent.click(toggle)
+
+    form.save()
+    expect(form.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'dispatch', shellAccess: true }))
+  })
+
   it('keeps the inputs of the rows below a removed header or argument row', () => {
     const remote = renderPage({ ...REMOTE, headers: [{ key: 'X-A', value: '1', secret: false }, { key: 'X-B', value: '2', secret: false }] })
     const headers = within(remote.root).getByRole('group', { name: en['form.headers'] })
