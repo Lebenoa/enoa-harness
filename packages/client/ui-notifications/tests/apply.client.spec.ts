@@ -18,7 +18,7 @@ import { NotificationRow } from '../src/client/NotificationRow.tsx'
 vi.mock('../src/client/desktop.ts', () => ({
   notificationPermission: () => 'granted',
   requestNotificationPermission: async () => 'granted',
-  showNotification: vi.fn(() => true),
+  showNotification: vi.fn(async () => true),
 }))
 
 const { showNotification } = await import('../src/client/desktop.ts')

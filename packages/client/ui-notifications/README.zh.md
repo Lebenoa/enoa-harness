@@ -60,7 +60,7 @@ kind: "package-reference"
 
 [`apply`](src/client/index.ts) 注册 `settings.notifications` 词典，通过 `ctx.configForms` 解析宿主表单，并订阅 `ctx.uiSession.sessionStatus`。行状态把表单快照与当前浏览器权限镜像到声明式槽位存储；写入通过 `ConfigForm.set` 完成，写入进行中时开关被禁用。
 
-[`installNotifier`](src/client/notifier.ts) 负责转换策略并保留上一份状态快照，[`deriveEvents`](src/client/events.ts) 以纯函数推导转换本身。[`desktop.ts`](src/client/desktop.ts) 封装 Notification API，包括缺少该 API 与被拒绝的情形。[`sound.ts`](src/client/sound.ts) 通过 WebAudio 合成预设音色表，并通过同一个 AudioContext 与同一个输出增益级播放解码后的已存文件，音量就作用在该增益级上。[`custom-sound.ts`](src/client/custom-sound.ts) 校验所选文件、把它保存在带版本号的浏览器存储键下。当选中的音色是 `custom` 而此浏览器没有可用文件时，播放回退到轻铃而不是保持静默。
+[`installNotifier`](src/client/notifier.ts) 负责转换策略并保留上一份状态快照，[`deriveEvents`](src/client/events.ts) 以纯函数推导转换本身。[`desktop.ts`](src/client/desktop.ts) 封装 Notification API，包括缺少该 API 与被拒绝的情形：桌面浏览器创建标签页通知，而移动浏览器（构造函数必然被拒绝）回退到 Web 应用随附的 `/sw.js` 惰性 Service Worker，通过 `ServiceWorkerRegistration.showNotification` 显示。该 Worker 完全惰性（绝不拦截 fetch，因此不引入缓存或离线行为），只在第一次移动端通知时注册。[`sound.ts`](src/client/sound.ts) 通过 WebAudio 合成预设音色表，并通过同一个 AudioContext 与同一个输出增益级播放解码后的已存文件，音量就作用在该增益级上。[`custom-sound.ts`](src/client/custom-sound.ts) 校验所选文件、把它保存在带版本号的浏览器存储键下。当选中的音色是 `custom` 而此浏览器没有可用文件时，播放回退到轻铃而不是保持静默。
 
 </details>
 
@@ -87,6 +87,7 @@ kind: "package-reference"
 <a id="known-limitations-and-deferred-work"></a>
 
 - Notification API 需要安全上下文：HTTPS 源或回环地址。明文 HTTP 的局域网源会报告 `unsupported`，只保留提示音渠道。任何提示音仍需页面内的一次用户手势后浏览器才允许播放，任何设置写入或试听都满足这一条件。
+- 移动浏览器无法从标签页创建 `Notification`：Android Chrome 会直接拒绝该构造函数。在这类浏览器上，本包改为通过 `/sw.js` Service Worker 显示通知——该 Worker 由 Web 应用以惰性方式随附（绝不拦截 fetch，因此不引入缓存或离线行为），只在第一次移动端通知时注册。首次显示可能需要约一秒钟等待 Worker 激活。iOS Safari 只为已安装到主屏幕的应用显示此类通知，因此普通 iOS 标签页仍保持静默。
 - 权限按源划分，因此 HTTPS 代理与明文 HTTP 局域网地址各自保留授权。
 - 点击通知只会聚焦此窗口，不会切换到产生它的会话。
 - 通知按状态变化产生，而非按消息，因此立即继续的排队轮次不会产生第二条通知。

@@ -88,7 +88,7 @@ export function apply(ctx: ClientContext): void {
     form,
     sync: () => { bound?.sync(state()) },
     playSound: () => { playSelected(preferences().volume / 100) },
-    notify: (copy) => { showNotification(copy) },
+    notify: (copy) => { void showNotification(copy) },
     previewCopy: () => ({ title: t('notification.appName'), body: t('notification.complete') }),
     requestPermission: requestNotificationPermission,
     soundFiles: customSound,
@@ -123,7 +123,7 @@ export function apply(ctx: ClientContext): void {
     subscribe: listener => status.subscribe(listener),
     visible: pageVisible,
     describe: detail,
-    desktop: (copy) => { showNotification(copy) },
+    desktop: (copy) => { void showNotification(copy) },
     sound: playSelected,
     subagent: (sessionId: SessionId) => ctx.sessions.list.getSnapshot().byId[sessionId]?.origin === 'subagent',
   }), 'ui-notifications: status subscription')
