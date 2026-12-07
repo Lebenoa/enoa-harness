@@ -11,7 +11,6 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: pulls the sidebar slot map (`sidebar.panellist`) this panel occupies.
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import { HomeImportPanel } from './HomeImportPanel.tsx'
-import { HomeImportBanner } from './HomeImportBanner.tsx'
 import { PanellistIcon } from './PanellistIcon.tsx'
 import { de, en, es, fr, ja, pt, ru, zh } from './locales.ts'
 
@@ -43,13 +42,4 @@ export function apply(ctx: ClientContext): void {
     key: PANEL_ID,
     locale: NS,
   }, HomeImportPanel))
-  // The offer rides the section list above Workspaces, so it appears once and
-  // disappears with a dismissal instead of sitting over the conversation.
-  ctx.slots.inject('sidebar.sections', () => ctx.slots.register({
-    name: 'sidebar.sections',
-    id: 'home-import',
-    order: 20,
-    locale: NS,
-    inject: () => ({ openPanel: () => { ctx.layout.selectPanel(PANEL_ID) } }),
-  }, HomeImportBanner))
 }

@@ -62,14 +62,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     /** Rows of the panel list's More menu; the sidebar shows More only while this list has registrations. */
     'sidebar.panellist.actions': { kind: 'list'; scope: 'root'; owner: SidebarPanelActionsOwnerProps }
     /**
-     * Application content listed directly above the workspace region, such as
-     * bot teammates. Declared by this package's 'sidebar' entry; each
-     * registration renders its own section inside the sidebar viewport and
-     * receives only the column state, so the sidebar holds no knowledge of the
-     * entries.
-     */
-    'sidebar.sections': { kind: 'list'; scope: 'root'; owner: SidebarSectionsOwnerProps }
-    /**
      * The workspace/session browsing region: section header, search, the
      * grouped/flat session list, and every workspace dialog. Declared by this
      * package's 'sidebar' entry (declaring is claiming); ui-workspace
@@ -229,12 +221,6 @@ export interface SidebarFooterActionOwnerProps {
   wide: boolean
 }
 
-/** Owner share of one section listed above the workspace region. */
-export interface SidebarSectionsOwnerProps {
-  /** Whether the sidebar renders wide content (false = 56px rail). */
-  wide: boolean
-}
-
 /** Owner share of the New-session row's HOC layer. */
 export interface SidebarSessionActionOwnerProps {
   /** Whether the sidebar renders wide content (false = 56px rail). */
@@ -272,8 +258,6 @@ export type SidebarRootInjected = {
     entryPins: ObservableSnapshot<readonly string[]>
     /** Whether `sidebar.panellist.actions` has registrations. */
     entryActions: ObservableSnapshot<boolean>
-    /** Whether `sidebar.sections` has registrations; false keeps the shell DOM unchanged. */
-    sections: ObservableSnapshot<boolean>
   }
 }
 
@@ -289,7 +273,6 @@ export type SidebarRootComponentProps =
     | 'sidebar.brand.name'
     | 'sidebar.toggle.badge'
     | 'sidebar.panellist.actions'
-    | 'sidebar.sections'
     | 'sidebar.workspaces'
     | 'sidebar.settings'
     | 'sidebar.footer.action'

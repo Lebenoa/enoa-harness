@@ -95,7 +95,6 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/host/authentication-desktop': { kind: 'none', reason: 'Private Desktop credential verification authenticates HTTP callers without contributing model input.' },
   'packages/host/home-import': { kind: 'none', reason: 'The migration routes serve the browser client and add no model input.' },
   'packages/client/ui-home-import': { kind: 'none', reason: 'The migration panel renders Host state in the browser and adds no model input.' },
-  'packages/experimental/bots': { kind: 'none', reason: 'The bot registry routes serve the browser panel and add no model input.' },
   'packages/api/terminal-controller': { kind: 'indirect', reason: 'Working-directory recovery owns directory context; user terminal screens never enter model requests.' },
   'packages/client/ui-sidebar-terminal': { kind: 'none', reason: 'The browser renders user terminal screens without exposing them to the model.' },
   'packages/ssh/ssh-helper-runtime': { kind: 'none', reason: 'The private executable carrier registers no model-facing content; its providers and consumers own operation results.' },

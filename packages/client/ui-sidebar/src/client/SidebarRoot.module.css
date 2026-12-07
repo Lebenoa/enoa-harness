@@ -757,18 +757,9 @@
   .panelEntry:has(.panelUnpin):has(:focus-visible) .panelTrailing { opacity: 0; }
 }
 
-/* Section registrations belong above the workspace region, so the panel list and
-   that slot share one grid cell instead of competing for the same row. */
-.listColumn {
+.panelList {
   grid-column: 2;
   grid-row: 2;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.panelList {
   flex: none;
   display: flex;
   flex-direction: column;

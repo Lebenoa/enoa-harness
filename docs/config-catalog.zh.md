@@ -515,33 +515,6 @@ export type Config = LocalConfig
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-bash-sandbox -->
 
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-bots -->
-<a id="deepseek-aidsh-bots"></a>
-
-## `@deepseek-ai/dsh-bots`
-
-- `inject`: `webServer`
-- `source`: [`packages/experimental/bots/src/index.ts:90`](../packages/experimental/bots/src/index.ts)
-
-```ts config-catalog
-/** Deployment choices for this plugin. */
-export interface Config {
-  /** Directory holding `bots.json` and one directory per bot; defaults to `<home>/bots`. */
-  dataDir?: string
-  /** Largest accepted `MEMORY.md`; a note that would exceed it is refused. */
-  maxMemoryChars?: number
-  /** Agent composition a bot session mounts; the profile default when absent. */
-  agentPreset?: string
-  /** How long one message may take before the panel reports a timeout, ms. */
-  chatTimeoutMs?: number
-  /** Provider route a bot session runs on; the profile default when absent. */
-  provider?: string
-  /** Model id a bot session runs on; the profile default when absent. */
-  model?: string
-}
-```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-bots -->
-
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-cli-account -->
 <a id="deepseek-aidsh-cli-account"></a>
 

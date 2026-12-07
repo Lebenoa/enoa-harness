@@ -74,8 +74,6 @@ const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
  * prominent heading in the pull request description.
  */
 const SAFE_HOST_DEPENDENCY_EXPORTS = {
-  // Resolves the harness home; the caller only reads the path.
-  '@deepseek-ai/dsh-home-paths': ['dshHomePath'],
   '@deepseek-ai/dsh-atomic-write': ['withFileLock', 'writeFileAtomic'],
   '@deepseek-ai/dsh-deque': ['Deque'],
   // Pure rendering of the caller's own value; no shared class identity or module state.

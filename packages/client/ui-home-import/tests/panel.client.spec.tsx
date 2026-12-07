@@ -95,13 +95,9 @@ describe('plugin registration', () => {
   it('registers one dictionary and the two slots that make the page reachable', () => {
     const { dictionaries, slots } = mountPlugin()
     expect([...dictionaries.keys()]).toEqual(['home-import'])
-    expect(slots.map(slot => slot.name)).toEqual(['sidebar.panellist', 'main', 'sidebar.sections'])
+    expect(slots.map(slot => slot.name)).toEqual(['sidebar.panellist', 'main'])
     expect(slots[0]?.options.id).toBe(PANEL_ID)
     expect(slots[1]?.options.key).toBe(PANEL_ID)
-    expect(slots[2]?.options.id).toBe(PANEL_ID)
-    // The offer's only injected member opens the panel it belongs to.
-    const inject = slots[2]?.options.inject as () => { openPanel: () => void }
-    expect(() => inject().openPanel()).not.toThrow()
     // The navigation label is resolved lazily, so it must survive the dictionary bind.
     expect(typeof (slots[0]?.options.label as () => string)()).toBe('string')
   })
@@ -259,124 +255,5 @@ describe('migration panel', () => {
     expect(text).toContain('anything')
     expect(text).not.toContain(en.absent)
     expect(text).not.toContain(en.exists)
-  })
-})
-
-describe('first-run offer', () => {
-  /** Status that makes the offer worth showing. */
-  const offer = { sourceExists: true, alreadyImported: false, copyCount: 2, source: '~/.dsh' }
-
-  it('offers the import and opens the panel when clicked', async () => {
-    stubFetch(offer)
-    const openPanel = vi.fn()
-    const view = render(<HomeImportBanner {...{ t, openPanel }} />)
-    await act(async () => {})
-    expect(view.container.textContent).toContain(en.bannerOffer.replace('{source}', '~/.dsh'))
-    const [open] = [...view.container.querySelectorAll('button')]
-    await act(async () => { fireEvent.click(open!) })
-    expect(openPanel).toHaveBeenCalledOnce()
-  })
-
-  it('stays away when there is nothing to import or it already happened', async () => {
-    for (const status of [
-      { ...offer, sourceExists: false },
-      { ...offer, alreadyImported: true },
-      { ...offer, copyCount: 0 },
-    ]) {
-      stubFetch(status)
-      const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-      await act(async () => {})
-      expect(view.container.textContent).toBe('')
-      view.unmount()
-    }
-  })
-
-  it('stays invisible when the Host cannot be read', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    await act(async () => {})
-    expect(view.container.textContent).toBe('')
-  })
-
-  it('stays invisible when the Host answers with an error status', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403, json: async () => ({}) })))
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    await act(async () => {})
-    expect(view.container.textContent).toBe('')
-  })
-
-  it('disappears for good once dismissed', async () => {
-    stubFetch(offer)
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    await act(async () => {})
-    const dismiss = [...view.container.querySelectorAll('button')][1]
-    await act(async () => { fireEvent.click(dismiss!) })
-    expect(view.container.textContent).toBe('')
-    expect(window.localStorage.getItem('home-import.banner.dismissed')).toBe('~/.dsh')
-    view.unmount()
-  })
-
-  it('does not offer a home the person already dismissed on this browser', async () => {
-    window.localStorage.setItem('home-import.banner.dismissed', '~/.dsh')
-    stubFetch(offer)
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    await act(async () => {})
-    expect(view.container.textContent).toBe('')
-  })
-
-  it('still shows when reading storage is refused', async () => {
-    const getItem = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => { throw new Error('denied') })
-    stubFetch(offer)
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    // The status lands asynchronously, so the read must still be throwing then.
-    await act(async () => {})
-    expect(view.container.textContent).not.toBe('')
-    getItem.mockRestore()
-  })
-
-  it('re-reads storage on every render, so a refusal never hides the offer', async () => {
-    // Both reads throw: the component must render rather than crash on storage.
-    const getItem = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => { throw new Error('denied') })
-    const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => { throw new Error('denied') })
-    stubFetch(offer)
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    await act(async () => {})
-    const buttons = [...view.container.querySelectorAll('button')]
-    expect(buttons).toHaveLength(2)
-    await act(async () => { fireEvent.click(buttons[1]!) })
-    expect(view.container.textContent).toBe('')
-    getItem.mockRestore()
-    setItem.mockRestore()
-  })
-  it('still hides for this page when writing storage is refused', async () => {
-    const setItem = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => { throw new Error('denied') })
-    stubFetch(offer)
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    await act(async () => {})
-    const dismiss = [...view.container.querySelectorAll('button')][1]
-    await act(async () => { fireEvent.click(dismiss!) })
-    expect(view.container.textContent).toBe('')
-    setItem.mockRestore()
-  })
-
-  it('ignores a status that arrives after the banner unmounted', async () => {
-    let release: (value: unknown) => void = () => {}
-    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { release = resolve })))
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn() }} />)
-    view.unmount()
-    await act(async () => {
-      release({ ok: true, json: async () => offer })
-    })
-    expect(document.body.textContent).toBe('')
-  })
-})
-import { HomeImportBanner } from '../src/client/HomeImportBanner.tsx'
-
-describe('collapsed rail', () => {
-  it('does not offer the import where only the sentence would fit', async () => {
-    stubFetch({ sourceExists: true, alreadyImported: false, copyCount: 2, source: '~/.dsh' })
-    const view = render(<HomeImportBanner {...{ t, openPanel: vi.fn(), wide: false }} />)
-    await act(async () => {})
-    expect(view.container.textContent).toBe('')
   })
 })

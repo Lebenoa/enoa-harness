@@ -93,10 +93,7 @@ describe('SidebarRoot.module.css', () => {
     expect(scrollport?.get('margin-left')).toBe('-4px')
     expect(scrollport?.get('margin-right')).toBe('calc(2px - var(--dsh-sidebar-inline-padding))')
     expect(scrollport?.get('scroll-padding-block')).toBeUndefined()
-    // The panel list and the section slot share row 2 through this wrapper.
-    expect(declarations('.listColumn')?.get('grid-row')).toBe('2')
-    expect(declarations('.listColumn')?.get('grid-column')).toBe('2')
-    expect(declarations('.panelList')?.get('grid-row')).toBeUndefined()
+    expect(declarations('.panelList')?.get('grid-row')).toBe('2')
     expect(declarations('.regionArea')?.get('grid-row')).toBe('4')
     expect(declarations('.regionArea')?.get('overflow')).toBeUndefined()
     expect(declarations('.regionArea')?.get('margin-right')).toBeUndefined()
