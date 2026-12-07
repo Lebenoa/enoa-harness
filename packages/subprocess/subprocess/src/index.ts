@@ -9,6 +9,7 @@
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
+import { delimiter } from 'node:path'
 import { proxyEnvironmentForChild } from '@deepseek-ai/dsh-http-proxy'
 import { DSH_HOME_ENV } from '@deepseek-ai/dsh-home-paths'
 import { DSH_ENV_PREFIX } from './types.ts'
@@ -95,6 +96,31 @@ export function scrubbedParentEnv(): Record<string, string> {
 function isManagedEnvKey(key: string): boolean {
   const name = key.toUpperCase()
   return name.startsWith(DSH_ENV_PREFIX) || name === DSH_HOME_ENV
+}
+
+/**
+ * Put directories ahead of a child's `PATH`, keeping every inherited entry after
+ * them. A shell provider that exposes a harness-owned directory uses this so a
+ * caller-supplied entry precedes the ambient one, and so the platform's own
+ * spelling of the variable (`Path` on Windows) is preserved rather than
+ * duplicated.
+ * @param env - the child environment to rewrite.
+ * @param directories - directories to place first, most specific first; empty or unspecified adds nothing.
+ * @returns a fresh environment, or the input unchanged when there is nothing to prepend.
+ */
+export function withPrependedPath(
+  env: Readonly<NodeJS.ProcessEnv>,
+  directories: readonly string[] = [],
+): NodeJS.ProcessEnv {
+  const added = directories.filter(directory => directory !== '')
+  if (added.length === 0) return { ...env }
+  const key = Object.keys(env).find(name => name.toUpperCase() === 'PATH') ?? 'PATH'
+  const current = env[key] ?? ''
+  const entries = [
+    ...added,
+    ...current.split(delimiter).filter(entry => entry !== ''),
+  ]
+  return { ...env, [key]: [...new Set(entries)].join(delimiter) }
 }
 
 declare module '@deepseek-ai/cordis' {

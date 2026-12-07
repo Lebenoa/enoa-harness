@@ -52,6 +52,22 @@ export function apply(ctx: Context): void {
 
 Contributors must declare every key they return; returning an undeclared or non-string value fails the call with `ShellEnvError` (`SHELL_ENV_CONTRIBUTION_INVALID`). Registration is disposed with the registering plugin, so hot-reloading a plugin removes its facts.
 
+### Making an executable reachable from the model's shell
+
+A `PATH` entry cannot travel as a `DSH_*` variable, because the registry accepts only names in that namespace. A plugin that ships an executable registers a path provider instead:
+
+```ts
+export function apply(ctx: Context): void {
+  ctx.shellEnv.registerPath({
+    name: 'deferred-tool-shims',
+    description: 'Launchers for this session\'s deferred MCP tools.',
+    resolve: execution => execution.agent === undefined ? [] : [shimDirectory(execution.agent)],
+  })
+}
+```
+
+Directories are resolved per execution, ordered by provider name, and deduplicated with the first occurrence kept. The shell tool passes them to the executor as `pathPrepend`, and a provider that can rewrite `PATH` places them ahead of the inherited entries. That makes a launcher callable from any mounted shell — bash, pwsh, or a third-party provider — without the plugin knowing which one a deployment enables. Providers resolving no directory change nothing, so a deployment that never registers one behaves exactly as before.
+
 ### Choosing the Harness home
 
 The single config field picks the home directory exposed as `ENOA_HOME`; the default resolution order is the `dshHome` config, then ambient `$ENOA_HOME`, then `~/.enoa`.

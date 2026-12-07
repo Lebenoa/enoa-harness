@@ -62,6 +62,13 @@ interface ShellExecRequest {
    * displace a managed one.
    */
   dshEnv?: DshEnvironment | undefined
+  /**
+   * Directories the executor places ahead of the child's `PATH`, most specific
+   * first; an executor that cannot rewrite `PATH` ignores them. They let a
+   * plugin make an executable reachable from the model's shell without knowing
+   * which shell providers a deployment mounts.
+   */
+  pathPrepend?: readonly string[] | undefined
   /** Fully resolved per-call sandbox policy; sandboxing executors default it. */
   sandboxPolicy?: SandboxExecutionPolicy | undefined
 }
@@ -97,6 +104,8 @@ interface ShellExecSpec {
   env?: Record<string, string> | undefined
   /** Managed `DSH_*` snapshot (typed to managed keys); merges after {@link env}. */
   dshEnv?: DshEnvironment | undefined
+  /** Directories placed ahead of the child's `PATH`, most specific first. */
+  pathPrepend?: readonly string[] | undefined
   /** Resolved sandbox policy; ignored by executors that do not confine. */
   sandboxPolicy: SandboxExecutionPolicy | undefined
 }
@@ -293,6 +302,22 @@ Registry (`ctx.shellEnv`) for trusted, per-execution `DSH_*` variables. The name
  * @returns the disposer that unregisters the contribution.
  */
 register(contributor: BashEnvContributor): () => void
+
+/**
+ * Register one `PATH` provider. Names are unique; registration is disposed
+ * with the calling plugin fiber.
+ * @param provider - declared description and per-execution resolver.
+ * @returns the disposer that unregisters the contribution.
+ */
+registerPath(provider: ShellPathProvider): () => void
+
+/**
+ * Build the `PATH` prefix one shell execution receives: every provider's
+ * directories, contributor order, first occurrence of each kept.
+ * @param execution - the current tool execution.
+ * @returns the directories to place ahead of the inherited `PATH`.
+ */
+pathPrepend(execution: ToolExecution): readonly string[]
 
 /**
  * Build the trusted `DSH_*` snapshot for one shell tool execution.

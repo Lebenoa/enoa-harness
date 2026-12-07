@@ -99,6 +99,13 @@ export interface ShellExecRequest {
    * displace a managed one.
    */
   dshEnv?: DshEnvironment | undefined
+  /**
+   * Directories the executor places ahead of the child's `PATH`, most specific
+   * first; an executor that cannot rewrite `PATH` ignores them. They let a
+   * plugin make an executable reachable from the model's shell without knowing
+   * which shell providers a deployment mounts.
+   */
+  pathPrepend?: readonly string[] | undefined
   /** Fully resolved per-call sandbox policy; sandboxing executors default it. */
   sandboxPolicy?: SandboxExecutionPolicy | undefined
 }
@@ -132,6 +139,8 @@ export interface ShellExecSpec {
   env?: Record<string, string> | undefined
   /** Managed `DSH_*` snapshot (typed to managed keys); merges after {@link env}. */
   dshEnv?: DshEnvironment | undefined
+  /** Directories placed ahead of the child's `PATH`, most specific first. */
+  pathPrepend?: readonly string[] | undefined
   /** Resolved sandbox policy; ignored by executors that do not confine. */
   sandboxPolicy: SandboxExecutionPolicy | undefined
 }

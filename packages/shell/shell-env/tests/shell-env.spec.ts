@@ -246,4 +246,44 @@ describe('ShellEnvRegistry', () => {
     expect(ctx.shellEnv).toBeInstanceOf(ShellEnvRegistry)
     expect(ctx.shellEnv.list()).toEqual([])
   })
+
+  it('orders, deduplicates, and resolves registered path providers for one execution', () => {
+    const registry = new ShellEnvRegistry(new Context(), { dshHome: './test-dsh-home' })
+    registry.registerPath({
+      name: 'second',
+      description: 'Only when an agent is present.',
+      resolve: current => (current.agent === undefined ? [] : ['/agents/bin']),
+    })
+    registry.registerPath({
+      name: 'first',
+      description: 'Always, and it repeats a directory.',
+      resolve: () => ['/harness/bin', '/shared/bin', ''],
+    })
+    registry.registerPath({
+      name: 'third',
+      description: 'Overlaps the shared directory.',
+      resolve: () => ['/shared/bin'],
+    })
+
+    // Provider-name order decides placement; a repeated directory keeps its first position.
+    // `first` contributes two directories before `second` is consulted at all.
+    expect(registry.pathPrepend(execution())).toEqual(['/harness/bin', '/shared/bin'])
+    expect(registry.pathPrepend(execution('agent-session'))).toEqual(['/harness/bin', '/shared/bin', '/agents/bin'])
+  })
+
+  it('rejects a duplicate or undocumented path provider and disposes one explicitly', () => {
+    const registry = new ShellEnvRegistry(new Context(), { dshHome: './test-dsh-home' })
+    const dispose = registry.registerPath({ name: 'shims', description: 'Shim directory.', resolve: () => ['/shims'] })
+
+    expect(() => registry.registerPath({ name: 'shims', description: 'Again.', resolve: () => [] }))
+      .toThrow('shell path provider "shims" is already registered')
+    expect(() => registry.registerPath({ name: 'blank', description: '  ', resolve: () => [] }))
+      .toThrow('shell path provider "blank" must describe its directories')
+    expect(() => registry.registerPath({ name: ' ', description: 'Nameless.', resolve: () => [] }))
+      .toThrow('shell path provider name must be non-empty')
+
+    expect(registry.pathPrepend(execution())).toEqual(['/shims'])
+    dispose()
+    expect(registry.pathPrepend(execution())).toEqual([])
+  })
 })

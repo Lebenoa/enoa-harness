@@ -73,6 +73,25 @@ export interface BashEnvVariableInfo extends BashEnvVariable {
   key: DshEnvironmentKey
 }
 
+/**
+ * A plugin contribution to the `PATH` every model shell call starts with.
+ * Declared once so conflict detection and disposal match variable
+ * contributions, and resolved per execution because an owner may key a
+ * directory by the calling agent.
+ */
+export interface ShellPathProvider {
+  /** Stable provider name used in diagnostics and duplicate detection. */
+  name: string
+  /** Concise description of what the directories make reachable. */
+  description: string
+  /**
+   * Resolve this provider's directories for one tool execution.
+   * @param execution - the shell tool execution and its optional calling agent.
+   * @returns absolute directories, most specific first; an empty list contributes nothing.
+   */
+  resolve(execution: ToolExecution): readonly string[]
+}
+
 const DSH_SHELL_KEY = `${DSH_ENV_PREFIX}SHELL` as const
 const DSH_SESSION_ID_KEY = `${DSH_ENV_PREFIX}SESSION_ID` as const
 const DSH_PROFILE_KEY = `${DSH_ENV_PREFIX}PROFILE` as const
@@ -100,6 +119,7 @@ const BASH_ENV_KEY_SUFFIX = /^[A-Z][A-Z0-9_]*$/
  */
 export class ShellEnvRegistry extends Service {
   private readonly contributors = new Map<string, BashEnvContributor>()
+  private readonly pathProviders = new Map<string, ShellPathProvider>()
   private readonly keyOwners = new Map<DshEnvironmentKey, string>()
   private readonly dshHome: string
 
@@ -154,6 +174,43 @@ export class ShellEnvRegistry extends Service {
       }
     }.bind(this), 'bashEnv.register()')
     return () => void dispose()
+  }
+
+  /**
+   * Register one `PATH` provider. Names are unique; registration is disposed
+   * with the calling plugin fiber.
+   * @param provider - declared description and per-execution resolver.
+   * @returns the disposer that unregisters the contribution.
+   */
+  registerPath(provider: ShellPathProvider): () => void {
+    const dispose = this.ctx.effect(function* (this: ShellEnvRegistry) {
+      if (provider.name.trim().length === 0) {
+        throw new Error('shell path provider name must be non-empty')
+      }
+      if (provider.description.trim().length === 0) {
+        throw new Error(`shell path provider "${provider.name}" must describe its directories`)
+      }
+      if (this.pathProviders.has(provider.name)) {
+        throw new Error(`shell path provider "${provider.name}" is already registered`)
+      }
+      this.pathProviders.set(provider.name, provider)
+      yield () => { this.pathProviders.delete(provider.name) }
+    }.bind(this), 'bashEnv.registerPath()')
+    return () => void dispose()
+  }
+
+  /**
+   * Build the `PATH` prefix one shell execution receives: every provider's
+   * directories, contributor order, first occurrence of each kept.
+   * @param execution - the current tool execution.
+   * @returns the directories to place ahead of the inherited `PATH`.
+   */
+  pathPrepend(execution: ToolExecution): readonly string[] {
+    const directories = [...this.pathProviders.values()]
+      .sort((left, right) => left.name.localeCompare(right.name))
+      .flatMap(provider => provider.resolve(execution))
+      .filter(directory => directory.trim().length > 0)
+    return Object.freeze([...new Set(directories)])
   }
 
   /**

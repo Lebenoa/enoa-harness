@@ -711,6 +711,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   ShellRunResult: 'shell.md',
   SharedTextureClaim: 'shared-texture.md',
   DshEnvironment: 'subprocess.md',
+  ShellPathProvider: 'shell.md',
   SubprocessHandle: 'subprocess.md',
   SubprocessOutcome: 'subprocess.md',
   SubprocessOutputRead: 'subprocess.md',
