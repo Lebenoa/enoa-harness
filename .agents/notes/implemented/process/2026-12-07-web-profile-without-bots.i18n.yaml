@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-07-web-profile-without-bots.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-07-web-profile-without-bots.md
+/agent-note-the-bots-plugin-ships-unmounted-and-the-web-profile-drops-its-row:
+  en: cc8cc9f1a96d667e
+  zh: cc8cc9f1a96d667e
+/agent-note-the-bots-plugin-ships-unmounted-and-the-web-profile-drops-its-row/problem:
+  en: ddd79a20bbdda4b2
+  zh: 9c99978400ea9632
+/agent-note-the-bots-plugin-ships-unmounted-and-the-web-profile-drops-its-row/decision:
+  en: 9b5ac8bbe4188fe0
+  zh: 085bdc9f2437126c
+/agent-note-the-bots-plugin-ships-unmounted-and-the-web-profile-drops-its-row/alternatives-considered:
+  en: 6b727a92705036d0
+  zh: 085606f556bd031e
+/agent-note-the-bots-plugin-ships-unmounted-and-the-web-profile-drops-its-row/consequences:
+  en: 310b2df12a81397b
+  zh: 1576de63141123a4

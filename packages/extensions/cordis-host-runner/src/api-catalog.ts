@@ -573,73 +573,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
-    key: 'bots',
-    summary: 'Owns the registry and the files behind each bot home.',
-    description: 'Owns the registry and the files behind each bot home.\n\nMutations queue behind one another: a read-modify-write that interleaved with another would lose a bot or a memory note.',
-    methods: [
-      {
-        signature: 'async list(): Promise<BotRecord[]>',
-        description: 'Load every registered bot.',
-        parameters: [],
-        returns: 'records in creation order.',
-      },
-      {
-        signature: 'async find(key: string): Promise<BotRecord>',
-        description: 'Find one bot by slug.',
-        parameters: [{ name: 'key', description: 'slug.' }],
-        returns: 'the record.',
-      },
-      {
-        signature: 'options(): { computers: BotOption[]; agents: BotOption[] }',
-        description: 'The choices the panel offers when a bot is created.',
-        parameters: [],
-        returns: 'one computer (this Host) and one agent (the composition runs start from).',
-      },
-      {
-        signature: 'async create(request: { name: string role: string computer?: BotOption | undefined agent?: BotOption | undefined }): Promise<BotRecord>',
-        description: 'Register a bot and scaffold its home.',
-        parameters: [{ name: 'request', description: 'name, role, and the chosen computer and agent.' }],
-        returns: 'the stored record.',
-      },
-      {
-        signature: 'async openChat(key: string): Promise<{ sessionId: SessionId }>',
-        description: 'Open the session a bot chats in, creating it on first use.\n\nThe session mounts the profile\'s agent preset and carries the bot\'s `BOT.md` and `MEMORY.md` as prompt sections, so every reply starts from the bot\'s own instructions. The session id is remembered on the record, so a later open resumes the same conversation, and the handle is held here so the agent is not collected between requests.',
-        parameters: [{ name: 'key', description: 'bot slug.' }],
-        returns: 'the session to chat in.',
-      },
-      {
-        signature: 'async dispose(): Promise<void>',
-        description: 'Dispose every agent this service opened.',
-        parameters: [],
-        returns: 'resolves once all are released.',
-      },
-      {
-        signature: 'async messages(key: string): Promise<{ messages: ChatMessage[] }>',
-        description: 'Read the exchange so far, as the chat page renders it.\n\nOnly the text the two parties wrote is returned: system, developer and tool traffic stay in the session log.',
-        parameters: [{ name: 'key', description: 'bot slug.' }],
-        returns: 'the messages in log order, empty before the first open.',
-      },
-      {
-        signature: 'async send(key: string, text: string): Promise<{ accepted: true }>',
-        description: 'Send one message to a bot and wait for its answer.\n\nThe prompt goes through the session controller, the same path the chat composer uses, so the turn is an ordinary one. The answer is the last `assistant/message` that lands after the prompt.',
-        parameters: [{ name: 'key', description: 'bot slug.' }, { name: 'text', description: 'message body.' }],
-        returns: 'the assistant answer.',
-      },
-      {
-        signature: 'async read(key: string): Promise<{ record: BotRecord; identity: string; memory: string }>',
-        description: 'Read one bot\'s standing instructions and memory.',
-        parameters: [{ name: 'key', description: 'slug.' }],
-        returns: 'the record with both files\' contents.',
-      },
-      {
-        signature: 'async remember(key: string, note: string): Promise<{ record: BotRecord; memoryChars: number }>',
-        description: 'Append one durable note to a bot\'s memory.',
-        parameters: [{ name: 'key', description: 'slug.' }, { name: 'note', description: 'note text.' }],
-        returns: 'the record and the resulting file length.',
-      },
-    ],
-  },
-  {
     key: 'browserUse',
     summary: 'Owns one optional provider registration in the shared browser-use service.',
     description: 'Owns one optional provider registration in the shared browser-use service.',
@@ -7724,14 +7657,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type BindingOrigin = \'created\' | \'referenced\' | \'discovered\' | \'tracked\';',
   },
   {
-    name: 'BotOption',
-    declaration: 'export interface BotOption {\n    id: string;\n    label: string;\n}',
-  },
-  {
-    name: 'BotRecord',
-    declaration: 'export interface BotRecord {\n    name: string;\n    role: string;\n    home: string;\n    createdAt: number;\n    updatedAt: number;\n    computer?: BotOption | undefined;\n    agent?: BotOption | undefined;\n    sessionId?: string | undefined;\n}',
-  },
-  {
     name: 'BoxProps',
     declaration: 'export interface BoxProps {\n    readonly flexDirection?: \'row\' | \'column\' | undefined;\n    readonly paddingX?: number | undefined;\n    readonly paddingY?: number | undefined;\n    readonly padding?: number | undefined;\n    readonly gap?: number | undefined;\n    readonly border?: boolean | string | undefined;\n    readonly borderColor?: string | undefined;\n    readonly children?: UiNode | undefined;\n}',
   },
@@ -7862,10 +7787,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ChangeResult',
     declaration: 'export interface ChangeResult {\n    changed: boolean;\n    application: \'applied\' | \'restart-required\' | \'overridden\' | \'failed\' | \'cancelled\';\n    restartReason?: RestartReason;\n    stage: \'install\' | \'enable\' | \'remove\';\n    target: string;\n    enabled?: boolean;\n    error?: ManagementError;\n    warnings?: string[];\n    packageResult?: PackageResult;\n    bundle?: string;\n    version?: string;\n    pendingBuilds?: string[];\n    approvedBuilds?: string[];\n    registries?: Registry[];\n    failedAt?: \'registry\' | \'spec-host\';\n}',
-  },
-  {
-    name: 'ChatMessage',
-    declaration: 'export interface ChatMessage {\n    role: \'user\' | \'bot\';\n    text: string;\n}',
   },
   {
     name: 'ChecksRollup',

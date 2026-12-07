@@ -161,14 +161,6 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Supplies parsed task and run options to the headless runner and its sandbox-policy configuration.',
   },
   {
-    key: 'bots',
-    pkg: 'experimental-bots',
-    title: 'Persistent bot teammates',
-    mode: 'service',
-    consumers: [],
-    note: 'Owns the bot registry and each bot\'s BOT.md/MEMORY.md home, and serves the routes the Bots panel calls to create and inspect them.',
-  },
-  {
     key: 'im',
     pkg: 'im',
     title: 'Persistent IM automation',
