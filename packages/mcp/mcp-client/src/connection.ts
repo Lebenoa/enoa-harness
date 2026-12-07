@@ -147,9 +147,11 @@ export function startConnection(
   const diagnostic = (error: unknown, operation: string): string => binding.diagnostic(error, operation)
   const lifetime = new AbortController()
   const readiness = Promise.withResolvers<ConnectionOutcome>()
+  // `search` is the retired spelling of `dispatch`; both withhold every declaration.
+  const deferral = config.toolLoading === 'listed' ? 'listed' : 'dispatch'
   const loader = config.toolLoading === 'eager'
     ? undefined
-    : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, config.toolLoading, status)
+    : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, deferral, status)
   type Generation = {
     wire: McpGeneration
     connectedAt?: number

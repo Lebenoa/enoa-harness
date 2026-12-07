@@ -10,7 +10,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import * as McpClient from '../src/index.ts'
 import { connectionStatusIn, McpStatusCell } from '../src/status.ts'
-import { McpToolLoader, type DeferralMode } from '../src/tool-loading.ts'
+import { McpToolLoader, resultText, type DeferralMode } from '../src/tool-loading.ts'
 import { McpToolRegistrationError, syncTools, type ToolBridgeOptions, type ToolDisposers } from '../src/tools.ts'
 import { startHttpMcpFixture } from './http-fixture.ts'
 
@@ -55,7 +55,7 @@ function createMockClient(tools: MockTool[]) {
 const object = { type: 'object' }
 
 /** One deferred server in its own plugin context: a loader plus the generation each sync publishes to it. */
-async function deferred(ctx: Context, maxLength = 160, mode: DeferralMode = 'search') {
+async function deferred(ctx: Context, maxLength = 160, mode: DeferralMode = 'dispatch') {
   let owner!: Context
   await ctx.plugin({ inject: ['tools'], apply(inner: Context) { owner = inner } })
   const status = new McpStatusCell(() => {})
@@ -202,6 +202,43 @@ it('lists the offered tools and explains one on request', async () => {
     signal: new AbortController().signal,
   }) as { content: { text: string }[] }
   expect(miss.content[0]!.text).toContain('No tool named "zzz"')
+})
+
+it('summarizes a listing longer than it names', async () => {
+  const ctx = await host()
+  const server = await deferred(ctx)
+  await server.sync(Array.from({ length: 62 }, (_, index) => ({ name: `tool_${String(index)}`, inputSchema: object })))
+
+  const listing = await executeToolFixture(ctx, {
+    name: CALL_TOOL, arguments: {}, callId: ToolCallId('long-list'),
+    signal: new AbortController().signal,
+  }) as { content: { text: string }[] }
+  const text = listing.content[0]!.text
+  expect(text).toContain('62 tools.')
+  expect(text).toContain('- tool_59 —')
+  expect(text).not.toContain('- tool_60 —')
+  expect(text).toContain('… 2 more tools; call this tool with a name to read one.')
+})
+
+it('dispatches outside an agent, where the root resolves the tool', async () => {
+  const ctx = await host()
+  const server = await deferred(ctx)
+  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
+
+  // No Agent means no scope: the nested call resolves the registry's current
+  // entries, which is how a standalone service invocation reaches a tool.
+  const result = await executeToolFixture(ctx, {
+    name: CALL_TOOL, arguments: { tool: 'fetch', args: '{}' }, callId: ToolCallId('no-agent'),
+    signal: new AbortController().signal,
+  })
+  expect(JSON.stringify(result)).toContain('called fetch')
+})
+
+it('renders a nested result as text and names what it cannot carry', () => {
+  expect(resultText([{ type: 'text', text: 'first' }, { type: 'text', text: 'second' }], false)).toBe('first\nsecond')
+  expect(resultText([{ type: 'text', text: 'boom' }], true)).toBe('Error: boom')
+  // Blocks other than text cannot cross this text-only result.
+  expect(resultText([{ type: 'reasoning', text: 'why' }], false)).toBe('[reasoning result omitted]')
 })
 
 it('withdraws every deferred tool and the call tool with the generation and restores them from the next one', async () => {

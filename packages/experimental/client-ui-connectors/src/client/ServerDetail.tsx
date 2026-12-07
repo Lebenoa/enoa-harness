@@ -20,7 +20,7 @@ type T = Translate<ConnectorsLocaleKey>
 const LOADING_HINTS: Record<ToolLoading, ConnectorsLocaleKey> = {
   eager: 'form.toolLoadingHintEager',
   listed: 'form.toolLoadingHintListed',
-  search: 'form.toolLoadingHintSearch',
+  dispatch: 'form.toolLoadingHintDispatch',
 }
 
 function loadingHint(mode: ToolLoading): ConnectorsLocaleKey {
@@ -31,7 +31,7 @@ function loadingHint(mode: ToolLoading): ConnectorsLocaleKey {
 const LOADING_LABELS: Record<ToolLoading, ConnectorsLocaleKey> = {
   eager: 'form.toolLoadingEager',
   listed: 'form.toolLoadingListed',
-  search: 'form.toolLoadingSearch',
+  dispatch: 'form.toolLoadingDispatch',
 }
 
 export function loadingLabel(mode: ToolLoading): ConnectorsLocaleKey {
@@ -335,7 +335,7 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
             options={[
               { value: 'eager', label: t('form.toolLoadingEager') },
               { value: 'listed', label: t('form.toolLoadingListed') },
-              { value: 'search', label: t('form.toolLoadingSearch') },
+              { value: 'dispatch', label: t('form.toolLoadingDispatch') },
             ]}
             onChange={setToolLoading} />
           <span className={css.hint}>{t(loadingHint(draft.toolLoading))}</span>

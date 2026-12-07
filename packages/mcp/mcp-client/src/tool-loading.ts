@@ -26,10 +26,12 @@ export { CALL_RAW_NAME } from './tools.ts'
  *
  * `'listed'` declares each tool with its name and description but no
  * parameters, so any provider that only calls declared functions can still call
- * it. `'search'` withholds every declaration; `call` remains the only way to
- * reach those tools, which keeps the request's tool list fixed for the session.
+ * it. `'dispatch'` withholds every declaration; `call` remains the only way to
+ * reach those tools, which keeps the request's tool list fixed for the Session.
+ * The retired `search` spelling resolves here too, so an existing profile keeps
+ * loading.
  */
-export type DeferralMode = 'listed' | 'search'
+export type DeferralMode = 'listed' | 'dispatch'
 
 /** Arguments one `call` invocation accepts. */
 interface CallArgs {
@@ -44,6 +46,19 @@ const HELP_RE = /^\s*(?:--help|help|\?)?\s*$/iu
 
 /** Tools one listing names before it summarizes the rest. */
 const LISTING_LIMIT = 60
+
+/**
+ * Flatten a nested call's content to the text this tool returns, naming any
+ * block a text-only result cannot carry.
+ * @param content - the nested call's content blocks.
+ * @param isError - whether the nested call failed.
+ * @returns the text, prefixed with `Error:` for a failed call.
+ */
+export function resultText(content: readonly ContentBlock[], isError: boolean): string {
+  const parts = content.map(block => block.type === 'text' ? block.text : `[${block.type} result omitted]`)
+  const body = parts.join('\n')
+  return isError ? `Error: ${body}` : body
+}
 
 /**
  * Owns one deferred server's `call` tool and the generation of deferred
@@ -218,14 +233,7 @@ export class McpToolLoader {
     })
     const outcome = result.results[0]?.result
     if (outcome === undefined) return `${definition.name} returned no result.`
-    return this.text(outcome.content, outcome.isError === true)
-  }
-
-  /** Flatten content blocks to text, naming any block a text-only result cannot carry. */
-  private text(content: readonly ContentBlock[], isError: boolean): string {
-    const parts = content.map(block => block.type === 'text' ? block.text : `[${block.type} result omitted]`)
-    const body = parts.join('\n')
-    return isError ? `Error: ${body}` : body
+    return resultText(outcome.content, outcome.isError === true)
   }
 
   /** First description line with whitespace collapsed, capped at the configured length. */

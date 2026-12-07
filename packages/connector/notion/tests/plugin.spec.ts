@@ -91,9 +91,9 @@ it('keeps Notion tools deferred from the request but callable, unless loading is
   await b.authorize()
   // The deferred tool keeps its schema out of the request but stays callable.
   expect(b.ctx.tools.get('mcp__notion__ping', agent)?.deferLoading).toBe(true)
-  expect(b.ctx.tools.get('mcp__notion__search_tools', agent)?.deferLoading).toBeUndefined()
+  expect(b.ctx.tools.get('mcp__notion__call', agent)?.deferLoading).toBeUndefined()
   expect(await executeToolFixture(b.ctx, {
-    callId: ToolCallId('notion-search'), name: 'mcp__notion__search_tools', arguments: { query: 'ping' },
+    callId: ToolCallId('notion-call'), name: 'mcp__notion__call', arguments: { tool: 'ping', args: '{}' },
     signal: new AbortController().signal, agent,
   })).toMatchObject({ isError: false })
   expect(await executeToolFixture(b.ctx, {

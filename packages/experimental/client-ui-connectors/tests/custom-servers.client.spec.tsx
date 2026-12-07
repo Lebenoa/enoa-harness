@@ -117,17 +117,17 @@ describe('CustomServersSection', () => {
 
   it('marks a server that defers its tool loading, and not one the schema defaults', () => {
     renderSection({ servers: [
-      server('tools', { ...FILES, toolLoading: 'search' }),
-      server('search', { ...FILES, serverName: 'search', toolLoading: 'search' }),
+      server('tools', { ...FILES, toolLoading: 'dispatch' }),
+      server('search', { ...FILES, serverName: 'search', toolLoading: 'dispatch' }),
       server('plain', FILES),
       server('unreadable', undefined),
     ] })
-    expect(within(item('tools')).getByText(en['form.toolLoadingSearch'])).toBeTruthy()
-    expect(within(item('search')).getByText(en['form.toolLoadingSearch'])).toBeTruthy()
+    expect(within(item('tools')).getByText(en['form.toolLoadingDispatch'])).toBeTruthy()
+    expect(within(item('search')).getByText(en['form.toolLoadingDispatch'])).toBeTruthy()
     // The default and an unreadable entry stay unmarked.
-    expect(item('plain').textContent).not.toContain(en['form.toolLoadingSearch'])
+    expect(item('plain').textContent).not.toContain(en['form.toolLoadingDispatch'])
     expect(within(item('plain')).queryByText(en['form.toolLoadingEager'])).toBeNull()
-    expect(within(item('unreadable')).queryByText(en['form.toolLoadingSearch'])).toBeNull()
+    expect(within(item('unreadable')).queryByText(en['form.toolLoadingDispatch'])).toBeNull()
   })
 
   it('switches a remote server on and any server off at once, and a local command on only after its risk confirmation', () => {
@@ -400,17 +400,17 @@ describe('ServerDetail', () => {
     const tab = (label: string): HTMLElement => within(form.root).getByRole('tab', { name: label })
     expect(tab(en['form.toolLoadingEager']).getAttribute('aria-selected')).toBe('true')
     expect(within(form.root).getByText(en['form.toolLoadingHintEager'])).toBeTruthy()
-    fireEvent.click(tab(en['form.toolLoadingSearch']))
-    expect(within(form.root).getByText(en['form.toolLoadingHintSearch'])).toBeTruthy()
+    fireEvent.click(tab(en['form.toolLoadingDispatch']))
+    expect(within(form.root).getByText(en['form.toolLoadingHintDispatch'])).toBeTruthy()
     form.save()
-    expect(form.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'search' }))
+    expect(form.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'dispatch' }))
     cleanup()
 
     // The control applies to a local command too; the switched-off row saves without the run confirmation.
     const local = renderPage(LOCAL, { status: OFF })
-    fireEvent.click(within(local.root).getByRole('tab', { name: en['form.toolLoadingSearch'] }))
+    fireEvent.click(within(local.root).getByRole('tab', { name: en['form.toolLoadingDispatch'] }))
     local.save()
-    expect(local.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'search' }))
+    expect(local.onSave).toHaveBeenLastCalledWith(expect.objectContaining({ toolLoading: 'dispatch' }))
   })
 
   it('keeps the inputs of the rows below a removed header or argument row', () => {

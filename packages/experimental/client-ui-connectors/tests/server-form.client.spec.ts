@@ -37,8 +37,8 @@ describe('draftFromEntry', () => {
   })
 
   it('reads the loading mode, and treats an absent or unknown one as the schema default', () => {
-    expect(draftFromEntry('docs', { toolLoading: 'on-demand' }).toolLoading).toBe('search')
-    expect(draftFromEntry('docs', { toolLoading: 'search' }).toolLoading).toBe('search')
+    expect(draftFromEntry('docs', { toolLoading: 'on-demand' }).toolLoading).toBe('dispatch')
+    expect(draftFromEntry('docs', { toolLoading: 'search' }).toolLoading).toBe('dispatch')
     // A row written before the field existed, or by hand with a value the schema refuses, reads as the default.
     expect(draftFromEntry('docs', {}).toolLoading).toBe('eager')
     expect(draftFromEntry('docs', { toolLoading: 'fast' }).toolLoading).toBe('eager')
@@ -152,8 +152,8 @@ describe('entryFromDraft', () => {
   })
 
   it('writes the chosen loading mode for either transport', () => {
-    expect(entryFromDraft(remote({ toolLoading: 'search' })).entry.toolLoading).toBe('search')
-    expect(entryFromDraft(local({ toolLoading: 'search' })).entry.toolLoading).toBe('search')
+    expect(entryFromDraft(remote({ toolLoading: 'dispatch' })).entry.toolLoading).toBe('dispatch')
+    expect(entryFromDraft(local({ toolLoading: 'dispatch' })).entry.toolLoading).toBe('dispatch')
   })
 })
 

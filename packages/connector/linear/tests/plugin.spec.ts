@@ -91,9 +91,9 @@ it('keeps Linear tools deferred from the request but callable, unless loading is
   await b.authorize()
   // The deferred tool keeps its schema out of the request but stays callable.
   expect(b.ctx.tools.get('mcp__linear__ping', agent)?.deferLoading).toBe(true)
-  expect(b.ctx.tools.get('mcp__linear__search_tools', agent)?.deferLoading).toBeUndefined()
+  expect(b.ctx.tools.get('mcp__linear__call', agent)?.deferLoading).toBeUndefined()
   expect(await executeToolFixture(b.ctx, {
-    callId: ToolCallId('linear-search'), name: 'mcp__linear__search_tools', arguments: { query: 'ping' },
+    callId: ToolCallId('linear-call'), name: 'mcp__linear__call', arguments: { tool: 'ping', args: '{}' },
     signal: new AbortController().signal, agent,
   })).toMatchObject({ isError: false })
   expect(await executeToolFixture(b.ctx, {

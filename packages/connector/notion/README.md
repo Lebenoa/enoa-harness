@@ -37,7 +37,7 @@ The bundle patch inserts the `notion` row after the profile's other layers. The 
 
 ### Authorize and sign out
 
-The plugin registers the server `notion` with the fixed OAuth credential key `mcp-client/notion`. Without a saved grant the server waits for authorization and exposes no Notion tools. With a saved grant the manager connects at startup and refreshes tokens as needed. Notion's tools are [deferred](../../mcp/mcp-client/README.md#deferred-tool-loading) by default: their schemas stay out of the request, and the model discovers them through `mcp__notion__search_tools` and calls them directly.
+The plugin registers the server `notion` with the fixed OAuth credential key `mcp-client/notion`. Without a saved grant the server waits for authorization and exposes no Notion tools. With a saved grant the manager connects at startup and refreshes tokens as needed. Notion's tools are [deferred](../../mcp/mcp-client/README.md#deferred-tool-loading) by default: their schemas stay out of the request, and the model reaches them through `mcp__notion__call`, which lists them, reads one's parameters, or runs one.
 
 While the plugin is on, its page on the **Plugins** page shows a **Notion account** section, and a tag beside the title reads Not connected, Connecting, Connected, Reconnect, or Unavailable. Switching the plugin on from the list while no account is connected offers **Connect Notion**, which opens the plugin's page and starts authorization.
 
@@ -122,7 +122,7 @@ The sentence is prefix-stable: it changes only when the plugin loads or unloads,
 
 #### What the model sees
 
-After authorization, the model sees Notion's server instructions under `### MCP server: notion` and, with the default `toolLoading: search`, the discoverer `mcp__notion__search_tools`; a search returns matches with their parameter schemas, and the model calls each returned tool directly as `mcp__notion__<tool>`. With `eager`, every tool with its full schema appears from the start, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The search tool appears only once Notion is connected. While the plugin is loaded, including before authorization, the [shared resource tools](../../mcp/mcp-resources/README.md#model-experience) and their server-name prompt list `notion`.
+After authorization, the model sees Notion's server instructions under `### MCP server: notion` and, with the default `toolLoading: dispatch`, the dispatcher `mcp__notion__call`; calling it with no arguments lists the tools, with a name it returns that tool's parameters, and with a name plus a JSON arguments object it runs the tool. Deferred tools are named `mcp__notion__<tool>`. With `eager`, every tool with its full schema appears from the start, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The call tool appears only once Notion is connected. While the plugin is loaded, including before authorization, the [shared resource tools](../../mcp/mcp-resources/README.md#model-experience) and their server-name prompt list `notion`.
 
 #### Token effect
 

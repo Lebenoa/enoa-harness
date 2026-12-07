@@ -296,9 +296,9 @@ it('keeps the fields of the previous config that the form does not show', async 
 })
 
 it('writes the loading mode the draft names over the one the row had', async () => {
-  const b = await bench({ docs: { config: { ...DOCS, toolLoading: 'search' } } })
-  await b.service.saveServer({ ...PLAIN, toolLoading: 'search' }, await b.revision(), 'mcp-server-docs')
-  expect(b.options('docs')?.config).toEqual({ ...DOCS, headers: {}, toolLoading: 'search' })
+  const b = await bench({ docs: { config: { ...DOCS, toolLoading: 'dispatch' } } })
+  await b.service.saveServer({ ...PLAIN, toolLoading: 'dispatch' }, await b.revision(), 'mcp-server-docs')
+  expect(b.options('docs')?.config).toEqual({ ...DOCS, headers: {}, toolLoading: 'dispatch' })
 })
 
 it('keeps the grant an OAuth row names, under a server name that could not form a grant key', async () => {
