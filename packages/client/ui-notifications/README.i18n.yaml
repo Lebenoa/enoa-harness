@@ -3,26 +3,26 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-notifications/README.md
 /:
-  en: c97d2ab6f4c36d03
-  zh: 7ca807c2d081b546
+  en: 6a94e0f5c949a8d4
+  zh: b84bd9727eb6c989
 /deepseek-ai-dsh-client-ui-notifications:
   en: 3dffd7246d828e89
   zh: 9473565ccb68bac1
 /deepseek-ai-dsh-client-ui-notifications/summary:
-  en: dc3d099df0bab8f1
-  zh: 6169e06e23f18b04
+  en: b85dbbd2e15c02fd
+  zh: 3f44359846d5b5f9
 /deepseek-ai-dsh-client-ui-notifications/table-of-contents:
   en: d152484eb41ac6b4
   zh: 602536a49bc9e25e
 /deepseek-ai-dsh-client-ui-notifications/use-this-package:
-  en: d3917b050d85657f
-  zh: b85b7dee7e8ca570
+  en: 200540f35b126125
+  zh: e78cce476b93f9fe
 /deepseek-ai-dsh-client-ui-notifications/use-this-package/what-raises-a-notification:
   en: 5c10348b4fe4ebd4
   zh: 961b4fbd7d252eaa
 /deepseek-ai-dsh-client-ui-notifications/understand-the-implementation:
-  en: 567e973f15ceeedc
-  zh: d2c6530b9a312759
+  en: 035f4b53ad9826e7
+  zh: 29165470dbdb8594
 /deepseek-ai-dsh-client-ui-notifications/further-exploration:
   en: d62e76132850778f
   zh: 81c1a70f17b9e6c3
@@ -33,8 +33,8 @@
   en: 37c553186819fc8a
   zh: 083fc49a83c3263c
 /deepseek-ai-dsh-client-ui-notifications/known-limitations-and-deferred-work:
-  en: ec18b3d08fd97832
-  zh: 647955136164a9cf
+  en: c7a8b85ef6036ba6
+  zh: ad97f5f1f090b25b
 /deepseek-ai-dsh-client-ui-notifications/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 8ec3e73528ddb1a6
