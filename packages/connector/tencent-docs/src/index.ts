@@ -30,15 +30,15 @@ const GUIDANCE = 'Tools named `mcp__tencent-docs__*` come from the Tencent Docs 
 export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Tencent Docs' hosted server. */
   url: string
-  /** `on-demand` (default) keeps Tencent Docs' tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'search'
+  /** `dispatch` (default) withholds Tencent Docs' tools until one fixed `call` tool reaches them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'dispatch' | 'search'
 }
 
 /* jscpd:ignore-start -- deliberate twin of dsh-notion and dsh-linear: the same MCP server and guidance registrations. */
 /** Runtime configuration schema for the Tencent Docs plugin. */
 export const Config: z<Partial<Config>, Config> = z.object({
   url: z.string().default('https://docs.qq.com/openapi/mcp'),
-  toolLoading: z.union(['eager', 'search']).default('search'),
+  toolLoading: z.union(['eager', 'dispatch', 'search']).default('dispatch'),
 })
 
 /**

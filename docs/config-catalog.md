@@ -2680,8 +2680,8 @@ export interface Config {
 export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Linear's hosted server. */
   url: string
-  /** `on-demand` (default) keeps Linear's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'search'
+  /** `dispatch` (default) withholds Linear's tools until one fixed `call` tool reaches them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'dispatch' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-linear -->
@@ -3438,8 +3438,8 @@ export interface Config {
 export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Notion's hosted server. */
   url: string
-  /** `on-demand` (default) keeps Notion's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'search'
+  /** `dispatch` (default) withholds Notion's tools until one fixed `call` tool reaches them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'dispatch' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-notion -->
@@ -5007,8 +5007,8 @@ export interface Config {
 export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Tencent Docs' hosted server. */
   url: string
-  /** `on-demand` (default) keeps Tencent Docs' tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'search'
+  /** `dispatch` (default) withholds Tencent Docs' tools until one fixed `call` tool reaches them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'dispatch' | 'search'
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tencent-docs -->

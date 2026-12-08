@@ -61,7 +61,7 @@ Turning the row off in Plugin Manager, or uninstalling the package, ends the reg
 | Field | Default | Meaning |
 |---|---|---|
 | `url` | `https://mcp.linear.app/mcp` | Streamable HTTP MCP endpoint of the Linear server |
-| `toolLoading` | `search` | `search` keeps Linear's tools out of the request with their schemas elided; the model discovers them through the server's search tool and calls them directly |
+| `toolLoading` | `dispatch` | `dispatch` keeps Linear's tools out of the request with their schemas elided; the model discovers them through the server's `call` tool and calls them directly |
 
 The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-linear) is the exhaustive source of supported fields. Connection and authorization budgets use the manager and mcp-client defaults. The saved grant is bound to `url`; changing it requires connecting the account again.
 

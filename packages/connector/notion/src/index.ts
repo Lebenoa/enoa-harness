@@ -29,14 +29,14 @@ const GUIDANCE = 'Tools named `mcp__notion__*` come from the Notion plugin. In u
 export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Notion's hosted server. */
   url: string
-  /** `on-demand` (default) keeps Notion's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'search'
+  /** `dispatch` (default) withholds Notion's tools until one fixed `call` tool reaches them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'dispatch' | 'search'
 }
 
 /** Runtime configuration schema for the Notion plugin. */
 export const Config: z<Partial<Config>, Config> = z.object({
   url: z.string().default('https://mcp.notion.com/mcp'),
-  toolLoading: z.union(['eager', 'search']).default('search'),
+  toolLoading: z.union(['eager', 'dispatch', 'search']).default('dispatch'),
 })
 
 /**

@@ -52,7 +52,7 @@ async function fixture(servers: Record<string, unknown> = {}) {
 }
 
 it('defaults to the hosted Tencent Docs endpoint', () => {
-  expect(TencentDocs.Config({})).toEqual({ url: 'https://docs.qq.com/openapi/mcp', toolLoading: 'search' })
+  expect(TencentDocs.Config({})).toEqual({ url: 'https://docs.qq.com/openapi/mcp', toolLoading: 'dispatch' })
 })
 
 it('registers Tencent Docs for the plugin lifetime and reuses the saved grant after reloading', async () => {

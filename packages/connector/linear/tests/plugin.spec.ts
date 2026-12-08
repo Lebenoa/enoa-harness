@@ -52,7 +52,7 @@ async function fixture(servers: Record<string, unknown> = {}) {
 }
 
 it('defaults to the hosted Linear endpoint', () => {
-  expect(Linear.Config({})).toEqual({ url: 'https://mcp.linear.app/mcp', toolLoading: 'search' })
+  expect(Linear.Config({})).toEqual({ url: 'https://mcp.linear.app/mcp', toolLoading: 'dispatch' })
 })
 
 it('registers Linear for the plugin lifetime and reuses the saved grant after reloading', async () => {

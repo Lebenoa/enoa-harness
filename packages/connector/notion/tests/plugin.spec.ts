@@ -52,7 +52,7 @@ async function fixture(servers: Record<string, unknown> = {}) {
 }
 
 it('defaults to the hosted Notion endpoint', () => {
-  expect(Notion.Config({})).toEqual({ url: 'https://mcp.notion.com/mcp', toolLoading: 'search' })
+  expect(Notion.Config({})).toEqual({ url: 'https://mcp.notion.com/mcp', toolLoading: 'dispatch' })
 })
 
 it('registers Notion for the plugin lifetime and reuses the saved grant after reloading', async () => {

@@ -61,7 +61,7 @@ Turning the row off in Plugin Manager, or uninstalling the package, ends the reg
 | Field | Default | Meaning |
 |---|---|---|
 | `url` | `https://docs.qq.com/openapi/mcp` | Streamable HTTP MCP endpoint of the Tencent Docs server |
-| `toolLoading` | `search` | `search` keeps Tencent Docs' tools out of the request with their schemas elided; the model discovers them through the server's search tool and calls them directly |
+| `toolLoading` | `dispatch` | `dispatch` keeps Tencent Docs' tools out of the request with their schemas elided; the model discovers them through the server's `call` tool and calls them directly |
 
 The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-tencent-docs) is the exhaustive source of supported fields. Connection and authorization budgets use the manager and mcp-client defaults. The saved grant is bound to `url`; changing it requires connecting the account again.
 

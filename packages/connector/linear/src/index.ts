@@ -29,15 +29,15 @@ const GUIDANCE = 'Tools named `mcp__linear__*` come from the Linear plugin. In u
 export interface Config {
   /** Streamable HTTP MCP endpoint; defaults to Linear's hosted server. */
   url: string
-  /** `on-demand` (default) keeps Linear's tools hidden from each agent until it loads them; `eager` sends all of them. */
-  toolLoading: 'eager' | 'search'
+  /** `dispatch` (default) withholds Linear's tools until one fixed `call` tool reaches them; `eager` sends all of them. */
+  toolLoading: 'eager' | 'dispatch' | 'search'
 }
 
 /* jscpd:ignore-start -- deliberate twin of dsh-notion and dsh-tencent-docs: the same MCP server and guidance registrations. */
 /** Runtime configuration schema for the Linear plugin. */
 export const Config: z<Partial<Config>, Config> = z.object({
   url: z.string().default('https://mcp.linear.app/mcp'),
-  toolLoading: z.union(['eager', 'search']).default('search'),
+  toolLoading: z.union(['eager', 'dispatch', 'search']).default('dispatch'),
 })
 
 /**
