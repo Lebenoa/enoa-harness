@@ -14,7 +14,7 @@ The Enoa name and character artwork replace the DeepSeek whale in the UI mark, f
 
 The web-app bundle ships without a DeepSeek account provider: no plugin provides the `account/watch` remote access, so the account launcher in the sidebar and the Account settings section do not render even though the upstream `ui-settings-account` package is still present. The upstream sign-in, quota, and top-up flows are therefore unreachable, by design.
 
-Web search uses the fork's own provider rows: `dsh-web-search-exa` and `dsh-web-search-auto` mount in the base bundle where upstream mounts its DeepSeek-bound search provider. The upstream `web-search-parallel` row remains.
+Web search uses the fork's own providers instead of upstream's DeepSeek-bound row: `dsh-web-search-auto` is a chain router that mounts registered provider joins in the base bundle, and `dsh-web-search-exa` and `dsh-web-search-parallel` are the fork's provider joins. Upstream's `dsh-web-search-deepseek` package stays in the tree but is not mounted.
 
 Known consequence: upstream web e2e specs that open Settings through the account launcher (the settings dialog and divider scenarios) cannot run on this fork. The recorded settings snapshots in `apps/web/tests/expected/` are therefore stale by design and stay untouched; do not attempt to refresh them through the upstream specs. A fork-owned web e2e lane would have to drive the settings trigger without an account launcher.
 
@@ -67,7 +67,7 @@ The following packages ship only in this fork:
 
 - `packages/host/home-import` and `packages/client/ui-home-import` — the host-side home-import plugin, its first-run offer, and its client UI.
 - `packages/client/ui-settings-web-access` — web-access settings contributed to the Settings chrome.
-- `packages/web/web-search-exa` and `packages/web/web-search-auto` — the fork's web search providers.
+- `packages/web/web-search-auto`, `packages/web/web-search-exa`, and `packages/web/web-search-parallel` — the fork's web search providers: the auto chain router and its exa and parallel joins.
 
 Each follows upstream's package conventions (Cordis plugin shape, locale-owned client copy, per-file coverage) and is declared in the fork's bundle manifests as described above.
 
