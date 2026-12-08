@@ -30,7 +30,7 @@ What a contributor must know:
 
 ## MCP deferred dispatch
 
-Upstream's deferred tool loading originally had a `search` mode: a `mcp__<serverName>__search_tools` discovery tool that declared matched tools into the calling agent's scope. This fork replaced the mechanism with one advertised tool, `mcp__<serverName>__call`, which lists the server's tools, explains one, or runs it through the shared execution pipeline. The request's tool list therefore stays fixed for the whole Session, which keeps the provider's cached prefix valid.
+Upstream's MCP client keeps a server's tools out of the request with an on-demand mode: the system prompt catalogs the tools and the model loads them per agent through `mcp__<serverName>__load_tools`. This fork replaced that mechanism with deferred dispatch: one advertised tool, `mcp__<serverName>__call`, lists the server's tools, explains one, or runs it through the shared execution pipeline. The request's tool list therefore stays fixed for the whole Session, which keeps the provider's cached prefix valid. The upstream `on-demand` mode and its `load_tools` tool do not exist here; the earlier fork design had a search mode that was retired when `call` unified discovery.
 
 The mode names are now `eager`, `listed`, and `dispatch`:
 
@@ -85,7 +85,7 @@ The repository's verification scripts run on Windows, where upstream ran them on
 
 - **Lint residue from the merge**: a few files carry pre-existing rule violations against the fork's lint ruleset that the merge never resolved (for example `packages/mcp/mcp-client/src/connection.ts` and `src/tool-loading.ts`). They are untouched by the fork's changes; fixing them is a hygiene sweep, not a fork divergence.
 - **Settings snapshots**: the recorded web snapshots under `apps/web/tests/expected/` predate the notifications work and stay stale until a fork-owned web e2e lane exists.
-- **Unmaintained translations**: the surviving `*.zh.md` files describe pre-fork behavior in places (for example the MCP search mode); per the retired bilingual contract they are never a defect.
+- **Unmaintained translations**: the surviving `*.zh.md` files describe the fork's earlier design in places (for example the retired MCP search mode); per the retired bilingual contract they are never a defect.
 
 ## Upstream sync
 
