@@ -591,6 +591,18 @@ describe('RestartHostAction', () => {
     expect(screen.getByRole('dialog', { name: 'Restart Host' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Restart now' }).hasAttribute('disabled')).toBe(false)
   })
+
+  it('cancels a failed confirmation and clears the failure', async () => {
+    const restart = vi.fn(() => Promise.reject(new Error('replacement unavailable')))
+    render(<RestartHostAction {...kit} t={t} restartHost={restart} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restart Host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restart now' }))
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog', { name: 'Restart Host' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(restart).toHaveBeenCalledOnce()
+  })
 })
 
 it('writes telemetry consent through the row and reports a refused write', async () => {
