@@ -31,13 +31,13 @@ The fork's bundle patches drop every DeepSeek-bound row; the packages stay in th
 
 No plugin provides the `account/watch` remote access, so the account launcher in the sidebar and the Account settings section do not render, and the upstream sign-in, quota, and top-up flows are unreachable — by design. The removals are also why no DeepSeek-targeted telemetry is reported and no default model is selected until one is configured.
 
-> [!TIP] Using DeepSeek anyway
-> DeepSeek models stay reachable like any other provider: mount a provider row for DeepSeek's OpenAI-compatible endpoint in the profile, store its API key once (Settings → Models handles credentials and model lists), and pick a model. What is removed is only DeepSeek as a native identity — the account sign-in, the native API extensions, and the auto-wired key row.
+> [!TIP]
+> **Using DeepSeek anyway.** DeepSeek models stay reachable like any other provider: mount a provider row for DeepSeek's OpenAI-compatible endpoint in the profile, store its API key once (Settings → Models handles credentials and model lists), and pick a model. What is removed is only DeepSeek as a native identity — the account sign-in, the native API extensions, and the auto-wired key row.
 
 **Web search** uses the fork's own providers in the base bundle: `dsh-web-search-auto` is a chain router, and `dsh-web-search-exa` and `dsh-web-search-parallel` are its joins. Upstream's `dsh-web-search-deepseek` package stays in the tree, unmounted.
 
-> [!NOTE] Web e2e
-> Upstream specs that open Settings through the account launcher (the settings dialog and divider scenarios) cannot run on this fork, so the recorded settings snapshots under `apps/web/tests/expected/` are stale by design and stay untouched. A fork-owned web e2e lane would have to drive the settings trigger without an account launcher.
+> [!NOTE]
+> **Web e2e.** Upstream specs that open Settings through the account launcher (the settings dialog and divider scenarios) cannot run on this fork, so the recorded settings snapshots under `apps/web/tests/expected/` are stale by design and stay untouched. A fork-owned web e2e lane would have to drive the settings trigger without an account launcher.
 
 ## The bilingual documentation contract is retired
 
@@ -48,7 +48,8 @@ Upstream requires every in-scope document to land in English and Simplified Chin
 | English and Chinese required, sidecar-gated | English authoritative; Chinese optional and unmaintained |
 | every edit waits on a translation and a re-record | no gate checks a `*.zh.md` file; a stale translation is never a defect |
 
-> [!CAUTION] Contributor rules
+> [!CAUTION]
+> **Contributor rules.**
 > - Never translate, add, or update a `*.zh.md` file unless the task is explicitly to translate it.
 > - Never run `verify-translation-pairing --write`; the script and the historical `.i18n.yaml` sidecars are inert leftovers, and re-recording them is dead churn.
 > - A `*.zh.md` file may describe behavior that no longer exists (for example the retired MCP search mode); leave it.
@@ -65,8 +66,8 @@ Upstream keeps a server's tools out of the request with `on-demand`; the fork re
 | `listed` | fork | each tool declared by name and description, no parameters | fixed | prefix stays cached; portable on every provider |
 | `dispatch` | fork, current | one always-declared `call` tool lists, explains, runs | fixed | prefix stays cached at the cache-read price, every provider |
 
-> [!NOTE] Why the fixed tool list matters
-> The tool list precedes the system prompt in assembled requests, so any change invalidates the provider's cached prefix and the next request re-bills the whole conversation — a 500K-token context — as fresh input at the raw input price instead of the cache-read rate. Upstream's `on-demand` and the fork's retired `search` mode both paid that on every change; `listed` and `dispatch` never do.
+> [!NOTE]
+> **Why the fixed tool list matters.** The tool list precedes the system prompt in assembled requests, so any change invalidates the provider's cached prefix and the next request re-bills the whole conversation — a 500K-token context — as fresh input at the raw input price instead of the cache-read rate. Upstream's `on-demand` and the fork's retired `search` mode both paid that on every change; `listed` and `dispatch` never do.
 
 **The `call` tool.** With no arguments it lists up to sixty tools, each with a one-line summary capped by `catalogDescriptionMaxLength`; with a tool name it returns that tool's full parameter schema; with a name plus a JSON arguments object it runs the tool through the shared execution pipeline. A server tool named `call` is left out with a logged warning.
 
