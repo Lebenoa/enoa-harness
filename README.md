@@ -13,7 +13,7 @@ This fork exists to run one personal deployment with its own identity, provider 
 - **Telemetry is opt-in** — session upload defaults to off and needs explicit consent in Settings; nothing phones home without a choice.
 - **Host restart from Settings** — a confirmed restart of the running Host lives in Settings → General, so client-bundle and plugin changes reach a running deployment without touching the terminal.
 - **Notifications** — desktop notifications and a synthesized sound on turn completion or attention, each configurable per event in Settings.
-- **MCP servers through Connectors** — custom MCP servers are manager rows that the Plugins → Connectors tab lists, edits, and switches; each server's tool loading mode (up front, on demand, or search first) is editable there.
+- **MCP servers through Connectors** — custom MCP servers are manager rows that the Plugins → Connectors tab lists, edits, and switches; each server's tool loading mode (`eager`, `listed`, or `dispatch`) is editable there.
 - **OLED dark theme** — a pure-black theme preference for OLED displays, alongside the standard light and dark themes.
 - **Windows-first validation** — the repository's verification scripts (Cordis config, NodeNext types, client consumer types, vendor rescoping) run on Windows, where upstream ran them on POSIX shells.
 
