@@ -17,6 +17,14 @@ That tool is now `mcp__<serverName>__call`, and it dispatches instead of declari
 
 Nothing is declared into the request, so the request's tool list stays fixed for the Session. The reason is prompt caching: `tools` precedes the system prompt and every message, so adding one entry invalidates the entire cached prefix and re-bills the conversation at its longest, once per discovery.
 
+`call` takes `args` as a **plain JSON object** rather than a JSON string:
+
+```json
+{ "tool": "query", "args": { "statement": "select 1" } }
+```
+
+The string form is still accepted, so an existing prompt or saved instruction keeps working, but prefer the object, because encoding the arguments yourself means escaping every quote in a nested command and one wrong escape makes them unreadable to the server.
+
 The settings value `search` is now spelled `dispatch`. `search` is still accepted as an alias and behaves identically, so an existing profile keeps loading.
 
 ## Migration

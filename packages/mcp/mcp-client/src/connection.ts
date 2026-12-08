@@ -32,7 +32,7 @@ import { McpGeneration } from './generation.ts'
 import { McpTemplateBinding } from './credentials.ts'
 import { MissingTemplateValue } from './templates.ts'
 import { McpSessionRefused, McpToolRegistrationError, syncTools } from './tools.ts'
-import { ShellAccess } from './shell-access.ts'
+import { ShellAccess, type ShellPathRegistry } from './shell-access.ts'
 import { McpToolLoader } from './tool-loading.ts'
 import type { McpToolSend, ToolDisposers } from './tools.ts'
 import type { Config } from './index.ts'
@@ -154,7 +154,11 @@ export function startConnection(
     ? undefined
     : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, deferral, status)
   // Shell access is opt-in: without it, the endpoint and its directory never exist.
-  const shellEnv = config.shellAccess === true && loader !== undefined ? ctx.get('shellEnv') : undefined
+  // `shellEnv` is optional in a deployment, so it is read off the context rather
+  // than injected; the plugin still declares `tools` as its only dependency.
+  const shellEnv = config.shellAccess && loader !== undefined
+    ? (ctx as Context & { shellEnv?: ShellPathRegistry }).shellEnv
+    : undefined
   const shellAccess = shellEnv === undefined || loader === undefined
     ? undefined
     : new ShellAccess(ctx, config.serverName, () => loader.definitions(), config.toolCallTimeoutMs)

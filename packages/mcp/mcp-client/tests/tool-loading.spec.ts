@@ -234,6 +234,35 @@ it('dispatches outside an agent, where the root resolves the tool', async () => 
   expect(JSON.stringify(result)).toContain('called fetch')
 })
 
+it('takes the arguments as a plain object, and still takes a JSON string', async () => {
+  const ctx = await host()
+  const server = await deferred(ctx)
+  await server.sync([
+    {
+      name: 'query',
+      description: 'Query one database.',
+      inputSchema: { type: 'object', properties: { statement: { type: 'string' } }, required: ['statement'] },
+    },
+  ])
+
+  // The object form needs no escaping, which is the whole point: a nested command
+  // with quotes survives as-is instead of being encoded a second time.
+  const statement = "select name from sqlite_master where type = 'table'"
+  const plain = await executeToolFixture(ctx, {
+    name: CALL_TOOL, arguments: { tool: 'query', args: { statement } }, callId: ToolCallId('plain'),
+    signal: new AbortController().signal,
+  })
+  expect(JSON.stringify(plain)).toContain('called query')
+  expect(JSON.stringify(plain)).not.toContain('isError":true')
+
+  // A caller that can only send strings still works.
+  const encoded = await executeToolFixture(ctx, {
+    name: CALL_TOOL, arguments: { tool: 'query', args: JSON.stringify({ statement }) }, callId: ToolCallId('encoded'),
+    signal: new AbortController().signal,
+  })
+  expect(JSON.stringify(encoded)).toContain('called query')
+})
+
 it('renders a nested result as text and names what it cannot carry', () => {
   expect(resultText([{ type: 'text', text: 'first' }, { type: 'text', text: 'second' }], false)).toBe('first\nsecond')
   expect(resultText([{ type: 'text', text: 'boom' }], true)).toBe('Error: boom')

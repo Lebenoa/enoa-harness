@@ -37,8 +37,11 @@ export type DeferralMode = 'listed' | 'dispatch'
 interface CallArgs {
   /** Tool to inspect or run; omitted lists the server's tools. */
   readonly tool?: string
-  /** JSON arguments object, or `--help` for the tool's parameters. */
-  readonly args?: string
+  /**
+   * The tool's arguments as a plain object, or `--help` for its parameters.
+   * A JSON string is also accepted, for a caller that must encode them.
+   */
+  readonly args?: Readonly<Record<string, unknown>> | string
 }
 
 /** Content requesting a tool's usage instead of a call: `--help`, `help`, or `?`. */
@@ -102,8 +105,12 @@ export class McpToolLoader {
       parameters: {
         tool: { type: 'string', description: 'Tool to list, explain, or run. Omit to list this server\'s tools.' },
         args: {
-          type: 'string',
-          description: 'JSON arguments object for the tool, for example {"query":"x"}. Omit, or pass "--help", to get the tool\'s parameters instead of running it.',
+          // The object form comes first on purpose: a JSON string forces the
+          // model to escape every quote in a nested command, and a single wrong
+          // escape makes the arguments unparseable. The string form stays for a
+          // provider or caller that can only send strings.
+          oneOf: [{ type: 'object', additionalProperties: true }, { type: 'string' }],
+          description: 'Arguments for the tool, as a plain object such as {"query":"x"}; a JSON string is accepted too. Omit it, or pass "--help", to get the tool\'s parameters instead of running it.',
         },
       },
       output: {
@@ -115,7 +122,7 @@ export class McpToolLoader {
         if (tool === undefined) return this.listing()
         const definition = this.offered.get(tool)
         if (definition === undefined) return this.unknown(tool)
-        if (raw === undefined || HELP_RE.test(raw)) return this.help(definition)
+        if (raw === undefined || (typeof raw === 'string' && HELP_RE.test(raw))) return this.help(definition)
         return this.dispatch(definition, raw, exec)
       },
     })
@@ -228,20 +235,21 @@ export class McpToolLoader {
    */
   private async dispatch(
     definition: ToolDefinition,
-    raw: string,
+    raw: Readonly<Record<string, unknown>> | string,
     exec: ToolRunContext,
   ): Promise<string> {
+    const argumentsJson = typeof raw === 'string' ? raw : JSON.stringify(raw)
     // The nested call keeps the enclosing call id: it is not logged separately,
     // so the identity only correlates the result with this dispatch.
     const result = await this.ctx.tools.execute({
-      calls: [{ type: 'tool-call' as const, id: exec.callId, name: definition.name, arguments: raw }],
+      calls: [{ type: 'tool-call' as const, id: exec.callId, name: definition.name, arguments: argumentsJson }],
       signal: exec.signal,
       ...exec.agent === undefined ? {} : { agent: exec.agent },
       ...exec.toolStep === undefined ? {} : { toolStep: exec.toolStep },
     })
     const outcome = result.results[0]?.result
     if (outcome === undefined) return `${definition.name} returned no result.`
-    return resultText(outcome.content, outcome.isError === true)
+    return resultText(outcome.content, outcome.isError)
   }
 
   /** First description line with whitespace collapsed, capped at the configured length. */
