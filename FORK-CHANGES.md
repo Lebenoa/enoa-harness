@@ -30,22 +30,25 @@ What a contributor must know:
 
 ## MCP deferred dispatch
 
-Upstream's MCP client keeps a server's tools out of the request with an on-demand mode: the system prompt catalogs the tools and the model loads them per agent through `mcp__<serverName>__load_tools`. Loading declares the tool into the calling agent's later requests, so on-demand only works where the provider route accepts tools declared mid-conversation (the DeepSeek-native routes do); providers without that support cannot use it. The reason is prompt-caching economics: the tool list precedes the system prompt in assembled requests, so a load that changes the declared set invalidates the provider's cached prefix, and the next request re-bills the whole conversation — a 500K-token context — as fresh input at the raw input price instead of the cache-read rate. Every load pays that on providers whose cache keys include the tool list. This fork replaced that mechanism with deferred dispatch: one advertised tool, `mcp__<serverName>__call`, lists the server's tools, explains one, or runs it through the shared execution pipeline. The request's tool list therefore stays fixed for the whole Session, which keeps the provider's cached prefix valid at the cache-read price — on every provider, because `call` is always declared and nothing else is ever added. The upstream `on-demand` mode and its `load_tools` tool do not exist here.
+Upstream keeps a server's tools out of the request with `on-demand`; the fork replaced it with deferred dispatch through one `call` tool. The modes, side by side:
 
-The fork's immediately previous design was a search mode, an extension of on-demand meant to support all providers: every declaration was withheld, and a discovery tool matched a query and declared the matches into the calling agent's scope, so the next request carried them as ordinary tools — recreating per-agent loading on providers without native deferred-tool support. It was retired for the same reason as on-demand: declaring matched tools rewrote the request's tool list, invalidated the provider's cached prefix, and re-billed the whole conversation as fresh input on every discovery. `call` unified discovery and execution behind one always-declared tool, so the tool list never changes and the prefix keeps its cache-read price.
+| Mode | Where | How the model reaches tools | Tool list | Cache effect |
+|---|---|---|---|---|
+| `on-demand` | upstream | catalog prompt + per-agent `load_tools` | changes mid-Session | every load invalidates the cached prefix; only routes that accept mid-conversation declarations are usable |
+| `search` | fork, retired | discovery tool declared query matches into the agent's scope | changes per search | same invalidation and re-billing as `on-demand` |
+| `listed` | fork | each tool declared by name and description, no parameters | fixed | prefix stays cached; portable on every provider |
+| `dispatch` | fork, current | one always-declared `call` tool lists, explains, runs | fixed | prefix stays cached at the cache-read price, every provider |
 
-The mode names are now `eager`, `listed`, and `dispatch`:
+> [!NOTE] Why the fixed tool list matters
+> The tool list precedes the system prompt in assembled requests, so any change invalidates the provider's cached prefix and the next request re-bills the whole conversation — a 500K-token context — as fresh input at the raw input price instead of the cache-read rate. Upstream's `on-demand` and the fork's retired `search` mode both paid that on every change; `listed` and `dispatch` never do.
 
-- `eager` sends every tool with its full schema from the start.
-- `listed` declares each tool with its name and description but no parameters.
-- `dispatch` withholds the declarations entirely; `call` is the only way in.
-- The retired `search` spelling is still accepted as an alias and behaves as `dispatch`, so existing profiles keep loading.
+**The `call` tool.** With no arguments it lists up to sixty tools, each with a one-line summary capped by `catalogDescriptionMaxLength`; with a tool name it returns that tool's full parameter schema; with a name plus a JSON arguments object it runs the tool through the shared execution pipeline. A server tool named `call` is left out with a logged warning.
 
-The `call` tool's listing names up to sixty tools with one-line summaries capped by `catalogDescriptionMaxLength`; calling it with a tool name returns that tool's full parameter schema; calling it with a JSON arguments object runs the tool. A server tool named `call` is left out with a logged warning.
+**Shell access.** `shellAccess: true` publishes one launcher per tool of the current generation on the agent's shell `PATH` — each a short Node wrapper over a loopback endpoint, carrying an agent-bound secret, writing results to stdout for shell-side filtering.
 
-`shellAccess: true` additionally publishes a per-agent launcher directory on the model shell's `PATH`: one launcher per tool of the current generation, each a short Node wrapper over a loopback endpoint in the harness process. Launcher output goes to stdout, so a shell command can filter a tool's result before the model sees it. The launcher names are the tools' public names (for example `mcp__horizon__search` for a server tool named `search`).
+**Backward compatibility.** The retired `search` spelling of `dispatch` is still accepted as an alias, so existing profiles keep loading.
 
-The three bundled connectors (Linear, Notion, Tencent Docs) were migrated with the rename: their configs accept `dispatch` (plus the retired alias), default to `dispatch`, and their READMEs describe the `call` surface. An upgrade guide in `docs/upgrade-guide/v0.2.3-alpha.4/mcp-call-tool/` records the change for third-party registrants.
+**Connectors.** Linear, Notion, and Tencent Docs accept `dispatch` (plus the retired alias), default to it, and document the `call` surface. The rename is recorded in the [mcp-call-tool upgrade guide](docs/upgrade-guide/v0.2.3-alpha.4/mcp-call-tool/guide.md).
 
 ## Notifications
 
