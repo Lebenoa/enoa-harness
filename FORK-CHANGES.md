@@ -12,7 +12,7 @@ The Enoa name and character artwork replace the DeepSeek whale in the UI mark, f
 
 ## Provider-agnostic composition
 
-The web-app bundle ships without a DeepSeek account provider: no plugin provides the `account/watch` remote access, so the account launcher in the sidebar and the Account settings section do not render even though the upstream `ui-settings-account` package is still present. The upstream sign-in, quota, and top-up flows are therefore unreachable, by design.
+Compared with the upstream bundle patches, the fork's base bundle drops every DeepSeek-bound row: `deepseek-account`, `deepseek-auth`, `cli-account`, `llm-deepseek`, `llm-deepseek-account`, `deepseek-llm-api-extensions`, `plugin-package-inventory-deepseek`, `session-log-deepseek`, `web-deepseek-api`, and `web-search-deepseek`. The web-app patch drops `ui-settings-account`, `ui-account-notifications`, `product-analytics`, and `desktop-product-telemetry`. The corresponding packages stay in the tree but are not mounted, so no plugin provides the `account/watch` remote access: the account launcher in the sidebar and the Account settings section do not render, and the upstream sign-in, quota, and top-up flows are unreachable — by design. The account rows' removal is also why nothing reports DeepSeek-targeted telemetry and no default model is selected until one is configured.
 
 Web search uses the fork's own providers instead of upstream's DeepSeek-bound row: `dsh-web-search-auto` is a chain router that mounts registered provider joins in the base bundle, and `dsh-web-search-exa` and `dsh-web-search-parallel` are the fork's provider joins. Upstream's `dsh-web-search-deepseek` package stays in the tree but is not mounted.
 
@@ -47,7 +47,7 @@ The three bundled connectors (Linear, Notion, Tencent Docs) were migrated with t
 
 ## Notifications
 
-The fork extends upstream's notifications in three ways:
+Notifications are a fork feature; upstream has none. Upstream's only notifications surface is `ui-account-notifications`, which draws account and session notices from the account service, and its row is removed here along with the account rows. The fork's feature in full:
 
 **Sound choice.** The notification sound is selectable: four synthesized presets or a custom audio file the browser keeps. A volume slider (0–200%) tunes loudness independently of system volume, and a Preview action plays the selected sound and shows a test notification on demand. Settings persist in the Host settings document, so all browsers of one Host share them; the custom file stays local to the browser that picked it.
 
@@ -73,9 +73,9 @@ Each follows upstream's package conventions (Cordis plugin shape, locale-owned c
 
 ## Retired and deleted things
 
-- **Issue bots**: upstream's automation row(s) were removed during the fork's history; the repository keeps no bot-driven issue flows.
 - **Stale feature branches**: a branch whose content has landed on master is deleted, including its remote copy. The `feat/notifications-sound-choice` branch was removed after the sound-choice feature was re-applied onto master.
 - **`/plugins/` installs**: plugins the workspace installs for itself resolve to `plugins/` in the working tree, which is git-ignored local content, not part of the repository.
+- **The bilingual contract and the DeepSeek rows** are retired, not deleted: the script, the sidecar files, and the unmounted packages all stay in the tree, as described above.
 
 ## Validation
 
