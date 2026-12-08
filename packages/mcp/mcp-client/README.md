@@ -105,7 +105,7 @@ The server's tools appear before the harness starts its first turn. Set `startup
 When a server connection drops — for example a local server process crashes — the plugin reconnects automatically with delays that double from 500 ms up to 30 s and then refreshes the tool set; reconnect progress is visible in the logs. During an outage the last known tools stay listed but calls to them fail until the server recovers. The plugin reconnects the same way when a remote server no longer accepts the connection's session, for example after the server restarts: a call the server rejected did not run and is sent once more after the reconnect, calls still waiting for an answer when the reconnect starts fail and are not sent again, and later calls use the new session. After ten consecutive failed attempts the server's tools are removed and reconnection stops until you reload the configuration or restart the harness; a server that stays connected for a while resets that counter. Set `reconnect.enabled: false` to disable automatic reconnection — tools then stay listed but fail until you reload. Editing the configuration entry reloads the server connection in place, and unchanged names stay unchanged.
 
 <a id="deferred-tool-loading"></a>
-### Deferred tool loading
+### Tool loading without full schemas
 
 Set `toolLoading: listed` or `toolLoading: dispatch` for a server whose tool definitions are too large to send with every request. `listed` is the portable mode: models call only tools they see declared, so a withheld declaration loops on providers without native deferred-tool support, while an elided one is callable everywhere. Every tool is then registered with the mode's deferral marker, so the adapters keep its parameters out of each model request, and one advertised tool, `mcp__<serverName>__call`, is the model's way in: called with no arguments it lists the server's tools, with a tool name it returns that tool's parameters, and with a tool name plus a JSON arguments object it runs the tool through the shared execution pipeline, so approval, guards, step admission, and result rendering behave exactly as a direct call. The request's tool list therefore stays fixed for the whole Session — not only the deferred declarations but every tool's position — and each discovery arrives as a tool result, which providers cache as an append. Declaring a discovered tool into the request instead rewrites the cached prefix, which precedes the system prompt and every message, and bills the whole conversation again on every discovery. A server tool named `call` is left out with a logged warning. Each later sync, including one after a reconnect, re-registers the generation. See [Known Limitations](#known-limitations-and-deferred-work) for tool restrictions.
 
@@ -246,7 +246,7 @@ Arguments, mapped text, and durable image references are retained until compacti
 
 Append-only; newly visible content follows the reusable request prefix and does not invalidate existing KV-cache entries.
 
-### Deferred tools
+### Tools reached through call
 
 #### What the model sees
 

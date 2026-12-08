@@ -17,6 +17,8 @@ This fork exists to run one personal deployment with its own identity, provider 
 - **OLED dark theme** — a pure-black theme preference for OLED displays, alongside the standard light and dark themes.
 - **Windows-first validation** — the repository's verification scripts (Cordis config, NodeNext types, client consumer types, vendor rescoping) run on Windows, where upstream ran them on POSIX shells.
 
+The detailed, maintained record of every fork change — what diverges from upstream, why, and what contributors must know — lives in [FORK-CHANGES.md](FORK-CHANGES.md).
+
 The fork publishes no npm package and keeps no DeepSeek community channels. Upstream has disabled GitHub Issues; general bug reports and feature requests belong in [upstream's GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
 
 <a id="run"></a>
