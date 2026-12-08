@@ -126,11 +126,11 @@ After authorization, the model sees Tencent Docs' server instructions under `###
 
 #### Token effect
 
-Tencent Docs' server defines the tool set and instructions, and their size can change without a DSH update. With `search`, a connected Tencent Docs costs about 3,000 characters of instructions, the loader, and a catalog of about 37,900 characters for its 225 tools, plus the definitions an agent has loaded; with `eager`, all 225 definitions repeat on every request.
+Tencent Docs' server defines the tool set and instructions, and their size can change without a DSH update. With `dispatch`, a connected Tencent Docs costs about 3,000 characters of instructions, the `call` tool's definition, and one-line summaries capped by `catalogDescriptionMaxLength` when it lists its tools; each run returns the tool's text as the result of `call`. With `eager`, all 225 definitions repeat on every request.
 
 #### KV Cache effect
 
-Tencent Docs' instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `search`, deferred declarations change only when Tencent Docs' tool list does, and each load changes the agent's next tool list, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
+Tencent Docs' instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `dispatch`, the deferred declarations change only when Tencent Docs' tool list does, and listings, parameters, and run results arrive as tool results, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
 
 ## Known Limitations and Deferred Work
 

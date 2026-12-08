@@ -126,11 +126,11 @@ After authorization, the model sees Linear's server instructions under `### MCP 
 
 #### Token effect
 
-Linear's server defines the tool set and instructions, and their size can change without a DSH update. With `search`, a connected Linear costs its instructions, the loader, and a catalog of about 9,600 characters for its 70 tools, plus the definitions an agent has loaded; with `eager`, all definitions, about 97,900 characters, repeat on every request.
+Linear's server defines the tool set and instructions, and their size can change without a DSH update. With `dispatch`, a connected Linear costs its instructions and the `call` tool's definition; a listing of its tools adds one-line summaries capped by `catalogDescriptionMaxLength`, and each run returns the tool's text as the result of `call`. With `eager`, all definitions, about 97,900 characters, repeat on every request.
 
 #### KV Cache effect
 
-Linear's instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `search`, deferred declarations change only when Linear's tool list does, and each load changes the agent's next tool list, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
+Linear's instructions (or, with `eager`, its tools) appear when the connection succeeds and disappear when authorization is withdrawn or the plugin unloads; each change can invalidate reuse from the first changed token. With `dispatch`, the deferred declarations change only when Linear's tool list does, and listings, parameters, and run results arrive as tool results, as the [MCP client](../../mcp/mcp-client/README.md#model-experience) documents. The shared resource tools stay unchanged across connection changes.
 
 ## Known Limitations and Deferred Work
 
