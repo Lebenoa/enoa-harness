@@ -1,32 +1,54 @@
 # Fork changes
 
-Enoa Harness is a fork of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) that runs one personal deployment with its own identity, provider setup, and local-first defaults while following upstream's architecture. This document records every fork-specific change in one place: what diverges from upstream, why it diverges, and what a contributor must know before touching the affected surface. The [root README](README.md) summarizes these changes; this file is the detailed reference. Update it in the same change that introduces or removes a fork divergence.
+Enoa Harness is a fork of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) that runs one personal deployment with its own identity, provider setup, and local-first defaults while following upstream's architecture. This document records every fork-specific change: what diverges from upstream, why, and what a contributor must know before touching the affected surface. The [root README](README.md) summarizes these changes; this file is the detailed reference. Update it in the same change that introduces or removes a fork divergence.
 
 ## Direction
 
-The fork is provider-agnostic by goal: shipped profiles drop the DeepSeek account and model rows, no default model is selected until one is configured, and no flow depends on a DeepSeek identity. It keeps no DeepSeek community channels and publishes no npm package. Everything not listed here tracks upstream's architecture and implementation, including the plugin model, the Session format, and the generated catalogs.
+- **Provider-agnostic by goal** — shipped profiles drop every DeepSeek account and model row; no default model is selected until one is configured.
+- **No DeepSeek identity** — no flow depends on a DeepSeek account; no DeepSeek community channels; no npm package is published.
+- **Everything else tracks upstream** — the plugin model, the Session format, and the generated catalogs are upstream's, unchanged.
 
 ## Product identity
 
-The Enoa name and character artwork replace the DeepSeek whale in the UI mark, favicon, PWA and desktop icons, and tray bitmap, and product-facing surfaces are renamed from "DeepSeek Harness" to "Enoa" (for example the `enoa` CLI and the Web UI title). The upstream merge of December 2026 rewrote several renamed surfaces; a follow-up fork commit restored the rename in everything the merge overwrote. A stale "DeepSeek Harness" mention in a user-visible or documented surface is a fork defect; report or fix it rather than keeping the upstream name.
+The Enoa name and character artwork replace the DeepSeek whale in the UI mark, favicon, PWA and desktop icons, and tray bitmap, and product-facing surfaces are renamed from "DeepSeek Harness" to "Enoa" (for example the `enoa` CLI and the Web UI title).
+
+> [!IMPORTANT]
+> A stale "DeepSeek Harness" mention in a user-visible or documented surface is a fork defect; report or fix it rather than keeping the upstream name. The December 2026 upstream merge rewrote several renamed surfaces; a follow-up fork commit restored the rename in everything the merge overwrote.
 
 ## Provider-agnostic composition
 
-Compared with the upstream bundle patches, the fork's base bundle drops every DeepSeek-bound row: `deepseek-account`, `deepseek-auth`, `cli-account`, `llm-deepseek`, `llm-deepseek-account`, `deepseek-llm-api-extensions`, `plugin-package-inventory-deepseek`, `session-log-deepseek`, `web-deepseek-api`, and `web-search-deepseek`. The web-app patch drops `ui-settings-account`, `ui-account-notifications`, `product-analytics`, and `desktop-product-telemetry`. The corresponding packages stay in the tree but are not mounted, so no plugin provides the `account/watch` remote access: the account launcher in the sidebar and the Account settings section do not render, and the upstream sign-in, quota, and top-up flows are unreachable — by design. The account rows' removal is also why nothing reports DeepSeek-targeted telemetry and no default model is selected until one is configured.
+The fork's bundle patches drop every DeepSeek-bound row; the packages stay in the tree but are not mounted.
 
-Web search uses the fork's own providers instead of upstream's DeepSeek-bound row: `dsh-web-search-auto` is a chain router that mounts registered provider joins in the base bundle, and `dsh-web-search-exa` and `dsh-web-search-parallel` are the fork's provider joins. Upstream's `dsh-web-search-deepseek` package stays in the tree but is not mounted.
+| Dropped row | Bundle | What it was |
+|---|---|---|
+| `deepseek-account`, `deepseek-auth`, `cli-account` | base | account identity, sign-in, quota, OAuth |
+| `llm-deepseek`, `llm-deepseek-account`, `deepseek-llm-api-extensions` | base | DeepSeek model routes |
+| `plugin-package-inventory-deepseek` | base | plugin inventory for DeepSeek packages |
+| `session-log-deepseek` | base | DeepSeek-targeted session log |
+| `web-deepseek-api`, `web-search-deepseek` | base | DeepSeek web API and web search |
+| `ui-settings-account`, `ui-account-notifications` | web-app | account settings page and session notices |
+| `product-analytics`, `desktop-product-telemetry` | web-app | DeepSeek-targeted telemetry |
 
-Known consequence: upstream web e2e specs that open Settings through the account launcher (the settings dialog and divider scenarios) cannot run on this fork. The recorded settings snapshots in `apps/web/tests/expected/` are therefore stale by design and stay untouched; do not attempt to refresh them through the upstream specs. A fork-owned web e2e lane would have to drive the settings trigger without an account launcher.
+No plugin provides the `account/watch` remote access, so the account launcher in the sidebar and the Account settings section do not render, and the upstream sign-in, quota, and top-up flows are unreachable — by design. The removals are also why no DeepSeek-targeted telemetry is reported and no default model is selected until one is configured.
+
+**Web search** uses the fork's own providers in the base bundle: `dsh-web-search-auto` is a chain router, and `dsh-web-search-exa` and `dsh-web-search-parallel` are its joins. Upstream's `dsh-web-search-deepseek` package stays in the tree, unmounted.
+
+> [!NOTE] Web e2e
+> Upstream specs that open Settings through the account launcher (the settings dialog and divider scenarios) cannot run on this fork, so the recorded settings snapshots under `apps/web/tests/expected/` are stale by design and stay untouched. A fork-owned web e2e lane would have to drive the settings trigger without an account launcher.
 
 ## The bilingual documentation contract is retired
 
-Upstream requires every in-scope document to land in English and Simplified Chinese with a pairing sidecar (`README.i18n.yaml`) and gates that re-record the pair after every edit. This fork retired that contract in December 2026: English is authoritative, a `*.zh.md` file is optional and unmaintained, no gate checks it, and a stale translation is never a defect. The pairing and translation-prompt gates left the documentation aggregate, and the doc-writing skill dropped its translate-and-re-record steps.
+Upstream requires every in-scope document to land in English and Simplified Chinese with a pairing sidecar (`README.i18n.yaml`) and gates that re-record the pair after every edit. This fork retired that contract in December 2026: the pairing and translation-prompt gates left the documentation aggregate, and the doc-writing skill dropped its translate-and-re-record steps.
 
-What a contributor must know:
+| Before (upstream) | After (fork) |
+|---|---|
+| English and Chinese required, sidecar-gated | English authoritative; Chinese optional and unmaintained |
+| every edit waits on a translation and a re-record | no gate checks a `*.zh.md` file; a stale translation is never a defect |
 
-- Never translate, add, or update a `*.zh.md` file unless the task is explicitly to translate it.
-- Never run `verify-translation-pairing --write`; the script and the historical `.i18n.yaml` sidecar files still exist in the tree after the upstream merge, but they are inert leftovers and re-recording them is dead churn.
-- A `*.zh.md` file may describe behavior that no longer exists (for example the retired MCP search mode); leave it.
+> [!CAUTION] Contributor rules
+> - Never translate, add, or update a `*.zh.md` file unless the task is explicitly to translate it.
+> - Never run `verify-translation-pairing --write`; the script and the historical `.i18n.yaml` sidecars are inert leftovers, and re-recording them is dead churn.
+> - A `*.zh.md` file may describe behavior that no longer exists (for example the retired MCP search mode); leave it.
 
 ## MCP deferred dispatch
 
@@ -34,6 +56,7 @@ Upstream keeps a server's tools out of the request with `on-demand`; the fork re
 
 | Mode | Where | How the model reaches tools | Tool list | Cache effect |
 |---|---|---|---|---|
+| `eager` | both | every tool with its full schema from the start | fixed | full tool schema in every request |
 | `on-demand` | upstream | catalog prompt + per-agent `load_tools` | changes mid-Session | every load invalidates the cached prefix; only routes that accept mid-conversation declarations are usable |
 | `search` | fork, retired | discovery tool declared query matches into the agent's scope | changes per search | same invalidation and re-billing as `on-demand` |
 | `listed` | fork | each tool declared by name and description, no parameters | fixed | prefix stays cached; portable on every provider |
@@ -52,35 +75,48 @@ Upstream keeps a server's tools out of the request with `on-demand`; the fork re
 
 ## Notifications
 
-Notifications are a fork feature; upstream has none. Upstream's only notifications surface is `ui-account-notifications`, which draws account and session notices from the account service, and its row is removed here along with the account rows. The fork's feature in full:
+Notifications are a fork feature; upstream has none. Upstream's only notifications surface is `ui-account-notifications` (account and session notices from the account service), and its row is removed here along with the account rows. The fork's feature:
 
-**Sound choice.** The notification sound is selectable: four synthesized presets or a custom audio file the browser keeps. A volume slider (0–200%) tunes loudness independently of system volume, and a Preview action plays the selected sound and shows a test notification on demand. Settings persist in the Host settings document, so all browsers of one Host share them; the custom file stays local to the browser that picked it.
+- **Sound choice** — four synthesized presets or a custom audio file the browser keeps, a volume slider (0–200%), and a Preview action that plays the sound and shows a test notification on demand. Settings persist in the Host settings document, shared by all browsers of one Host; the custom file stays local to the browser that picked it.
+- **Mobile notifications** — Android refuses the `Notification` constructor, so notifications fall back to the service worker path: the inert `apps/web/public/sw.js` (no fetch handler, no caching) displays them through `ServiceWorkerRegistration.showNotification`. The worker registers lazily, so the very first mobile notification can take a moment longer; clicking one focuses or opens the window. iOS shows notifications only for an installed home-screen app, not in Safari.
+- **Its own settings page** — a Notifications section right after General in the Settings navigation, not a group inside General Settings. The item slot moved from `settings.general.group.notifications.item` to `settings.notifications.item`; the change is recorded in the [notifications upgrade guide](docs/upgrade-guide/v0.2.3-alpha.4/notifications-settings-section/guide.md).
 
-**Mobile notifications.** On Android, the browser refuses the `Notification` constructor, so notifications now fall back to a service worker path: an inert `apps/web/public/sw.js` (no fetch handler, no caching) displays them through `ServiceWorkerRegistration.showNotification`. The first mobile notification registers the worker lazily, so the very first one can take a moment longer; clicking a notification focuses or opens the window. iOS shows notifications only for an installed home-screen app, not in Safari.
-
-**Its own settings page.** Notifications occupy their own section in the Settings navigation (right after General), not a group inside General Settings. The item slot moved from `settings.general.group.notifications.item` to `settings.notifications.item`; the change is recorded in `docs/upgrade-guide/v0.2.3-alpha.4/notifications-settings-section/` for third-party registrants.
-
-The background-only switch means "stay quiet while this window is visible and focused"; it governs both the desktop notification and the sound, on every platform. Preview deliberately bypasses it.
+The background-only switch means "stay quiet while this window is visible and focused"; it governs both the desktop notification and the sound on every platform. Preview deliberately bypasses it.
 
 ## Web bundle composition
 
-The December 2026 upstream merge replaced the `web-app` and `base` package manifests with upstream's, silently dropping six fork rows that the profile patches still declared: `dsh-home-import`, `dsh-client-ui-home-import`, `dsh-client-ui-notifications`, and `dsh-client-ui-settings-web-access` in `packages/bundle/web-app`, plus `dsh-web-search-exa` and `dsh-web-search-auto` in `packages/bundle/base`. Every built boot then logged `ModuleNotFoundError` for each row and skipped it. The rows are restored in their pre-merge sections (host rows in `dependencies`). If a future upstream merge replaces these manifests again, re-apply the same restoration before building.
+The December 2026 upstream merge replaced the web-app and base manifests with upstream's, silently dropping six fork rows that the profile patches still declared:
+
+| Package | Bundle |
+|---|---|
+| `dsh-home-import` | web-app |
+| `dsh-client-ui-home-import` | web-app |
+| `dsh-client-ui-notifications` | web-app |
+| `dsh-client-ui-settings-web-access` | web-app |
+| `dsh-web-search-exa` | base |
+| `dsh-web-search-auto` | base |
+
+Every built boot then logged `ModuleNotFoundError` for each row and skipped it. The rows are restored in their pre-merge sections (host rows in `dependencies`).
+
+> [!WARNING]
+> If a future upstream merge replaces these manifests again, re-apply the same restoration before building.
 
 ## Fork-owned packages
 
-The following packages ship only in this fork:
-
-- `packages/host/home-import` and `packages/client/ui-home-import` — the host-side home-import plugin, its first-run offer, and its client UI.
-- `packages/client/ui-settings-web-access` — web-access settings contributed to the Settings chrome.
-- `packages/web/web-search-auto`, `packages/web/web-search-exa`, and `packages/web/web-search-parallel` — the fork's web search providers: the auto chain router and its exa and parallel joins.
+| Package | What it is |
+|---|---|
+| `packages/host/home-import`, `packages/client/ui-home-import` | host-side home-import plugin, its first-run offer, and its client UI |
+| `packages/client/ui-settings-web-access` | web-access settings in the Settings chrome |
+| `packages/web/web-search-auto` | the web search chain router |
+| `packages/web/web-search-exa`, `packages/web/web-search-parallel` | the web search provider joins |
 
 Each follows upstream's package conventions (Cordis plugin shape, locale-owned client copy, per-file coverage) and is declared in the fork's bundle manifests as described above.
 
 ## Retired and deleted things
 
-- **Stale feature branches**: a branch whose content has landed on master is deleted, including its remote copy. The `feat/notifications-sound-choice` branch was removed after the sound-choice feature was re-applied onto master.
-- **`/plugins/` installs**: plugins the workspace installs for itself resolve to `plugins/` in the working tree, which is git-ignored local content, not part of the repository.
-- **The bilingual contract and the DeepSeek rows** are retired, not deleted: the script, the sidecar files, and the unmounted packages all stay in the tree, as described above.
+- **Stale feature branches** — a branch whose content has landed on master is deleted, including its remote copy. The `feat/notifications-sound-choice` branch was removed after the sound-choice feature was re-applied onto master.
+- **`/plugins/` installs** — plugins the workspace installs for itself are git-ignored local content, not part of the repository.
+- **Retired, not deleted** — the bilingual contract, the pairing sidecars, and the DeepSeek packages all stay in the tree, as described above.
 
 ## Validation
 
@@ -88,10 +124,13 @@ The repository's verification scripts run on Windows, where upstream ran them on
 
 ## Known debt
 
-- **Lint residue from the merge**: a few files carry pre-existing rule violations against the fork's lint ruleset that the merge never resolved (for example `packages/mcp/mcp-client/src/connection.ts` and `src/tool-loading.ts`). They are untouched by the fork's changes; fixing them is a hygiene sweep, not a fork divergence.
-- **Settings snapshots**: the recorded web snapshots under `apps/web/tests/expected/` predate the notifications work and stay stale until a fork-owned web e2e lane exists.
-- **Unmaintained translations**: the surviving `*.zh.md` files describe the fork's earlier design in places (for example the retired MCP search mode); per the retired bilingual contract they are never a defect.
+- **Lint residue from the merge** — a few files carry pre-existing rule violations against the fork's ruleset (for example `packages/mcp/mcp-client/src/connection.ts` and `src/tool-loading.ts`); fixing them is a hygiene sweep, not a fork divergence.
+- **Stale settings snapshots** — the recorded snapshots under `apps/web/tests/expected/` predate the notifications work and stay stale until a fork-owned web e2e lane exists.
+- **Unmaintained translations** — the surviving `*.zh.md` files describe the fork's earlier design in places (for example the retired MCP search mode); per the retired bilingual contract they are never a defect.
 
 ## Upstream sync
 
-The fork merges upstream forward and resolves conflicts in favor of the fork for composition, branding, and the divergences listed here; upstream's architecture, gates, and documentation standards otherwise apply unchanged. After a merge, re-verify the bundle manifests and the surfaces this document lists. This document is the single source of truth for what the fork changed; a change that is not listed here should not exist.
+The fork merges upstream forward and resolves conflicts in favor of the fork for composition, branding, and the divergences listed here; upstream's architecture, gates, and documentation standards otherwise apply unchanged.
+
+> [!IMPORTANT]
+> After a merge, re-verify the bundle manifests and the surfaces this document lists. This document is the single source of truth for what the fork changed; a change that is not listed here should not exist.
