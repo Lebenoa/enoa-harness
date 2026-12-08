@@ -31,6 +31,9 @@ The fork's bundle patches drop every DeepSeek-bound row; the packages stay in th
 
 No plugin provides the `account/watch` remote access, so the account launcher in the sidebar and the Account settings section do not render, and the upstream sign-in, quota, and top-up flows are unreachable — by design. The removals are also why no DeepSeek-targeted telemetry is reported and no default model is selected until one is configured.
 
+> [!TIP] Using DeepSeek anyway
+> DeepSeek models stay reachable like any other provider: mount a provider row for DeepSeek's OpenAI-compatible endpoint in the profile, store its API key once (Settings → Models handles credentials and model lists), and pick a model. What is removed is only DeepSeek as a native identity — the account sign-in, the native API extensions, and the auto-wired key row.
+
 **Web search** uses the fork's own providers in the base bundle: `dsh-web-search-auto` is a chain router, and `dsh-web-search-exa` and `dsh-web-search-parallel` are its joins. Upstream's `dsh-web-search-deepseek` package stays in the tree, unmounted.
 
 > [!NOTE] Web e2e
