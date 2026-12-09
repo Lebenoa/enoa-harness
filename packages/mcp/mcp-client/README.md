@@ -68,7 +68,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.initialDelayMs` | `500` | First reconnect delay; doubles per consecutive failed attempt |
 | `reconnect.maxDelayMs` | `30,000` | Backoff ceiling; also the uptime after which the attempt budget resets |
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
-| `toolLoading` | `eager` | `listed` declares each tool with its name and description but no parameters, so every provider can call it; `dispatch` withholds the declarations entirely (`search` is its retired spelling). Both reach the tools through `mcp__<serverName>__call`, which lists them, explains one, or runs it, so the request's tool list never changes |
+| `toolLoading` | `eager` | `listed` declares each tool with its name and description but no parameters, so every provider can call it; `dispatch` withholds the declarations entirely (`search` is its retired spelling). Both reach the tools through `mcp__<serverName>__call`, which lists them, explains one, or runs it, so the request's tool list never changes; `shell` registers no model-facing tool — the tools run only through the shell launchers `shellAccess` publishes, and a system prompt section lists them |
 | `shellAccess` | `false` | Also publish a per-agent launcher directory on the model shell's `PATH`, so a shell command can dispatch a deferred tool directly |
 | `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in a `call` listing |
 
@@ -130,11 +130,13 @@ Explicit authorization uses the [manager](../mcp-manager/README.md#oauth-authori
 <a id="understand-the-implementation"></a>
 ### Running a deferred tool from a shell
 
-`shellAccess: true` additionally publishes a launcher directory for each agent that has a shell. The directory is the capability: it is resolved per shell execution from the calling agent, holds one launcher per tool of the current generation, and each launcher carries a secret bound to that agent. A shell with no agent resolves no directory, and revoking or re-syncing the generation drops the directories so the next call rewrites them.
+`shellAccess: true` additionally publishes a launcher directory for each agent that has a shell. The directory is the capability: it is resolved per shell execution from the calling agent, carries the `call` tool under its public name — plus, on a `listed` server, one launcher per declared tool, mirroring what the server's catalog declares — and each launcher carries a secret bound to that agent. A shell with no agent resolves no directory, and revoking or re-syncing the generation drops the directories so the next call rewrites them. A deferred server is therefore one command on the shell, as in the model catalog:
 
 ```sh
-mcp__horizon__search | grep -i acme
+mcp__horizon__call search --query pricing | grep -i acme
 ```
+
+Arguments can be JSON (`'{"query":"pricing"}'`) or CLI-style flags typed against the tool's schema: `--limit 5` and `--limit=5` set numbers, `--verbose` sets a boolean, `--text a,b` fills an array, one quoted positional fills the first required property, and a flag the tool does not declare fails with its name.
 
 Each launcher is a short Node wrapper over a loopback endpoint in the harness process; the endpoint dispatches through the same execution pipeline as `call`, so approval and guards apply unchanged. It is loopback HTTP rather than a named pipe because the Windows write-restriction sandbox lowers the child's token — a pipe would need its DACL opened to the restricting SID, while the sandbox leaves loopback reach intact. Measured on Windows, one dispatch costs about 78 ms, of which 1.5 ms is the endpoint.
 

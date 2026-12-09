@@ -135,6 +135,41 @@ it('teaches the deferred flow through a system prompt section that follows the g
   expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
 })
 
+it('a shell server registers no call tool and teaches the launcher surface', async () => {
+  const ctx = await host()
+  const server = await deferred(ctx, 160, 'shell')
+  await server.sync([
+    { name: 'fetch', description: 'Fetch one page.', inputSchema: object },
+    { name: 'ping', description: 'Ping the server.', inputSchema: object },
+  ])
+
+  // No model-facing tool at all: no call tool, and every server entry is deferred
+  // (the adapters keep `deferLoading` schemas out of each model request).
+  expect(ctx.tools.get(CALL_TOOL)).toBeUndefined()
+  const assembled = await ctx.systemPrompt.assemble({})
+  const srv = assembled.tools.filter(tool => tool.name.startsWith('mcp__srv__'))
+  expect(srv.length).toBe(2)
+  expect(srv.every(tool => tool.deferLoading === true)).toBe(true)
+
+  // The tools stay registered as deferred entries — the launchers' catalog.
+  expect(ctx.tools.get('mcp__srv__fetch')?.deferLoading).toBe(true)
+  expect(ctx.tools.get('mcp__srv__ping')?.deferLoading).toBe(true)
+
+  // The section names the tools and teaches the launcher command form.
+  const prompt = await ctx.systemPrompt.assemble({})
+  const guidance = prompt.sections.find(section => section.text.includes('### Tools from MCP server srv'))
+  expect(guidance).toBeDefined()
+  expect(guidance?.text).toContain('only as shell commands')
+  expect(guidance?.text).toContain('mcp__srv__call <tool> [JSON arguments]')
+  expect(guidance?.text).toContain('- fetch — Fetch one page.')
+
+  // Withdrawing the generation withdraws the section and the deferred entries.
+  server.clear()
+  const after = await ctx.systemPrompt.assemble({})
+  expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
+  expect(ctx.tools.get('mcp__srv__fetch')).toBeUndefined()
+})
+
 it('runs a deferred tool without changing the request\'s tool list', async () => {
   const ctx = await host()
   const server = await deferred(ctx)

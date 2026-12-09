@@ -5,11 +5,11 @@
  * dispatch from a shell command can pipe the result through `grep`, so this
  * module also publishes launchers on a per-agent `PATH` directory. The
  * directory is the capability: it is resolved per execution from the calling
- * agent, it holds one launcher per tool of the current generation, and each
- * launcher carries a secret bound to that agent. A shell therefore reaches only
- * the tools of the agent that ran it, through the same `ctx.tools.execute`
- * pipeline — approval, guards, and step admission included — that a direct call
- * uses.
+ * agent, it carries the `call` tool under its public name — plus, on a `listed`
+ * server, one launcher per declared tool — and each launcher carries a secret
+ * bound to that agent. A shell therefore reaches only the tools of the agent
+ * that ran it, through the same `ctx.tools.execute` pipeline — approval, guards,
+ * and step admission included — that a direct call uses.
  *
  * The endpoint is loopback HTTP rather than a named pipe because the Windows
  * write-restriction sandbox lowers the child's token: a pipe created here would
@@ -32,6 +32,7 @@ import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import { resultText } from './tool-loading.ts'
+import { CALL_RAW_NAME, publicToolName } from './tools.ts'
 
 /**
  * The shape `ctx.shellEnv.registerPath` accepts. It is declared structurally so
@@ -65,6 +66,8 @@ export interface ShellPathRegistry {
 interface ShellCallRequest {
   /** Raw tool name within the server, not the public `mcp__…` name. */
   readonly tool: string
+  /** JSON-encoded arguments as the launcher joined them, or the `call` launcher's nested object. */
+  readonly args?: string | Record<string, unknown>
 }
 
 /** The endpoint's reply; the launcher prints `text` and exits non-zero on `isError`. */
@@ -103,12 +106,16 @@ export class ShellAccess {
    * @param serverName - the server's tool namespace, used in the provider name and launcher names.
    * @param tools - resolves the current generation's tools by public name.
    * @param timeoutMs - per-dispatch budget handed to the nested call's signal.
+   * @param mode - the server's deferral mode: `dispatch` materializes the `call`
+   *   launcher only, `listed` also materializes one launcher per declared tool,
+   *   and `shell` materializes one launcher per tool (there is no `call` tool).
    */
   constructor(
     private readonly ctx: Context,
     private readonly serverName: string,
     private readonly tools: () => ReadonlyMap<string, ToolDefinition>,
     private readonly timeoutMs: number,
+    private readonly mode: 'listed' | 'dispatch' | 'shell',
   ) {}
 
   /** The provider a `registerPath` call mounts; it resolves nothing until `register()`. */
@@ -189,7 +196,7 @@ export class ShellAccess {
     return access
   }
 
-  /** One launcher per offered tool, plus the shared Node entry they call. */
+  /** The `call` launcher plus, on a `listed` or `shell` server, one launcher per declared tool. */
   private writeLaunchers(dir: string, secret: string): void {
     const endpoint = this.endpoint
     if (endpoint === undefined) return
@@ -198,6 +205,17 @@ export class ShellAccess {
       .replaceAll('__ENDPOINT__', endpoint)
       .replaceAll('__SECRET__', secret)
       .replaceAll('__TIMEOUT__', String(LAUNCHER_TIMEOUT_MS)))
+    if (this.mode !== 'shell') {
+      const callName = publicToolName(this.serverName, CALL_RAW_NAME)
+      const callLauncher = CALL_LAUNCHER_SOURCE
+        .replaceAll('__ENDPOINT__', endpoint)
+        .replaceAll('__SECRET__', secret)
+        .replaceAll('__TIMEOUT__', String(LAUNCHER_TIMEOUT_MS))
+        .replaceAll('__CALLNAME__', CALL_RAW_NAME)
+      writeFileSync(join(dir, callName), callLauncher)
+      chmodSync(join(dir, callName), 0o755)
+    }
+    if (this.mode === 'dispatch') return
     for (const [raw, definition] of this.tools()) {
       const publicName = definition.name
       if (process.platform === 'win32') {
@@ -227,6 +245,21 @@ export class ShellAccess {
       response.writeHead(400, { 'content-type': 'application/json' }).end('{"isError":true,"text":"malformed launcher request"}')
       return
     }
+    // The `call` launcher requests the `call` tool with a nested `{ tool, args }`
+    // object, mirroring a model call's arguments; flatten it to the tool the
+    // nested dispatch executes.
+    if (call.tool === CALL_RAW_NAME && typeof call.args === 'object') {
+      const nested = call.args as { tool?: unknown; args?: unknown }
+      if (typeof nested.tool !== 'string' || nested.tool.length === 0) {
+        response.writeHead(400, { 'content-type': 'application/json' })
+          .end(JSON.stringify({ isError: true, text: 'usage: mcp__' + this.serverName + '__call <tool> [json-arguments]' }))
+        return
+      }
+      call = {
+        tool: nested.tool,
+        args: typeof nested.args === 'string' ? nested.args : JSON.stringify(nested.args ?? {}),
+      }
+    }
     const found = [...this.tools().entries()]
       .find(([raw, definition]) => raw === call.tool || definition.name === call.tool)
     if (found === undefined) {
@@ -235,7 +268,19 @@ export class ShellAccess {
       return
     }
     const [, tool] = found
-    const reply = await this.dispatch(tool.name, tool, agent, request)
+    let argumentsJson: string
+    try {
+      argumentsJson = typeof call.args === 'string'
+        ? flagsOrJson(call.args, tool.parameters)
+        : JSON.stringify(call.args ?? {})
+    } catch (error) {
+      // A flag parse failure is the launcher caller's own mistake: answer it as
+      // the launcher's error text instead of rejecting the endpoint.
+      response.writeHead(400, { 'content-type': 'application/json' })
+        .end(JSON.stringify({ isError: true, text: error instanceof Error ? error.message : String(error) }))
+      return
+    }
+    const reply = await this.dispatch(tool.name, tool, argumentsJson, agent, request)
     response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(reply))
   }
 
@@ -243,6 +288,7 @@ export class ShellAccess {
   private async dispatch(
     publicName: string,
     tool: ToolDefinition,
+    argumentsJson: string,
     agent: Agent,
     request: import('node:http').IncomingMessage,
   ): Promise<ShellCallReply> {
@@ -252,7 +298,7 @@ export class ShellAccess {
     request.once('close', cancel)
     try {
       const result = await this.ctx.tools.execute({
-        calls: [{ type: 'tool-call' as const, id: brandCallId(), name: publicName, arguments: '{}' }],
+        calls: [{ type: 'tool-call' as const, id: brandCallId(), name: publicName, arguments: argumentsJson }],
         signal: AbortSignal.any([timeout, cancellation.signal]),
         agent,
       })
@@ -263,6 +309,97 @@ export class ShellAccess {
       request.off('close', cancel)
     }
   }
+}
+
+/** One property of the tool's JSON Schema `parameters`, narrowed to what flags read. */
+interface FlagSchemaProperty {
+  readonly type?: string | readonly string[]
+  readonly items?: { readonly type?: string }
+}
+
+/**
+ * Parse one launcher's argument string for a tool: JSON text passes through
+ * unchanged, otherwise the tokens are CLI-style flags (`--n 2`, `--x=10`,
+ * `--verbose`, `--no-cache`) typed against the tool's parameter schema, with
+ * one positional value allowed for a single required property. A flag the
+ * schema does not declare is refused, so a typo fails visibly instead of
+ * reaching the tool with arguments silently dropped.
+ * @param text - the launcher's joined argument string.
+ * @param parameters - the tool's JSON Schema `parameters`.
+ * @returns the JSON text of the parsed arguments.
+ * @throws when a flag or positional names no schema property.
+ */
+function flagsOrJson(text: string, parameters: Record<string, unknown>): string {
+  if (text.trim().startsWith('{')) return text
+  const properties = (parameters.properties ?? {}) as Record<string, FlagSchemaProperty>
+  const required = Array.isArray(parameters.required) ? parameters.required as string[] : []
+  const args: Record<string, unknown> = {}
+  const tokens = (text.match(/"[^"]*"|[^\s]+/gu) ?? [])
+  const positionals: string[] = []
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i] ?? ''
+    if (!token.startsWith('--')) {
+      positionals.push(token.replaceAll('"', ''))
+      continue
+    }
+    const body = token.slice(2)
+    const equals = body.indexOf('=')
+    const name = equals === -1 ? body : body.slice(0, equals)
+    const schema = properties[name]
+    if (schema === undefined) throw new Error(`unknown flag --${name}; the tool declares: ${Object.keys(properties).join(', ') || 'no parameters'}`)
+    const inline = equals === -1 ? undefined : unquote(body.slice(equals + 1))
+    if (isFlagBoolean(schema)) {
+      if (name.startsWith('no-') && properties[name.slice(3)] !== undefined) continue
+      args[name] = inline === undefined ? true : parseScalar(inline)
+      continue
+    }
+    if (inline !== undefined) { args[name] = convert(schema, inline); continue }
+    const next = tokens[i + 1]
+    if (next === undefined || next.startsWith('--')) { args[name] = true; continue }
+    args[name] = convert(schema, unquote(next))
+    i++
+  }
+  if (positionals.length > 0) {
+    // A positional fills the first required property the flags have not set;
+    // a schema with no required property takes no positional.
+    const free = (name: string): boolean => properties[name] !== undefined && !Object.hasOwn(args, name)
+    const target = required.find(free)
+    const schema = target === undefined ? undefined : properties[target]
+    if (schema === undefined || positionals.length > 1) {
+      throw new Error(`unexpected positional argument ${JSON.stringify(positionals.join(' '))}; use --<name> flags`)
+    }
+    args[target as string] = convert(schema, positionals[0] ?? '')
+  }
+  return JSON.stringify(args)
+}
+
+/** Whether a schema property is consumed as a boolean flag. */
+function isFlagBoolean(schema: FlagSchemaProperty): boolean {
+  return schema.type === 'boolean'
+}
+
+/** Strip one pair of surrounding quotes from a launcher token. */
+function unquote(token: string): string {
+  return token.replaceAll('"', '')
+}
+
+/** Convert one flag or positional value to the schema property's type. */
+function convert(schema: FlagSchemaProperty, value: string): unknown {
+  const type = schema.type === undefined ? 'string' : schema.type
+  if (type === 'array' || Array.isArray(type) && type.includes('array')) {
+    return value.split(',').map(entry => schema.items?.type === 'number' || schema.items?.type === 'integer'
+      ? Number(entry)
+      : entry)
+  }
+  return parseScalar(value)
+}
+
+/** Parse one scalar to the number or boolean its text spells, or keep the string. */
+function parseScalar(value: string): string | number | boolean {
+  if (value === 'true') return true
+  if (value === 'false') return false
+  if (value !== '' && Number.isFinite(Number(value))) return Number(value)
+  return value
 }
 
 /** The launcher the generated wrappers exec: one JSON request, one text reply. */
@@ -283,6 +420,35 @@ fetch('__ENDPOINT__', {
   process.stderr.write('mcp shell launcher: ' + String(error && error.message ? error.message : error) + '\\n')
   process.exitCode = 1
 })
+`
+
+/**
+ * The launcher for the `call` tool of a deferred server: the first argument names the
+ * server tool, the rest is its JSON arguments, and the request reaches the `call`
+ * tool with the same `{ tool, args }` object shape a model call carries.
+ */
+const CALL_LAUNCHER_SOURCE = `#!/usr/bin/env node
+const [tool, ...rest] = process.argv.slice(2)
+if (tool === undefined || tool === '') {
+  process.stderr.write('usage: __CALLNAME__ <tool> [json-arguments]\\n')
+  process.exitCode = 1
+} else {
+  const argsText = rest.length === 0 || rest[0] === '' ? '{}' : rest.join(' ')
+  fetch('__ENDPOINT__', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer __SECRET__' },
+    body: JSON.stringify({ tool: '__CALLNAME__', args: { tool, args: argsText } }),
+    signal: AbortSignal.timeout(__TIMEOUT__),
+  }).then(async response => {
+    const reply = await response.json()
+    const text = typeof reply.text === 'string' ? reply.text : ''
+    if (reply.isError === true || !response.ok) process.exitCode = 1
+    if (text !== '') process.stdout.write(text + '\\n')
+  }).catch(error => {
+    process.stderr.write('mcp shell launcher: ' + String(error && error.message ? error.message : error) + '\\n')
+    process.exitCode = 1
+  })
+}
 `
 
 /** A stable-enough call identity for one launcher dispatch. */

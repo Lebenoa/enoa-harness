@@ -72,7 +72,10 @@ function rows(values: Readonly<Record<string, JsonValue>>): DraftRow[] {
 
 /** The loading mode an entry names; an absent or unknown value reads as the schema default. */
 function loadingOf(value: JsonValue | undefined): ToolLoading {
-  return value === 'dispatch' || value === 'search' || value === 'on-demand' ? 'dispatch' : 'eager'
+  if (value === 'dispatch' || value === 'search' || value === 'on-demand') return 'dispatch'
+  if (value === 'listed') return 'listed'
+  if (value === 'shell') return 'shell'
+  return 'eager'
 }
 
 /**

@@ -44,7 +44,7 @@ export interface McpManagedServerEntry {
   /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */
   reconnect?: ReconnectConfig
   /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
-  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search'
+  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search' | 'shell'
   /** Offer a per-agent launcher directory so a shell command can dispatch a deferred tool. */
   shellAccess: boolean
 }
@@ -75,6 +75,6 @@ export const ServerEntrySchema = z.object({
   startupTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(30_000),
   closeTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS),
   reconnect: z.any(),
-  toolLoading: z.union(['eager', 'listed', 'dispatch', 'search']).default('eager'),
+  toolLoading: z.union(['eager', 'listed', 'dispatch', 'search', 'shell']).default('eager'),
   shellAccess: z.boolean().default(false),
 }) as z<EntryInput, McpManagedServerEntry>

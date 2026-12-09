@@ -28,10 +28,12 @@ export { CALL_RAW_NAME } from './tools.ts'
  * parameters, so any provider that only calls declared functions can still call
  * it. `'dispatch'` withholds every declaration; `call` remains the only way to
  * reach those tools, which keeps the request's tool list fixed for the Session.
- * The retired `search` spelling resolves here too, so an existing profile keeps
- * loading.
+ * `'shell'` registers no model-facing tool at all: the tools are reachable only
+ * through the shell launchers `shellAccess` publishes, and a system prompt
+ * section teaches that surface. The retired `search` spelling resolves to
+ * `'dispatch'`, so an existing profile keeps loading.
  */
-export type DeferralMode = 'listed' | 'dispatch'
+export type DeferralMode = 'listed' | 'dispatch' | 'shell'
 
 /** Arguments one `call` invocation accepts. */
 interface CallArgs {
@@ -66,10 +68,11 @@ export function resultText(content: readonly ContentBlock[], isError: boolean): 
 /**
  * Owns one deferred server's `call` tool and the generation of deferred
  * definitions. A published generation registers the `call` tool and every
- * server tool marked `deferLoading`.
+ * server tool marked `deferLoading`; on a `shell` server it registers no tool
+ * and instead mounts a system prompt section teaching the launcher surface.
  */
 export class McpToolLoader {
-  /** Model-facing name of this server's `call` tool. */
+  /** Model-facing name of this server's `call` tool; also the section name stem on a `shell` server. */
   readonly name: string
   private readonly callTool: ToolDefinition
   /** The published generation's tools by raw name; empty while none is published. */
@@ -143,11 +146,13 @@ export class McpToolLoader {
 
   /**
    * The system prompt section teaching the deferred surface: which tools exist,
-   * that their schemas are withheld, and the list/help/run flow.
+   * that their schemas are withheld, and the list/help/run flow — or, on a
+   * `shell` server, the launcher command form.
    * @returns the section text, or an empty string while nothing is published.
    */
   private guidance(): string {
     if (this.offered.size === 0) return ''
+    if (this.mode === 'shell') return this.shellGuidance()
     const listed = this.mode === 'listed'
     return [
       `### Tools from MCP server ${this.serverName}`,
@@ -160,12 +165,42 @@ export class McpToolLoader {
   }
 
   /**
-   * Publish one generation: register the `call` tool and every server tool
-   * marked `deferLoading`, so the adapters keep their schemas out of each model
-   * request while `call` still reaches them.
+   * The system prompt section for a `shell` server: the tools are shell-only, so
+   * the section names them and teaches the launcher command form.
+   * @returns the section text, or an empty string while nothing is published.
+   */
+  private shellGuidance(): string {
+    if (this.offered.size === 0) return ''
+    const names = [...this.offered.keys()]
+    const shown = names.slice(0, LISTING_LIMIT)
+    const lines = shown.map((name) => {
+      const definition = this.offered.get(name)
+      return `- ${name} — ${this.summary(definition?.description ?? '')}`
+    })
+    if (names.length > shown.length) {
+      lines.push(`- … ${String(names.length - shown.length)} more tools.`)
+    }
+    return [
+      `### Tools from MCP server ${this.serverName}`,
+      `This server exposes ${this.offered.size} tools only as shell commands, not in your`
+        + ` tool list: run ${this.name} <tool> [JSON arguments] (or mcp__${this.serverName}__<tool> [JSON`
+        + ' arguments]) through the bash tool, and pipe its text through grep or head before'
+        + ' relaying it. Its tools:',
+      ...lines,
+    ].join('\n')
+  }
+
+  /**
+   * Publish one generation. On `listed` and `dispatch` servers this registers
+   * the `call` tool plus every server tool marked `deferLoading` (or
+   * `elidedDeclaration` on `listed`), so the adapters keep the schemas out of
+   * each model request while `call` still reaches them. On a `shell` server it
+   * registers no tool and instead mounts a system prompt section teaching the
+   * launcher surface; the deferred registrations remain, both as the launchers'
+   * catalog and so an Agent can call a tool by name programmatically.
    * @param tools - the generation's tool definitions by raw name, without a tool named like the `call` tool.
-   * @returns the withdrawal, which unregisters the `call` tool and every deferred tool.
-   * @throws when the `call` tool name is already registered; nothing is published then.
+   * @returns the withdrawal, which unregisters the section (or `call` tool) and every deferred tool.
+   * @throws when the `call` tool name is already registered on a non-shell server; nothing is published then.
    */
   publish(tools: ReadonlyMap<string, ToolDefinition>): () => void {
     let offered = tools
@@ -175,17 +210,45 @@ export class McpToolLoader {
       filtered.delete(CALL_RAW_NAME)
       offered = filtered
     }
-    const unregisterCall = this.registrar.register(this.ctx, this.callTool)
+    const unregisterSurface = this.mode === 'shell'
+      ? this.registerShellSection()
+      : this.registrar.register(this.ctx, this.callTool)
     const unregisterTools = [...offered.values()].map(definition =>
       this.registrar.register(this.ctx, this.mode === 'listed'
         ? { ...definition, elidedDeclaration: true }
         : { ...definition, deferLoading: true }))
     this.offered = offered
     return () => {
-      unregisterCall()
+      unregisterSurface()
       for (const unregister of unregisterTools) unregister()
       this.offered = new Map()
     }
+  }
+
+  /**
+   * Mount the `shell` mode's system prompt section for the current generation.
+   * @returns the withdrawal, which removes the section.
+   */
+  private registerShellSection(): () => void {
+    // Optional in a deployment, so it is read through `ctx.get` rather than
+    // injected; a property read would throw `cannot get property … without
+    // inject` and fail the server's activation (postmortem 0001).
+    const systemPrompt = this.ctx.get('systemPrompt') as {
+      getSectionOrder(name: 'MCP_SERVERS'): number
+      section(section: { name: string; order: number; text: () => string; replacement: string; retirement: string }): () => void
+    } | undefined
+    if (systemPrompt === undefined) {
+      this.ctx.logger.warn(`mcp-client(${this.serverName}): shell-only server has no system prompt to teach its launchers`)
+      return () => undefined
+    }
+    const name = `mcp:${this.serverName}:tools`
+    return systemPrompt.section({
+      name,
+      order: systemPrompt.getSectionOrder('MCP_SERVERS'),
+      text: () => this.shellGuidance(),
+      replacement: `MCP server ${JSON.stringify(this.serverName)} no longer serves its tools through shell launchers.`,
+      retirement: `MCP server ${JSON.stringify(this.serverName)} no longer serves its tools through shell launchers.`,
+    })
   }
 
   /** Every offered tool with its one-line summary, bounded for a single result. */
