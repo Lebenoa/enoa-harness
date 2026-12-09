@@ -10,3 +10,4 @@ header:
   class: skill
   pin: true
   toolSchemasSource: text-turn
+forkRemovedComposition: true

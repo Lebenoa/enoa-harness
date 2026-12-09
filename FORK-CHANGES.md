@@ -39,6 +39,9 @@ No plugin provides the `account/watch` remote access, so the account launcher in
 > [!NOTE]
 > **Web e2e.** Upstream specs that open Settings through the account launcher (the settings dialog and divider scenarios) cannot run on this fork, so the recorded settings snapshots under `apps/web/tests/expected/` are stale by design and stay untouched. A fork-owned web e2e lane would have to drive the settings trigger without an account launcher.
 
+> [!NOTE]
+> **Recorded-session snapshots.** Scenarios whose composition mounts rows this fork unmounts (`cli-account`, `deepseek-auth`, `web-deepseek-api`, `llm-deepseek`/`llm-deepseek-account`, `session-log-deepseek`) or that exercise upstream's retired `on-demand` MCP mode set `forkRemovedComposition: true` in their `snapshot.yml`; the snapshot harnesses skip them at replay, and upstream runs them unchanged. Scenario fixtures that only drifted with the enoa rename (`.dsh` workspaces and paths, `DeepSeek Harness` identity text, stderr prefixes) were refreshed instead of skipped — the committed fixtures are the fork's current-writer output, not frozen upstream state.
+
 ## The bilingual documentation contract is retired
 
 Upstream requires every in-scope document to land in English and Simplified Chinese with a pairing sidecar (`README.i18n.yaml`) and gates that re-record the pair after every edit. This fork retired that contract in December 2026: the pairing and translation-prompt gates left the documentation aggregate, and the doc-writing skill dropped its translate-and-re-record steps.

@@ -59,7 +59,8 @@ describe('CompactionCard', () => {
   it('stages a reset for an overridden field', () => {
     const actions = renderCard({ headroomTokens: field('16384', { overridden: true }) })
 
-    fireEvent.click(screen.getByLabelText(en.headroomTokens)!.closest('div')!.querySelector('button')!)
+    const resetButton = screen.getByLabelText(en.headroomTokens).closest('div')?.querySelector('button')
+    fireEvent.click(resetButton!)
 
     expect(actions.resetField).toHaveBeenCalledWith('headroomTokens')
   })

@@ -8,3 +8,4 @@ header:
   pin: true
   childSystemPrompts: [1]
   childToolSchemas: [1]
+forkRemovedComposition: true

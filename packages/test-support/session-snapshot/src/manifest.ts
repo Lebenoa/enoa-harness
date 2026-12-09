@@ -116,6 +116,13 @@ export interface SnapshotManifest {
   environment?: Record<string, string>
   /** Workspace setup and external final-state ownership. */
   workspace?: SnapshotWorkspaceManifest
+  /**
+   * The scenario mounts composition rows this fork deliberately unmounts
+   * (DeepSeek identity, CLI accounts, or the upstream on-demand MCP mode), so
+   * its recorded behavior cannot replay here. Replay skips it; see
+   * `FORK-CHANGES.md`. Upstream runs it unchanged.
+   */
+  forkRemovedComposition?: boolean
   /** Exceptional controller input absent for ordinary log-driven scenarios. */
   input?: SnapshotInputManifest
   /** Absent when this directory owns its selected parent fixture; present for a read-only borrower. */
@@ -223,6 +230,7 @@ export function parseSnapshotManifest(source: string, path = 'snapshot.yml'): Sn
       'input',
       'session',
       'sessionFormat',
+      'forkRemovedComposition',
     ], 'manifest')
     if (root.version !== 1) throw new Error('manifest.version must equal 1')
     const scenario = root.scenario === undefined ? undefined : name(root.scenario, 'manifest.scenario')
@@ -424,6 +432,7 @@ export function parseSnapshotManifest(source: string, path = 'snapshot.yml'): Sn
       ...(input === undefined ? {} : { input }),
       ...(session === undefined ? {} : { session }),
       ...(sessionFormat === undefined ? {} : { sessionFormat }),
+      ...(root.forkRemovedComposition === true ? { forkRemovedComposition: true as const } : {}),
     }
   } catch (error) {
     /* v8 ignore next -- every parser and validator above throws Error instances. */

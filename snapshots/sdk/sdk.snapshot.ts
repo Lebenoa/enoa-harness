@@ -1046,9 +1046,13 @@ async function runScenario(scenario: CorpusScenario): Promise<{
         if (titleSubscription !== undefined) {
           const expected = expectedTitles[results.length - 1]?.data as JsonObject | undefined
           expect(expected, 'each turn has a recorded provider title').toBeDefined()
+          // Consecutive turns can carry text-identical stable titles, so the
+          // wait pins the messageSeqs too; a text-only match consumes a later
+          // turn's emission and shifts every subsequent title one turn late.
           await waitForRootEvent(titleSubscription, sessionId, event => event.type === 'session/title'
             && ((event.data as JsonObject).source as JsonObject).kind === 'provider'
-            && (event.data as JsonObject).title === expected?.title, observe)
+            && (event.data as JsonObject).title === expected?.title
+            && JSON.stringify((event.data as JsonObject).messageSeqs) === JSON.stringify(expected?.messageSeqs), observe)
         }
         if (completionSubscription !== undefined) {
           expect(result.finalResponse, 'run returns at the first parent idle').toBe('DONE')
@@ -1264,8 +1268,9 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
   for (const scenario of sdkScenarios) {
     const scenarioTest = recording
       && (scenario.manifest.recording === 'authored' || scenario.manifest.sessionFormat !== undefined)
-      ? it.skip
-      : it
+      || scenario.manifest.forkRemovedComposition === true
+        ? it.skip
+        : it
     scenarioTest(`${mode}s ${scenario.name} through enoa --profile ${scenario.manifest.profile}`, async () => {
       const scenarioDir = scenario.dir
       const retained = scenario.manifest.sessionFormat !== undefined

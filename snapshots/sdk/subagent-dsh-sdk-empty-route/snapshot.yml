@@ -7,3 +7,4 @@ header:
   class: sdk-dsh-sdk-dynamic-route
   childSystemPrompts: [1]
   childToolSchemas: [1]
+forkRemovedComposition: true
