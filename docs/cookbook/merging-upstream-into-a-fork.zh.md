@@ -53,6 +53,7 @@ git merge upstream/master
 | `packages/client/ui-sidebar` 或其他共享组件 | 读传入提交的意图，而不只是 diff；冲突可能是对同一批行的两处修改（本分支的座位修复与一次上游重构）——合并前先判断一方是否已使另一方过时 |
 | `package.json` 版本字段 | dsh 家族共享一个版本；解决后运行 `node --import tsx/esm scripts/release/verify.ts --family dsh` |
 | `.github/workflows/e2e.yml` | 删除该文件：本分支不保留 DeepSeek 身份，其 `DEEPSEEK_API_KEY_EXTERNAL` 预检永远无法通过。每次合并后都要重新执行——参见 [FORK-CHANGES.md](../../FORK-CHANGES.md) |
+| `plugin-compat*.yml`、`ci-master.yml` 演练、`sandbox.yml` macOS 任务 | 前者引用本账号无法解析的上游私有 action；其次面向上游私有的自托管池；后者在本账号的 macOS runner 上长期排队。确切差异由 FORK-CHANGES.md 记录 |
 
 `pre-merge-commit` 在 Git 创建合并提交前执行 pairing 检查。如果它拒绝了一个本来干净的合并，Git 会把完整结果留在暂存区而不提交；修复失败原因后运行 `git commit`，或者运行 `git merge --abort`。
 
@@ -96,7 +97,7 @@ git branch -d enoa-merge
 git push --force-with-lease=master:<observed-oid> origin master
 ```
 
-合并提交不是改写，直接 `git push` 也可以；`--force-with-lease` 以同样的方式保护 head，同时拒绝过期的推送。阅读推送提交对应的 [CI workflow](../../.github/workflows/ci.yml) 运行记录。在本分支上，`CI master` 工作流会永远排队——它面向上游私有的 `[self-hosted, linux, x64, vm-backup]` 备用池，本分支无法获取——因此真正会报告的是 `Release (dsh)`、`Release (vendor)` 和 Windows 构建；E2E 工作流在本分支上已移除（见上方的解决表）。仓库门只在 pull request 时通过 `check:ci:static` 运行；对直接推送到 `master` 的提交，第 3 步的工作树内验证就是覆盖率。
+合并提交不是改写，直接 `git push` 也可以；`--force-with-lease` 以同样的方式保护 head，同时拒绝过期的推送。阅读推送提交对应的 [CI workflow](../../.github/workflows/ci.yml) 运行记录。在本分支上，`CI master` 工作流的自托管备用演练由 `DSH_ENABLE_SELFHOSTED_DRILL` 变量控制，本仓库保持未设置——上游私有的 VM 池无法访问——因此工作流只运行托管任务即可完成，真正会报告的是 `Release (dsh)`、`Release (vendor)` 和 Windows 构建；E2E 与 plugin-compat 工作流在本分支上已移除（见上方的解决表）。仓库门只在 pull request 时通过 `check:ci:static` 运行；对直接推送到 `master` 的提交，第 3 步的工作树内验证就是覆盖率。
 
 ## 进一步阅读
 

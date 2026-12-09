@@ -53,6 +53,7 @@ Resolution notes for this repository's recurring surfaces:
 | `packages/client/ui-sidebar` or other shared components | read the incoming commit's intent, not only the diff; a conflict may be two changes to the same lines (this fork's placement fix and an upstream rework) — check whether one makes the other obsolete before combining |
 | `package.json` version fields | the dsh family shares one version; run `node --import tsx/esm scripts/release/verify.ts --family dsh` after resolving |
 | `.github/workflows/e2e.yml` | delete it; the fork keeps no DeepSeek identity, so its `DEEPSEEK_API_KEY_EXTERNAL` preflight can never pass. Re-apply after every merge — see [FORK-CHANGES.md](../../FORK-CHANGES.md) |
+| `plugin-compat*.yml`, `ci-master.yml` drills, `sandbox.yml` macOS legs | the first use an upstream-private action the fork cannot resolve; the second target upstream's private self-hosted pool; the third starve on this account's macOS runners. FORK-CHANGES.md owns the exact divergences |
 
 `pre-merge-commit` runs the pairing check before Git creates the merge commit. If it rejects an otherwise clean merge, Git leaves the result staged without a commit; repair the failure and run `git commit`, or `git merge --abort`.
 
@@ -96,7 +97,7 @@ Push with the lease the [rebase Agent Note](../../.agents/notes/implemented/proc
 git push --force-with-lease=master:<observed-oid> origin master
 ```
 
-A merge commit is not a rewrite, so plain `git push` works; `--force-with-lease` protects the same head without allowing a stale push either way. Read the [CI workflow](../../.github/workflows/ci.yml) runs for the pushed commit. On this fork, the `CI master` workflow stays queued forever — it targets upstream's private `[self-hosted, linux, x64, vm-backup]` standby pool that the fork cannot reach — so the lanes that actually report are `Release (dsh)`, `Release (vendor)`, and the Windows build; the E2E workflow is removed on this fork (see the resolution table above). The repository gates run in `check:ci:static` only for pull requests; for a direct push to `master`, the in-worktree verification of step 3 is the coverage.
+A merge commit is not a rewrite, so plain `git push` works; `--force-with-lease` protects the same head without allowing a stale push either way. Read the [CI workflow](../../.github/workflows/ci.yml) runs for the pushed commit. On this fork, the `CI master` workflow's self-hosted standby drills are gated behind a `DSH_ENABLE_SELFHOSTED_DRILL` variable this repo leaves unset — upstream's private VM pool is unreachable — so the workflow completes with its hosted jobs only, and the lanes that actually report are `Release (dsh)`, `Release (vendor)`, and the Windows build; the E2E and plugin-compat workflows are removed on this fork (see the resolution table above). The repository gates run in `check:ci:static` only for pull requests; for a direct push to `master`, the in-worktree verification of step 3 is the coverage.
 
 ## Further Exploration
 
