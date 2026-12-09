@@ -86,6 +86,10 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
     }
   }, [load, t])
 
+  const onRetry = useCallback((): void => { void load() }, [load])
+  const onApply = useCallback((): void => { void applyImport(false) }, [applyImport])
+  const onForce = useCallback((): void => { void applyImport(true) }, [applyImport])
+
   if (status === null) {
     return (
       <div className={css.panel}>
@@ -115,20 +119,20 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
   const nothingToDo = status.copyCount === 0
   const actions = (() => {
     if (nothingToDo) {
-      return <Button variant="outline" onClick={() => { void load() }}>{t('retry')}</Button>
+      return <Button variant="outline" onClick={onRetry}>{t('retry')}</Button>
     }
     return (
       <>
         <Button
           variant="primary"
           disabled={busy || status.inUse}
-          onClick={() => { void applyImport(false) }}
+          onClick={onApply}
         >
           {busy ? t('applying') : t('apply')}
         </Button>
         {status.inUse
           ? (
-            <Button variant="outline" disabled={busy} onClick={() => { void applyImport(true) }}>
+            <Button variant="outline" disabled={busy} onClick={onForce}>
               {t('force')}
             </Button>
           )

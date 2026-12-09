@@ -129,7 +129,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       const force = body.force === true
       const source = sourceHome()
       const target = targetHome()
-      const plan = await planHomeImport(source, target).catch(error => error as Error)
+      const plan = await planHomeImport(source, target).catch((error: unknown) => error as Error)
       if (plan instanceof Error) {
         sendJson(res, 200, { ok: false, code: 'unavailable', message: plan.message })
         return
@@ -139,7 +139,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         sendJson(res, 200, { ok: false, code: 'in-use', reasons: [...use.reasons] })
         return
       }
-      const applied = await applyHomeImport(plan).catch(error => error as Error)
+      const applied = await applyHomeImport(plan).catch((error: unknown) => error as Error)
       if (applied instanceof Error) {
         sendJson(res, 200, { ok: false, code: 'failed', message: applied.message })
         return

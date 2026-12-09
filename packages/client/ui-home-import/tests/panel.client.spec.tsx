@@ -51,6 +51,11 @@ function stubFetch(status: unknown, applyResponse?: unknown): void {
   })))
 }
 
+/** The recorded calls of the most recently stubbed global fetch. */
+function fetchCalls(): [string, RequestInit?][] {
+  return vi.mocked(globalThis.fetch).mock.calls as [string, RequestInit?][]
+}
+
 const baseStatus = {
   source: '~/.dsh',
   target: '~/.enoa',
@@ -83,7 +88,8 @@ afterEach(() => {
 
 describe('plugin registration', () => {
   it('ships a host half that does nothing, so the Loader can mount it', () => {
-    expect(applyHostHalf()).toBeUndefined()
+    expect(applyHostHalf.name).toBe('apply')
+    applyHostHalf()
   })
 
   it('draws a decorative sidebar glyph', () => {
@@ -166,11 +172,10 @@ describe('migration panel', () => {
     const button = view.container.querySelector('button')
     expect(button?.disabled).toBe(false)
     await act(async () => { fireEvent.click(button!) })
-    const calls = vi.mocked(globalThis.fetch).mock.calls
     // The panel refreshes status after applying, so the apply call is not the last one.
-    const applyCall = calls.find(([url]) => String(url).includes('/apply'))
+    const applyCall = fetchCalls().find(call => call[0].includes('/apply'))
     expect(applyCall).toBeDefined()
-    expect(JSON.parse(String(applyCall?.[1]?.body))).toEqual({ force: false })
+    expect(JSON.parse(applyCall?.[1]?.body as string)).toEqual({ force: false })
   })
 
   it('disables importing and offers the override when the source looks live', async () => {
@@ -181,9 +186,8 @@ describe('migration panel', () => {
     const force = buttons.find(button => button.textContent === en.force)
     expect(force).toBeDefined()
     await act(async () => { fireEvent.click(force!) })
-    const calls = vi.mocked(globalThis.fetch).mock.calls
-    const applyCall = calls.find(([url]) => String(url).includes('/apply'))
-    expect(JSON.parse(String(applyCall?.[1]?.body))).toEqual({ force: true })
+    const applyCall = fetchCalls().find(call => call[0].includes('/apply'))
+    expect(JSON.parse(applyCall?.[1]?.body as string)).toEqual({ force: true })
   })
 
   it('reports an earlier import instead of offering the same copy again', async () => {
@@ -194,8 +198,7 @@ describe('migration panel', () => {
     expect(view.container.querySelector('button')?.textContent).toBe(en.retry)
     // Retrying re-reads status instead of leaving the page stale.
     await act(async () => { fireEvent.click(view.container.querySelector('button')!) })
-    const calls = vi.mocked(globalThis.fetch).mock.calls
-    expect(calls.filter(([url]) => String(url).includes('/status')).length).toBeGreaterThan(1)
+    expect(fetchCalls().filter(call => call[0].includes('/status')).length).toBeGreaterThan(1)
   })
 
   it('says so when the Host cannot read the previous home', async () => {
