@@ -1479,6 +1479,9 @@ def smoke_sdk_minimal(
                 # never leaves the machine; mounting it exercises exactly the
                 # deployment shape the in-history transcript contract belongs to.
                 {"insert": [{
+                    "id": "deepseek-auth",
+                    "name": "@deepseek-ai/dsh-deepseek-auth",
+                }, {
                     "id": "llm-deepseek",
                     "name": "@deepseek-ai/dsh-llm-deepseek-api-key",
                     "config": {"models": [
