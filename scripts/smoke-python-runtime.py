@@ -1472,9 +1472,19 @@ def smoke_sdk_minimal(
         if in_history:
             patch = root / "in-history.patch.yml"
             patch.write_text(json.dumps([
-                {"id": "llm-deepseek", "config": {"models": [
-                    {"id": "smoke-model", "systemPromptUpdate": "in-history"},
-                ]}},
+                # The fork's sdk-minimal bundle drops the DeepSeek route rows
+                # (FORK-CHANGES.md, provider-agnostic composition); an
+                # override of an unmounted row is a no-op, so mount the route
+                # explicitly. This smoke drives a mock model, so the route
+                # never leaves the machine; mounting it exercises exactly the
+                # deployment shape the in-history transcript contract belongs to.
+                {"insert": [{
+                    "id": "llm-deepseek",
+                    "name": "@deepseek-ai/dsh-llm-deepseek-api-key",
+                    "config": {"models": [
+                        {"id": "smoke-model", "systemPromptUpdate": "in-history"},
+                    ]},
+                }]},
                 {"insert": [{
                     "id": "in-history-prompt",
                     "name": (Path(__file__).resolve().parent / "fixtures/python-sdk-in-history-prompt.mjs").as_uri(),
