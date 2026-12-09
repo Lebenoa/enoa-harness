@@ -59,7 +59,7 @@ export function resolveDshBinFromManifests(dshManifestUrl: string, clientManifes
     throw new Error(`enoa SDK client ${String(clientManifest.version)} requires the same enoa version, got ${String(dshManifest.version)}`)
   }
   const bin = typeof dshManifest.bin === 'object' && dshManifest.bin !== null
-    ? (dshManifest.bin as Record<string, unknown>).dsh
+    ? (dshManifest.bin as Record<string, unknown>).enoa ?? (dshManifest.bin as Record<string, unknown>).dsh
     : dshManifest.bin
   if (typeof bin !== 'string' || bin === '') throw new Error('@deepseek-ai/dsh declares no enoa executable')
   return resolve(dirname(fileURLToPath(dshManifestUrl)), bin)
