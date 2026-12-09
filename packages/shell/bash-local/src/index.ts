@@ -140,6 +140,9 @@ export class LocalBashExecutor extends ShellExecutor {
       ...request.stdin !== undefined ? { stdin: request.stdin } : {},
       ...request.env !== undefined ? { env: request.env } : {},
       ...request.dshEnv !== undefined ? { dshEnv: request.dshEnv } : {},
+      // Directories ahead of the child's PATH; spawnSpec composes them into the
+      // spawned environment.
+      ...request.pathPrepend !== undefined ? { pathPrepend: request.pathPrepend } : {},
       // Carry a sandbox policy through verbatim: this executor never
       // confines, so the field is inert here (the seam contract) — a
       // sandboxing subclass overrides resolve() to stamp its default instead.

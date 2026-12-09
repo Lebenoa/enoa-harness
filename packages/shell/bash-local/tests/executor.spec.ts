@@ -54,6 +54,20 @@ async function readUntil(proc: ShellProcess, expected: string, timeoutMs = 5_000
 }
 
 describe('LocalBashExecutor.run', () => {
+  it('carries the requested pathPrepend into the spec and the spawned PATH', async () => {
+    // The production failure this guards: resolve() dropped `pathPrepend`, so a
+    // plugin's launcher directories (e.g. MCP shell access) never reached the
+    // child's PATH and bare launcher commands failed with `command not found`.
+    const { bash } = await setup()
+    const spec = bash.resolve({ command: 'echo hi', pathPrepend: ['/opt/launchers'] })
+    expect(spec.pathPrepend).toEqual(['/opt/launchers'])
+    const result = await run(bash, bash.resolve({
+      command: 'printf %s "$PATH"',
+      pathPrepend: ['/opt/launchers'],
+    }))
+    expect(result.stdout.text.split(':')[0]).toBe('/opt/launchers')
+  })
+
   it('resolves with output and the effective timeout', async () => {
     const { bash } = await setup({ timeoutMs: 5_000 })
     const result = await run(bash, bash.resolve({ command: 'echo hi' }))

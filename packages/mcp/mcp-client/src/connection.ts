@@ -149,23 +149,33 @@ export function startConnection(
   const lifetime = new AbortController()
   const readiness = Promise.withResolvers<ConnectionOutcome>()
   // `search` is the retired spelling of `dispatch`; both withhold every declaration.
-  const deferral = config.toolLoading === 'listed' ? 'listed' : 'dispatch'
+  // `shell` registers no model-facing tool: its surface is the launchers only.
+  const deferral = config.toolLoading === 'listed' ? 'listed'
+    : config.toolLoading === 'shell' ? 'shell'
+      : 'dispatch'
   const loader = config.toolLoading === 'eager'
     ? undefined
     : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, deferral, status)
   // Shell access is opt-in: without it, the endpoint and its directory never exist.
-  // `shellEnv` is optional in a deployment, so it is read off the context rather
-  // than injected; the plugin still declares `tools` as its only dependency.
+  // `shellEnv` is optional in a deployment, so it is read through `ctx.get` rather
+  // than injected; the plugin still declares `tools` as its only dependency. A
+  // property read would throw `cannot get property "shellEnv" without inject`
+  // here and fail every shell-access server's activation (postmortem 0001).
   const shellEnv = config.shellAccess && loader !== undefined
-    ? (ctx as Context & { shellEnv?: ShellPathRegistry }).shellEnv
+    ? ctx.get('shellEnv') as ShellPathRegistry | undefined
     : undefined
   const shellAccess = shellEnv === undefined || loader === undefined
     ? undefined
-    : new ShellAccess(ctx, config.serverName, () => loader.definitions(), config.toolCallTimeoutMs)
+    : new ShellAccess(ctx, config.serverName, () => loader.definitions(), config.toolCallTimeoutMs, deferral)
   if (shellAccess !== undefined && shellEnv !== undefined) {
-    void shellAccess.register(shellEnv).catch((error: unknown) => {
-      ctx.logger.warn(`${label}: shell access unavailable: ${diagnostic(error, 'shell access')}`)
-    })
+    // The registration is effect-owned: the unmount closes the endpoint and
+    // removes the path provider when this fiber unloads, so a reload cannot
+    // leak a listening server or a stale `mcp-client:<server>:shell` entry that
+    // would refuse the next mount's `registerPath`. A failure is contained:
+    // the fiber activates without shell access, exactly like a deployment
+    // whose `shellEnv` is absent.
+    ctx.effect(() => shellAccess.register(shellEnv).then(unmount => async () => { await unmount() }),
+      `mcp-client(${config.serverName}).shellAccess`)
   }
   type Generation = {
     wire: McpGeneration

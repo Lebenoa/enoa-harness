@@ -214,6 +214,51 @@ describe('apply (plugin lifecycle)', () => {
     },
   )
 
+  it('activates with shellAccess when the deployment provides no shellEnv service', async () => {
+    // The production failure this guards: the manager mounts each server through
+    // `ctx.plugin`, so a property read of the optional `shellEnv` service threw
+    // `cannot get property … without inject` and failed the server's activation
+    // (postmortem 0001). Loading through `ctx.plugin` gives the fiber a runtime,
+    // which is what makes the context proxy enforce injection.
+    expect(ctx.get('shellEnv')).toBeUndefined()
+    const fiber = ctx.plugin({ name: 'mcp-client-lifecycle', inject, apply },
+      { ...stdioConfig, toolLoading: 'dispatch', shellAccess: true })
+    await fiber.await()
+    expect(mockConnect).toHaveBeenCalled()
+    expect(ctx.tools.get('mcp__srv__call')).toBeDefined()
+    await fiber.dispose()
+  })
+
+  it('releases the shell path provider on dispose, so a reload can register again', async () => {
+    // The production failure this guards: `register()` is asynchronous, and its
+    // unmount used to be dropped (`void … .catch`), so every reload leaked a
+    // listening endpoint plus a `mcp-client:<server>:shell` registry entry that
+    // refused the next mount's `registerPath` — shell launchers silently
+    // stopped reaching the shell's PATH.
+    const registered: string[] = []
+    const shellEnv = {
+      registerPath(provider: { name: string }): () => void {
+        registered.push(provider.name)
+        return () => { registered.splice(registered.indexOf(provider.name), 1) }
+      },
+    }
+    // Provide the fake service on this context: the plugin reads it with
+    // `ctx.get('shellEnv')`, so a plain provider satisfies the read.
+    ctx.provide('shellEnv', shellEnv as never)
+    const fiber = ctx.plugin({ name: 'mcp-client-lifecycle', inject, apply },
+      { ...stdioConfig, toolLoading: 'dispatch', shellAccess: true })
+    await vi.waitFor(() => { expect(registered).toEqual(['mcp-client:srv:shell']) })
+
+    await fiber.dispose()
+    expect(registered).toEqual([])
+    // The registration is reusable: a second mount registers without refusing.
+    const second = ctx.plugin({ name: 'mcp-client-lifecycle', inject, apply },
+      { ...stdioConfig, toolLoading: 'dispatch', shellAccess: true })
+    await vi.waitFor(() => { expect(registered).toEqual(['mcp-client:srv:shell']) })
+    await second.dispose()
+    expect(registered).toEqual([])
+  })
+
   it('connects, syncs tools under the namespace, and registers a notification handler', async () => {
     await apply(ctx, stdioConfig)
 

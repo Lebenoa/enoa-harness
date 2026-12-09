@@ -103,7 +103,10 @@ function isManagedEnvKey(key: string): boolean {
  * them. A shell provider that exposes a harness-owned directory uses this so a
  * caller-supplied entry precedes the ambient one, and so the platform's own
  * spelling of the variable (`Path` on Windows) is preserved rather than
- * duplicated.
+ * duplicated. The ambient `PATH` is the parent process's: the composed
+ * environment is the child's complete environment, so an entry-less caller env
+ * would otherwise leave the child without the system directories and unable to
+ * resolve any ordinary command.
  * @param env - the child environment to rewrite.
  * @param directories - directories to place first, most specific first; empty or unspecified adds nothing.
  * @returns a fresh environment, or the input unchanged when there is nothing to prepend.
@@ -115,12 +118,16 @@ export function withPrependedPath(
   const added = directories.filter(directory => directory !== '')
   if (added.length === 0) return { ...env }
   const key = Object.keys(env).find(name => name.toUpperCase() === 'PATH') ?? 'PATH'
-  const current = env[key] ?? ''
-  const entries = [
-    ...added,
-    ...current.split(delimiter).filter(entry => entry !== ''),
-  ]
-  return { ...env, [key]: [...new Set(entries)].join(delimiter) }
+  // The composed map is the child's complete environment: when the caller names
+  // no `PATH`, the ambient one follows the prefix, so the child can still
+  // resolve ordinary commands. The ambient fallback reads the SAME name spelling
+  // the composed map uses, so a Windows `Path` never picks up the parent's
+  // `PATH`. An existing value passes through verbatim — no re-splitting, which
+  // would corrupt entries containing the delimiter (Windows drive letters).
+  const current = env[key] ?? process.env[key]
+  return current === undefined || current === ''
+    ? { ...env, [key]: added.join(delimiter) }
+    : { ...env, [key]: [added.join(delimiter), current].join(delimiter) }
 }
 
 declare module '@deepseek-ai/cordis' {
