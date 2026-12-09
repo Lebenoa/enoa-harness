@@ -63,6 +63,8 @@ You can verify success by watching the conversation continue past the point wher
 
 All settings are optional. With context window `W`, effective request output cap `O`, and headroom `B`, the default trigger is `floor(min(W × 0.8, W − O − B))`, where `B = 65,536` tokens. Retention keeps the newest 16% of `W − O` verbatim. The table below lists every setting; the generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-compaction-basic) also includes their types.
 
+The top-level policy fields are volatile: the [Settings page](../../client/ui-settings-compaction/README.md) changes them live without remounting the backend, and every compaction decision revalidates them. Cross-field rules that span two fields — one retention form only, a retained budget below the resolved threshold — stay load-time checks for cordis.yml, and the read-time validation rejects a stale or hand-edited config at the next decision instead of mispricing pressure. The `modelPolicies` table and `auto` remain reload-only composition.
+
 | Field | Default | Meaning |
 |---|---|---|
 | `thresholdRatio` | `0.8` | Window fraction used in `floor(min(W × thresholdRatio, W − O − headroomTokens))`. |

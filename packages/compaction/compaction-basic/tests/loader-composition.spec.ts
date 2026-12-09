@@ -89,13 +89,16 @@ describe('real Loader composition', () => {
     expect(unloaded).toEqual([])
     expect(loaded.get('toolResultPruner')).toBeInstanceOf(ToolResultPruner)
     expect(loaded.get('compaction')).toBeInstanceOf(BasicCompactionEngine)
+    // Policy fields are volatile references; the engine resolves them per read.
     expect((loaded.compaction as BasicCompactionEngine).config).toMatchObject({
-      thresholdRatio: 0.5,
-      headroomTokens: 4000,
-      modelPolicies: [{ provider: 'mock', model: 'small', headroomTokens: 0, maxTokens: 32 }],
-      retainRatio: 0.125,
+      thresholdRatio: { get: expect.any(Function) },
+      headroomTokens: { get: expect.any(Function) },
+      retainRatio: { get: expect.any(Function) },
       auto: false,
     })
+    expect((loaded.compaction as BasicCompactionEngine).config.headroomTokens?.get()).toBe(4000)
+    expect((loaded.compaction as BasicCompactionEngine).config.modelPolicies?.get())
+      .toEqual([{ provider: 'mock', model: 'small', headroomTokens: 0, maxTokens: 32 }])
   })
 
   it('rejects stale token-meter config after Schemastery normalization', async () => {

@@ -6,9 +6,11 @@
 
 import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
+import { isVolatile } from '@deepseek-ai/cosmokit'
 import type {
   BasicCompactionConfig,
   CompactionPolicyConfig,
+  LiveBasicCompactionConfig,
   ModelCompactPolicyConfig,
   ResolvedCompactSpec,
   ResolvedConfig,
@@ -107,6 +109,28 @@ export function resolveConfig(config: BasicCompactionConfig = {}): ResolvedConfi
     modelPolicies,
     auto: config.auto ?? true,
   })
+}
+
+/**
+ * Resolve the live configuration from the running fiber's references.
+ * @param config - the effective Config with volatile policy references.
+ * @returns the validated snapshot the next compaction decision uses.
+ */
+export function resolveLiveConfig(config: LiveBasicCompactionConfig): ResolvedConfig {
+  return resolveConfig(livePlainConfig(config))
+}
+
+/** Detach volatile references into the plain config shape resolveConfig validates. */
+function livePlainConfig(config: LiveBasicCompactionConfig): BasicCompactionConfig {
+  const plain = (value: unknown): unknown => {
+    if (isVolatile(value)) return plain(value.get())
+    if (Array.isArray(value)) return value.map(plain)
+    if (value !== null && typeof value === 'object') {
+      return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, plain(child)]))
+    }
+    return value
+  }
+  return plain(config) as BasicCompactionConfig
 }
 
 /**

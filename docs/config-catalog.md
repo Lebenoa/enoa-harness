@@ -935,9 +935,48 @@ export interface Config {
 ## `@deepseek-ai/dsh-compaction-basic`
 
 - `inject`: `llm` · `tokenMeter` · `sessions` · `sessionProjections`
-- `source`: [`packages/compaction/compaction-basic/src/types.ts:46`](../packages/compaction/compaction-basic/src/types.ts)
+- `refs`: `Volatile` (`@deepseek-ai/cosmokit`)
+- `source`: [`packages/compaction/compaction-basic/src/types.ts:86`](../packages/compaction/compaction-basic/src/types.ts)
 
 ```ts config-catalog
+/** The engine's accepted constructor input: resolved references or a plain config. */
+export type EngineCompactionConfig = LiveBasicCompactionConfig | BasicCompactionConfig
+
+/**
+ * The engine's live configuration: the resolved output of the Config schema
+ * with every field wrapped in a stable reference the Loader updates in place
+ * between steps. The schema materializes every key, including optional ones
+ * absent from the raw input; `auto` is an ordinary field, so enabling or
+ * disabling automatic listeners reloads the plugin. Direct construction, as in
+ * tests, may instead pass a plain `BasicCompactionConfig`; every read resolves
+ * whichever form it receives. Field docs live on `CompactionPolicyConfig`,
+ * the input vocabulary this mirrors.
+ */
+export interface LiveBasicCompactionConfig {
+  /** Window fraction for pressure; the reference form of `CompactionPolicyConfig.thresholdRatio`. */
+  thresholdRatio: Volatile<number>
+  /** Additional pressure headroom; the reference form of `CompactionPolicyConfig.headroomTokens`. */
+  headroomTokens: Volatile<number>
+  /** Retained-tail fraction; the reference form of `CompactionPolicyConfig.retainRatio`. */
+  retainRatio: Volatile<number>
+  /** Retained-tail token budget; the reference form of `CompactionPolicyConfig.retainTokens`. */
+  retainTokens: Volatile<number>
+  /** Summary provider; the reference form of `CompactionPolicyConfig.summarizationProvider`. */
+  summarizationProvider: Volatile<string>
+  /** Summary model; the reference form of `CompactionPolicyConfig.summarizationModel`. */
+  summarizationModel: Volatile<string>
+  /** Summary generation cap; the reference form of `CompactionPolicyConfig.maxTokens`. */
+  maxTokens: Volatile<number>
+  /** Post-compaction pressure retries; the reference form of `CompactionPolicyConfig.compactionRetries`. */
+  compactionRetries: Volatile<number>
+  /** Context-overflow recovery retries; the reference form of `CompactionPolicyConfig.maxOverflowRetries`. */
+  maxOverflowRetries: Volatile<number>
+  /** Exact provider/model overrides; the reference form of `BasicCompactionConfig.modelPolicies`. */
+  modelPolicies: Volatile<ModelCompactPolicyConfig[]>
+  /** Whether the automatic listeners run; enabling or disabling reloads the plugin. */
+  auto: boolean
+}
+
 /** Basic compaction configuration with an optional exact-target policy table. */
 export interface BasicCompactionConfig extends CompactionPolicyConfig {
   /** Exact provider/model overrides; duplicate targets fail plugin load. */
@@ -946,7 +985,19 @@ export interface BasicCompactionConfig extends CompactionPolicyConfig {
   auto?: boolean
 }
 
-/** Policy fields shared by the default policy and exact model overrides. */
+/** Exact provider/model override merged over the default compaction policy. */
+export interface ModelCompactPolicyConfig extends CompactionPolicyConfig {
+  /** Registered provider route to match. */
+  provider: string
+  /** Exact routed model id to match within `provider`. */
+  model: string
+}
+
+/**
+ * Policy fields shared by the default policy and exact model overrides. Each
+ * top-level field is volatile so the Settings page can change it live;
+ * per-read validation re-runs on every compaction decision.
+ */
 export interface CompactionPolicyConfig {
   /** Window fraction for pressure; capped at context window minus reserved output and `headroomTokens`. Defaults to `0.8`. */
   thresholdRatio?: number
@@ -966,14 +1017,6 @@ export interface CompactionPolicyConfig {
   compactionRetries?: number
   /** Maximum retries after canonical context overflow; `0` disables recovery. Defaults to `1`. */
   maxOverflowRetries?: number
-}
-
-/** Exact provider/model override merged over the default compaction policy. */
-export interface ModelCompactPolicyConfig extends CompactionPolicyConfig {
-  /** Registered provider route to match. */
-  provider: string
-  /** Exact routed model id to match within `provider`. */
-  model: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-compaction-basic -->
@@ -6500,6 +6543,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-session-status` | `remoteAccess` · `sessions` · `sessionPersistence` · `typert` | [`packages/client/ui-session-status/src/index.ts`](../packages/client/ui-session-status/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-settings-compaction` | — | [`packages/client/ui-settings-compaction/src/index.ts`](../packages/client/ui-settings-compaction/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-models` | — | [`packages/client/ui-settings-models/src/index.ts`](../packages/client/ui-settings-models/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | — | [`packages/client/ui-settings-session-log/src/index.ts`](../packages/client/ui-settings-session-log/src/index.ts) |

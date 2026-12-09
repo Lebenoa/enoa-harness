@@ -21,7 +21,7 @@ import { answeredRouteProjectionDefinition } from './answered-route.ts'
 import type { AnsweredRoute } from './answered-route.ts'
 import {
   resolveCompactSpec,
-  resolveConfig,
+  resolveLiveConfig,
   resolveTargetPolicy,
   TargetPressureConfigError,
 } from './config.ts'
@@ -34,6 +34,8 @@ import { summarizeWithLlm } from './summarizer.ts'
 import type { SummarizationInput, SummaryResult, SummaryRoute } from './summarizer.ts'
 import type {
   BasicCompactionConfig,
+  EngineCompactionConfig,
+  LiveBasicCompactionConfig,
   ModelCompactPolicyConfig,
   ResolvedConfig,
 } from './types.ts'
@@ -41,6 +43,8 @@ import type {
 export type {
   BasicCompactionConfig,
   CompactionPolicyConfig,
+  EngineCompactionConfig,
+  LiveBasicCompactionConfig,
   ModelCompactPolicyConfig,
   ResolvedCompactSpec,
   ResolvedConfig,
@@ -102,28 +106,31 @@ function conversationTarget(
   return completeRoute(answered ?? undefined) ?? routedTarget(agent.session) ?? completeRoute(agent.options)
 }
 
-const thresholdRatioSchema = z.number()
-const headroomTokensSchema = z.number().step(1).min(0)
-const retainRatioSchema = z.number()
-const retainTokensSchema = z.number().step(1).min(0)
-const summarizationProviderSchema = z.string()
-const summarizationModelSchema = z.string()
-const maxTokensSchema = z.number().step(1).min(1)
-const compactionRetriesSchema = z.number().step(1).min(0)
-const maxOverflowRetriesSchema = z.number().step(1).min(0)
+const thresholdRatioSchema = z.number().volatile()
+const headroomTokensSchema = z.number().step(1).min(0).volatile()
+const retainRatioSchema = z.number().volatile()
+const retainTokensSchema = z.number().step(1).min(0).volatile()
+const summarizationProviderSchema = z.string().volatile()
+const summarizationModelSchema = z.string().volatile()
+const maxTokensSchema = z.number().step(1).min(1).volatile()
+const compactionRetriesSchema = z.number().step(1).min(0).volatile()
+const maxOverflowRetriesSchema = z.number().step(1).min(0).volatile()
 
+// The policy table is one whole-object reference: array elements are not fixed
+// object paths, so element-wise volatility is unsupported. A settings edit that
+// touches any row replaces the table wholesale.
 const modelPolicy: z<ModelCompactPolicyConfig> = z.object({
   provider: z.string().required(),
   model: z.string().required(),
-  thresholdRatio: thresholdRatioSchema,
-  headroomTokens: headroomTokensSchema,
-  retainRatio: retainRatioSchema,
-  retainTokens: retainTokensSchema,
-  summarizationProvider: summarizationProviderSchema,
-  summarizationModel: summarizationModelSchema,
-  maxTokens: maxTokensSchema,
-  compactionRetries: compactionRetriesSchema,
-  maxOverflowRetries: maxOverflowRetriesSchema,
+  thresholdRatio: z.number(),
+  headroomTokens: z.number().step(1).min(0),
+  retainRatio: z.number(),
+  retainTokens: z.number().step(1).min(0),
+  summarizationProvider: z.string(),
+  summarizationModel: z.string(),
+  maxTokens: z.number().step(1).min(1),
+  compactionRetries: z.number().step(1).min(0),
+  maxOverflowRetries: z.number().step(1).min(0),
 })
 
 /**
@@ -137,7 +144,7 @@ const modelPolicy: z<ModelCompactPolicyConfig> = z.object({
 export class BasicCompactionEngine extends CompactionEngine {
   static inject = ['llm', 'tokenMeter', 'sessions', 'sessionProjections']
 
-  static Config: z<BasicCompactionConfig> = z.object({
+  static Config: z<BasicCompactionConfig, LiveBasicCompactionConfig> = z.object({
     thresholdRatio: thresholdRatioSchema,
     headroomTokens: headroomTokensSchema,
     retainRatio: retainRatioSchema,
@@ -147,12 +154,14 @@ export class BasicCompactionEngine extends CompactionEngine {
     maxTokens: maxTokensSchema,
     compactionRetries: compactionRetriesSchema,
     maxOverflowRetries: maxOverflowRetriesSchema,
-    modelPolicies: z.array(modelPolicy),
+    modelPolicies: z.array(modelPolicy).volatile(),
     auto: z.boolean(),
-  })
+  }) as z<BasicCompactionConfig, LiveBasicCompactionConfig>
 
-  /** Resolved and validated compaction configuration. */
-  readonly config: ResolvedConfig
+
+
+  /** Live compaction configuration; every read revalidates the current references. */
+  readonly config: LiveBasicCompactionConfig
 
   private readonly warnedPressureConfigTargets = new Set<string>()
   private readonly overflowRetries = new WeakMap<Agent, number>()
@@ -160,11 +169,26 @@ export class BasicCompactionEngine extends CompactionEngine {
   /** Registered at construction; `summarize()` awaits it, so no read precedes readiness. */
   private readonly answeredRoute: Promise<ProjectionHandle<AnsweredRoute>>
 
-  constructor(ctx: Context, config: BasicCompactionConfig = {}) {
+  constructor(ctx: Context, config: EngineCompactionConfig = {}) {
     super(ctx)
-    this.config = resolveConfig(config)
+    // The Loader resolves the schema before constructing, so policy fields
+    // arrive as volatile references it updates in place between steps; direct
+    // construction passes the plain config and every read resolves it.
+    this.config = config as LiveBasicCompactionConfig
     this.answeredRoute = this.ctx.sessionProjections.register(answeredRouteProjectionDefinition)
-    if (this.config.auto) this._registerAutomaticCompaction()
+    if (this.liveConfig().auto) this._registerAutomaticCompaction()
+  }
+
+  /**
+   * Validate the current policy references into one snapshot. A write the
+   * Loader accepted cannot reach here invalid: the config editor validates the
+   * full Config schema before persisting, and the Loader revalidates a
+   * volatile-only candidate before committing its references. Cross-field
+   * checks therefore run at each read so a stale or hand-edited raw config
+   * fails at the next decision rather than silently mispricing pressure.
+   */
+  private liveConfig(): ResolvedConfig {
+    return resolveLiveConfig(this.config)
   }
 
   /** Fail plugin activation when the answered-route projection cannot register. */
@@ -245,7 +269,7 @@ export class BasicCompactionEngine extends CompactionEngine {
       this.overflowAgents.set(agent.session, agent)
       const target = routedTarget(agent.session)
       if (target === undefined) return next()
-      const policy = resolveTargetPolicy(this.config, target)
+      const policy = resolveTargetPolicy(this.liveConfig(), target)
       const retries = this.overflowRetries.get(agent) ?? 0
       if (retries >= policy.maxOverflowRetries) return next()
 
@@ -303,9 +327,10 @@ export class BasicCompactionEngine extends CompactionEngine {
     signal?: AbortSignal,
   ): Promise<SummaryResult> {
     const target = conversationTarget(agent, (await this.answeredRoute).stateOf(agent.session))
+    const resolved = this.liveConfig()
     const config = target === undefined
-      ? this.config
-      : resolveTargetPolicy(this.config, target)
+      ? resolved
+      : resolveTargetPolicy(resolved, target)
     return summarizeWithLlm(this.ctx, config, input, agent, target, signal)
   }
 
@@ -350,7 +375,7 @@ export class BasicCompactionEngine extends CompactionEngine {
     requireBelowThreshold: boolean,
   ): Promise<CompactionResult | null> {
     const target = header.config
-    const policy = resolveTargetPolicy(this.config, target)
+    const policy = resolveTargetPolicy(this.liveConfig(), target)
     const meter = this.ctx.tokenMeter
     let measurement = meter.measure(agent.session, header)
     const prune = this.ctx.get('toolResultPruner')
