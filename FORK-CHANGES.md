@@ -31,6 +31,8 @@ The fork's bundle patches drop every DeepSeek-bound row; the packages stay in th
 
 No plugin provides the `account/watch` remote access, so the account launcher in the sidebar and the Account settings section do not render, and the upstream sign-in, quota, and top-up flows are unreachable — by design. The removals are also why no DeepSeek-targeted telemetry is reported and no default model is selected until one is configured.
 
+The workflow `.github/workflows/e2e.yml` is removed: it drives `pnpm run test:e2e` against `https://api.deepseek.com` with a `DEEPSEEK_API_KEY_EXTERNAL` secret, which this fork can never satisfy — it keeps no DeepSeek identity and publishes no keys. The `test:e2e` script itself stays in the root `package.json`; the suite self-skips without `DEEPSEEK_API_KEY`.
+
 > [!TIP]
 > **Using DeepSeek anyway.** DeepSeek models stay reachable like any other provider: mount a provider row for DeepSeek's OpenAI-compatible endpoint in the profile, store its API key once (Settings → Models handles credentials and model lists), and pick a model. What is removed is only DeepSeek as a native identity — the account sign-in, the native API extensions, and the auto-wired key row.
 
@@ -140,4 +142,4 @@ The repository's verification scripts run on Windows, where upstream ran them on
 The fork merges upstream forward and resolves conflicts in favor of the fork for composition, branding, and the divergences listed here; upstream's architecture, gates, and documentation standards otherwise apply unchanged.
 
 > [!IMPORTANT]
-> After a merge, re-verify the bundle manifests and the surfaces this document lists. This document is the single source of truth for what the fork changed; a change that is not listed here should not exist.
+> After a merge, re-verify the bundle manifests and the surfaces this document lists: re-apply the dropped bundle rows (see Web bundle composition), delete the restored `.github/workflows/e2e.yml`, and confirm the settings/snapshot divergences still hold. This document is the single source of truth for what the fork changed; a change that is not listed here should not exist.

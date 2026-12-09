@@ -7,22 +7,22 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## Summary
+## 概述
 
 在侧边栏打开**插件**，在 Official 组中选择**上下文压缩**，即可调优压缩后端何时精简对话历史：压力阈值与预留余量、最近对话原样保留的尾部、摘要输出上限，以及重试次数。页面会暂存输入的内容，仅在保存时写入，为用户覆盖的值加上标记，并提供恢复部署默认值的选项。页面在宿主提供 `compaction-basic` 命名空间期间存在。
 
-## Table of Contents
+## 目录
 
 - [使用本包](#use-this-package)
 - [理解实现](#understand-the-implementation)
 - [进一步探索](#further-exploration)
-- [Model Experience](#model-experience)
+- [模型体验](#model-experience)
 - [已知限制与搁置工作](#known-limitations-and-deferred-work)
-- [Dev Note](#dev-note)
+- [开发备注](#dev-note)
 
 -----
 
-<a id="使用本包"></a>
+<a id="use-this-package"></a>
 ## 使用本包
 
 Official 组中的**上下文压缩**卡片打开页面。**压力阈值**与**预留余量**决定压缩何时开始；**保留尾部**让最近的对话按比例或绝对 token 预算原样保留；**摘要输出上限**约束辅助摘要请求；**压力重试**与**溢出重试**约束额外的压缩尝试。每个字段渲染其生效值，一旦被覆盖便带有**已覆盖**标记，旁边是**恢复默认**。保存前不会写入任何内容；离开页面会丢弃草稿，空字段保存为重置，不是数字的文本会阻止保存并在字段下方说明。保存无需重新挂载即可在运行中的后端上生效。
@@ -52,7 +52,7 @@ Official 组中的**上下文压缩**卡片打开页面。**压力阈值**与**�
 -----
 
 <a id="model-experience"></a>
-## Model Experience
+## 模型体验
 
 无；本包是浏览器端设置界面，不注册任何模型表面。
 
@@ -67,7 +67,7 @@ Official 组中的**上下文压缩**卡片打开页面。**压力阈值**与**�
 - **仅顶层策略** — 按模型的 `modelPolicies` 表与 `auto` 开关仍是 cordis.yml 组合层面的关注点，在此没有字段；修改它们会重新加载后端。
 
 <a id="dev-note"></a>
-### Dev Note
+### 开发备注
 
 <details>
 <summary>维护者工作上下文 — 点击展开</summary>

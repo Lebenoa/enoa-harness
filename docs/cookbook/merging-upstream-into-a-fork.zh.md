@@ -15,7 +15,7 @@ git fetch upstream
 git config rerere.enabled true
 ```
 
-`rerere.enabled` 会记录每次冲突解决结果；当同一冲突在之后的合并或 rebase 中再次出现时，Git 会复用它。复用的解决结果保持未暂存状态，因此在暂存前要检查。[使用 rerere 的 rebase Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.md) 为 PR 刷新拥有这一约定；fork 合并是同一机制作用于整批上游提交。
+`rerere.enabled` 会记录每次冲突解决结果；当同一冲突在之后的合并或 rebase 中再次出现时，Git 会复用它。复用的解决结果保持未暂存状态，因此在暂存前要检查。[使用 rerere 的 rebase Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.zh.md) 为 PR 刷新拥有这一约定；fork 合并是同一机制作用于整批上游提交。
 
 在创建任何东西之前，先看看这次合并会带来什么：
 
@@ -35,7 +35,7 @@ git worktree add ../enoa-merge
 cd ../enoa-merge
 ```
 
-新工作树共享仓库的对象数据库，合并本身不需要第二次完整安装依赖——但它的首次验证需要依赖，所以像新克隆一样执行首次安装：`pnpm install`（它同时为该工作树安装 Lefthook 钩子；见[工作树本地钩子 note](../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.md)）。
+新工作树共享仓库的对象数据库，合并本身不需要第二次完整安装依赖——但它的首次验证需要依赖，所以像新克隆一样执行首次安装：`pnpm install`（它同时为该工作树安装 Lefthook 钩子；见[工作树本地钩子 note](../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.zh.md)）。
 
 执行合并并解决冲突：
 
@@ -48,10 +48,11 @@ git merge upstream/master
 | 表面 | 解决方式 |
 |---|---|
 | `pnpm-lock.yaml` | 取任意一侧，然后从合并工作树运行 `pnpm install --lockfile-only` 重新计算 |
-| `.i18n.yaml` 记录 | 先解决 Markdown，再运行 `pnpm run verify-translation-pairing --write <pair>`；见 [development.md](../development.md#git-integrations) |
+| `.i18n.yaml` 记录 | 先解决 Markdown，再运行 `pnpm run verify-translation-pairing --write <pair>`；见 [development.md](../development.zh.md#git-integrations) |
 | `scripts/*.baseline.json` | 这些是记录的清单；保留传入的结构，验证完成后运行对应门并加 `--prune`，把它改写的内容一并提交 |
 | `packages/client/ui-sidebar` 或其他共享组件 | 读传入提交的意图，而不只是 diff；冲突可能是对同一批行的两处修改（本分支的座位修复与一次上游重构）——合并前先判断一方是否已使另一方过时 |
 | `package.json` 版本字段 | dsh 家族共享一个版本；解决后运行 `node --import tsx/esm scripts/release/verify.ts --family dsh` |
+| `.github/workflows/e2e.yml` | 删除该文件：本分支不保留 DeepSeek 身份，其 `DEEPSEEK_API_KEY_EXTERNAL` 预检永远无法通过。每次合并后都要重新执行——参见 [FORK-CHANGES.md](../../FORK-CHANGES.md) |
 
 `pre-merge-commit` 在 Git 创建合并提交前执行 pairing 检查。如果它拒绝了一个本来干净的合并，Git 会把完整结果留在暂存区而不提交；修复失败原因后运行 `git commit`，或者运行 `git merge --abort`。
 
@@ -60,14 +61,14 @@ git merge upstream/master
 在 `../enoa-merge` 里用与 CI 相同的泳道运行检查：
 
 ```sh
-pnpm run build          # build:artifacts + build:check；artifact 消费者需要它
+pnpm run build          # build:artifacts + build:check; artifact consumers need it
 pnpm run check:ci:static
 pnpm run typecheck
 ```
 
 `check:ci:static` 是 [ci.yml](../../.github/workflows/ci.yml) 的静态泳道：共享静态门、doc-sync 叶子门和 module graph。它不构建，因此当被改动的表面通过构建产物（Client `lib/` bundle、Typert 契约）消费时，先运行 `pnpm run build`。对于触及 Windows 泳道表面的合并，`pnpm run build` 加 `pnpm run docs:build` 覆盖 [ci-windows.yml](../../.github/workflows/ci-windows.yml) 的阻塞集合。阅读[推送前检查 skill](../../.agents/skills/dsh-pre-push-checks/SKILL.md) 把清单缩小到合并的实际 diff；一次改了 3992 个文件的合并足以运行完整的静态泳道，而小的合并则不必。
 
-当所选的门全部成功退出时，验证才算完成。如果某个门在早于合并的本分支代码上失败，在合并工作树里把它作为合并的一部分修复，否则记录保留它的原因。[profile Agent Note](../../.agents/notes/implemented/process/2026-12-07-web-profile-without-bots.md) 记录了一个树外后果：已安装 web profile 的 patch 行不受仓库门覆盖，因此表面删除需要对 `~/.enoa/profiles/*/cordis.patch.yml` 做一次手动检查。
+当所选的门全部成功退出时，验证才算完成。如果某个门在早于合并的本分支代码上失败，在合并工作树里把它作为合并的一部分修复，否则记录保留它的原因。[profile Agent Note](../../.agents/notes/implemented/process/2026-12-07-web-profile-without-bots.zh.md) 记录了一个树外后果：已安装 web profile 的 patch 行不受仓库门覆盖，因此表面删除需要对 `~/.enoa/profiles/*/cordis.patch.yml` 做一次手动检查。
 
 ## 4. 提升并清理
 
@@ -95,11 +96,11 @@ git branch -d enoa-merge
 git push --force-with-lease=master:<observed-oid> origin master
 ```
 
-合并提交不是改写，直接 `git push` 也可以；`--force-with-lease` 以同样的方式保护 head，同时拒绝过期的推送。阅读推送提交对应的 [CI workflow](../../.github/workflows/ci.yml) 运行记录。在本分支上，`CI master` 工作流会永远排队——它面向上游私有的 `[self-hosted, linux, x64, vm-backup]` 备用池，本分支无法获取——因此真正会报告的是 `Release (dsh)`、`Release (vendor)`、Windows 构建和 E2E 套件（需要把 `DEEPSEEK_API_KEY_EXTERNAL` 配置为仓库 secret）。仓库门只在 pull request 时通过 `check:ci:static` 运行；对直接推送到 `master` 的提交，第 3 步的工作树内验证就是覆盖率。
+合并提交不是改写，直接 `git push` 也可以；`--force-with-lease` 以同样的方式保护 head，同时拒绝过期的推送。阅读推送提交对应的 [CI workflow](../../.github/workflows/ci.yml) 运行记录。在本分支上，`CI master` 工作流会永远排队——它面向上游私有的 `[self-hosted, linux, x64, vm-backup]` 备用池，本分支无法获取——因此真正会报告的是 `Release (dsh)`、`Release (vendor)` 和 Windows 构建；E2E 工作流在本分支上已移除（见上方的解决表）。仓库门只在 pull request 时通过 `check:ci:static` 运行；对直接推送到 `master` 的提交，第 3 步的工作树内验证就是覆盖率。
 
 ## 进一步阅读
 
-- [development.md](../development.md#git-integrations) — 合并期间运行的 Git 钩子，以及 pairing 记录的冲突路径。
+- [development.md](../development.zh.md#git-integrations) — 合并期间运行的 Git 钩子，以及 pairing 记录的冲突路径。
 - [使用 rerere 的 rebase Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.zh.md) — 记录解决结果的机制及其 lease 规则。
 - [工作树本地钩子 note](../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.zh.md) — 为什么链接工作树需要自己的钩子安装。
 - [推送前检查 skill](../../.agents/skills/dsh-pre-push-checks/SKILL.md) — 如何为 diff 选择最小充分的检查集合。

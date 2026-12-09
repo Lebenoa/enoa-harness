@@ -10,10 +10,10 @@
   zh: 2c6277c653097cc0
 /deepseek-ai-dsh-client-ui-settings-compaction/summary:
   en: 1f6b9b401bf8600a
-  zh: b1c01fde56569c2c
+  zh: a61200df5b35bdc8
 /deepseek-ai-dsh-client-ui-settings-compaction/table-of-contents:
   en: d152484eb41ac6b4
-  zh: 76cea3a81bb24a29
+  zh: 04a5f0e608dca170
 /deepseek-ai-dsh-client-ui-settings-compaction/use-this-package:
   en: 9b1bcc4aae82635d
   zh: 3d0d1d098ca353e7
@@ -25,7 +25,7 @@
   zh: 3aa11cd6b465d490
 /deepseek-ai-dsh-client-ui-settings-compaction/model-experience:
   en: 6b7c6f82ab6c8435
-  zh: d13dfcc3691d8e45
+  zh: a2b46aa050af2cdb
 /deepseek-ai-dsh-client-ui-settings-compaction/model-experience/kv-cache-effect:
   en: ca75c51c89c2c9b0
   zh: 6c9e01d76d7ff3c7
@@ -34,4 +34,4 @@
   zh: 2507cc503a0ce961
 /deepseek-ai-dsh-client-ui-settings-compaction/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
-  zh: 4545eda38a068f8d
+  zh: 8ec3e73528ddb1a6

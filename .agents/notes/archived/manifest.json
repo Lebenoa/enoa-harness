@@ -2790,6 +2790,9 @@
     "testing/2026-09-27-web-lane-assertions-name-their-input-state.zh.md": "sha256:44e6485e939cc854b3468a3ce1ba999dc4b15951606acbacea91593405e3e6c0",
     "testing/2026-09-28-detail-close-waits-on-observed-state.i18n.yaml": "sha256:c9b4a6e5c47812f12ed210624beabffe0bfd54fd0b217bb071dccf8942f49be5",
     "testing/2026-09-28-detail-close-waits-on-observed-state.md": "sha256:e2168131bd9c671600b8dcb31c0a96d934f6e5bdb0bd41af542fdcdfce3c182d",
-    "testing/2026-09-28-detail-close-waits-on-observed-state.zh.md": "sha256:8439b884f36c0b594abf2a861cfdcb140acf106f6d4fa462be3243da5fef1fe6"
+    "testing/2026-09-28-detail-close-waits-on-observed-state.zh.md": "sha256:8439b884f36c0b594abf2a861cfdcb140acf106f6d4fa462be3243da5fef1fe6",
+    "testing/2026-06-19-real-api-e2e-ci.i18n.yaml": "sha256:87c88cbae07e5d718a3a2eda56d95a02dad3a1d7848c4405cdde691717b0c71f",
+    "testing/2026-06-19-real-api-e2e-ci.md": "sha256:14cfbf8e6db22ed3b8029085772d8b99eea64f920a647a2e244e08abfd69e7b5",
+    "testing/2026-06-19-real-api-e2e-ci.zh.md": "sha256:692c742a96ecf93e9fd1f4a1c8206b0b408d552cf2ff793c32203787a7033e7b"
   }
 }
