@@ -107,8 +107,12 @@ jobs:
             case "$t" in
               node24-linux-x64)   runner=ubuntu-latest ;;
               node24-linux-arm64) runner=ubuntu-24.04-arm ;;
-              node24-macos-arm64) runner=macos-latest ;;
-              node24-macos-x64)   runner=macos-15-intel ;;
+              # The fork's macOS runners starve (jobs queue 15+ minutes with
+              # no pickup and the run fails), so the macOS exe legs are gated
+              # behind a repository variable like the self-hosted drills;
+              # see FORK-CHANGES.md.
+              node24-macos-arm64) runner=$([[ "${{ vars.DSH_ENABLE_MACOS_EXE == 'true' }}" == 'true' ]] && echo macos-latest || echo skip-disabled) ;;
+              node24-macos-x64)   runner=$([[ "${{ vars.DSH_ENABLE_MACOS_EXE == 'true' }}" == 'true' ]] && echo macos-15-intel || echo skip-disabled) ;;
               node24-win-x64)     runner=windows-2025 ;;
               *)
                 echo "::error::Unknown target '$t'. Supported: node24-linux-x64, node24-linux-arm64, node24-macos-arm64, node24-macos-x64, node24-win-x64."
@@ -117,9 +121,11 @@ jobs:
             esac
             matrix="$(jq -c --arg target "$t" --arg runner "$runner" '. + [{target: $target, runner: $runner}]' <<< "$matrix")"
           done
+          # Drop macOS legs the fork's gate disabled; an empty final matrix
+          # means every requested target was disabled, which is a no-op lane.
+          matrix="$(jq -c '[.[] | select(.runner != "skip-disabled")]' <<< "$matrix")"
           if [ "$matrix" = '[]' ]; then
-            echo "::error::The targets input selected nothing to build."
-            exit 1
+            echo "All requested targets are disabled on this fork; nothing to build."
           fi
           echo "Matrix: $matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
