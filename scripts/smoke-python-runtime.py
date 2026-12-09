@@ -1716,7 +1716,9 @@ def smoke_sdk_profile_plugin(base_url: str) -> None:
             "insert": [{"id": "python-sdk-blackbox-plugin", "name": "dsh-python-blackbox-plugin"}],
         }], indent=2))
 
-        dsh = Path(sysconfig.get_path("scripts")) / ("dsh.exe" if IS_WINDOWS else "dsh")
+        # The fork renames the launcher bin to enoa (FORK-CHANGES.md); the
+        # wheel's project.scripts install enoa, not upstream's dsh.
+        dsh = Path(sysconfig.get_path("scripts")) / ("enoa.exe" if IS_WINDOWS else "enoa")
         environment = {**os.environ, "ENOA_HOME": str(dsh_home)}
         installed = subprocess.run(
             [str(dsh), "plugin", "--profile", "sdk", "add", f"file:{plugin}"],
