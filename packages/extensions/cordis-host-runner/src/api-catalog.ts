@@ -11402,7 +11402,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ServerDraft',
-    declaration: 'export interface ServerDraft {\n    readonly name: string;\n    readonly transport: Transport;\n    readonly url: string;\n    readonly headers: readonly DraftRow[];\n    readonly command: string;\n    readonly args: readonly string[];\n    readonly env: readonly DraftRow[];\n    readonly cwd: string;\n    readonly auth: AuthKind;\n    readonly token: string;\n    readonly tokenRef?: string | undefined;\n    readonly clientId: string;\n    readonly scope: string;\n    readonly toolLoading: ToolLoading;\n}',
+    declaration: 'export interface ServerDraft {\n    readonly name: string;\n    readonly transport: Transport;\n    readonly url: string;\n    readonly headers: readonly DraftRow[];\n    readonly command: string;\n    readonly args: readonly string[];\n    readonly env: readonly DraftRow[];\n    readonly cwd: string;\n    readonly auth: AuthKind;\n    readonly token: string;\n    readonly tokenRef?: string | undefined;\n    readonly clientId: string;\n    readonly scope: string;\n    readonly toolLoading: ToolLoading;\n    readonly shellAccess: boolean;\n}',
   },
   {
     name: 'ServerResponse',
@@ -12490,7 +12490,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'StreamableHttpConfig',
-    declaration: 'export interface StreamableHttpConfig {\n    oauth?: McpOAuthConfig;\n    transport: \'streamable-http\';\n    serverName: string;\n    url: string;\n    headers: Record<string, string>;\n    toolCallTimeoutMs: number;\n    startupTimeoutMs?: number;\n    closeTimeoutMs: number;\n    expandTemplates: boolean;\n    failOnStartupError: boolean;\n    maxInstructionBytes?: number;\n    reconnect?: ReconnectConfig;\n    toolLoading: \'eager\' | \'listed\' | \'dispatch\' | \'search\';\n    shellAccess: boolean;\n    catalogDescriptionMaxLength: number;\n}',
+    declaration: 'export interface StreamableHttpConfig {\n    oauth?: McpOAuthConfig;\n    transport: \'streamable-http\';\n    serverName: string;\n    url: string;\n    headers: Record<string, string>;\n    toolCallTimeoutMs: number;\n    startupTimeoutMs?: number;\n    closeTimeoutMs: number;\n    expandTemplates: boolean;\n    failOnStartupError: boolean;\n    maxInstructionBytes?: number;\n    reconnect?: ReconnectConfig;\n    toolLoading: \'eager\' | \'listed\' | \'dispatch\' | \'search\' | \'shell\';\n    shellAccess: boolean;\n    catalogDescriptionMaxLength: number;\n}',
   },
   {
     name: 'StreamChunk',
@@ -13090,7 +13090,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ToolLoading',
-    declaration: 'export type ToolLoading = \'eager\' | \'listed\' | \'dispatch\';',
+    declaration: 'export type ToolLoading = \'eager\' | \'listed\' | \'dispatch\' | \'shell\';',
   },
   {
     name: 'ToolMessageSource',

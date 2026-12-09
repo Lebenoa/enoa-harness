@@ -3233,7 +3233,7 @@ export interface LspLocalServerConfig {
 ## `@deepseek-ai/dsh-mcp-client`
 
 - `inject`: `tools`
-- `source`: [`packages/mcp/mcp-client/src/index.ts:146`](../packages/mcp/mcp-client/src/index.ts)
+- `source`: [`packages/mcp/mcp-client/src/index.ts:150`](../packages/mcp/mcp-client/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for one stdio or Streamable HTTP MCP server. */
@@ -3272,10 +3272,12 @@ export interface StdioConfig {
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
   /**
-   * dispatch withholds a server's tools and reaches them through one fixed `call` tool;
-   * `search` is a deprecated alias for it. Default `eager`.
+   * `dispatch` withholds a server's tools and reaches them through one fixed `call`
+   * tool (`search` is its deprecated alias); `shell` registers no model-facing tool
+   * at all and reaches the tools only through the shell launchers `shellAccess`
+   * publishes. Default `eager`.
    */
-  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search'
+  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search' | 'shell'
   /** Offer a per-agent launcher directory so a shell command can dispatch a deferred tool. */
   shellAccess: boolean
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
@@ -3313,10 +3315,12 @@ export interface StreamableHttpConfig {
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
   /**
-   * dispatch withholds a server's tools and reaches them through one fixed `call` tool;
-   * `search` is a deprecated alias for it. Default `eager`.
+   * `dispatch` withholds a server's tools and reaches them through one fixed `call`
+   * tool (`search` is its deprecated alias); `shell` registers no model-facing tool
+   * at all and reaches the tools only through the shell launchers `shellAccess`
+   * publishes. Default `eager`.
    */
-  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search'
+  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search' | 'shell'
   /** Offer a per-agent launcher directory so a shell command can dispatch a deferred tool. */
   shellAccess: boolean
   /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
@@ -3401,7 +3405,7 @@ export interface McpManagedServerEntry {
   /** Reconnect policy; the MCP client host validates it, and omission uses the mcp-client defaults. */
   reconnect?: ReconnectConfig
   /** `search` defers a server's tools to its search tool; the model calls them directly. Default `eager`. */
-  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search'
+  toolLoading: 'eager' | 'listed' | 'dispatch' | 'search' | 'shell'
   /** Offer a per-agent launcher directory so a shell command can dispatch a deferred tool. */
   shellAccess: boolean
 }
