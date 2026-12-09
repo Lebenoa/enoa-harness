@@ -253,6 +253,16 @@ def write_profile_patch(
             "config": {"root": str(sessions), "compression": "none"},
         },
         {"id": "session-telemetry-otel", "disabled": True},
+        # The fork's sdk-minimal bundle drops the DeepSeek route family
+        # (FORK-CHANGES.md, provider-agnostic composition), but these smokes
+        # drive provider='deepseek-official' against a mock model. Mount the
+        # auth service and the route explicitly; an override of an unmounted
+        # row is a no-op, so scenarios that patch 'llm-deepseek' config need
+        # the row to exist first.
+        {"insert": [
+            {"id": "deepseek-auth", "name": "@deepseek-ai/dsh-deepseek-auth"},
+            {"id": "llm-deepseek", "name": "@deepseek-ai/dsh-llm-deepseek-api-key"},
+        ]},
         *patches,
     ], indent=2))
     return path
@@ -1470,29 +1480,15 @@ def smoke_sdk_minimal(
         sessions = dsh_home / "sessions"
         patches = ()
         if in_history:
-            patch = root / "in-history.patch.yml"
-            patch.write_text(json.dumps([
-                # The fork's sdk-minimal bundle drops the DeepSeek route rows
-                # (FORK-CHANGES.md, provider-agnostic composition); an
-                # override of an unmounted row is a no-op, so mount the route
-                # explicitly. This smoke drives a mock model, so the route
-                # never leaves the machine; mounting it exercises exactly the
-                # deployment shape the in-history transcript contract belongs to.
-                {"insert": [{
-                    "id": "deepseek-auth",
-                    "name": "@deepseek-ai/dsh-deepseek-auth",
-                }, {
-                    "id": "llm-deepseek",
-                    "name": "@deepseek-ai/dsh-llm-deepseek-api-key",
-                    "config": {"models": [
-                        {"id": "smoke-model", "systemPromptUpdate": "in-history"},
-                    ]},
-                }]},
+            patch = write_profile_patch(root, "in-history.patch.yml", sessions, [
+                {"id": "llm-deepseek", "config": {"models": [
+                    {"id": "smoke-model", "systemPromptUpdate": "in-history"},
+                ]}},
                 {"insert": [{
                     "id": "in-history-prompt",
                     "name": (Path(__file__).resolve().parent / "fixtures/python-sdk-in-history-prompt.mjs").as_uri(),
                 }]},
-            ]))
+            ])
             patches = (str(patch),)
         with DeepSeekHarness(
             provider="deepseek-official",
