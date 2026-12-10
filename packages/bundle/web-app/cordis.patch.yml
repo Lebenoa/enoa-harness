@@ -654,21 +654,14 @@
 - id: plan-mode
   disabled: true
 
-# The token METER stays on the host plane; only the compaction backend that
-# reads it moves. It owns the context-meter projection units, and that table is
-# process-wide, so preset ownership would make the meter a function of which
-# presets happen to be mounted rather than a per-session fact. Same criterion as
-# `tasks` and `goals`; the reasoning has one home in
+# The token METER stays on the host plane, and so does the compaction family
+# that reads it: one host-plane `compaction-basic` serves every preset's
+# sessions (the agent/pre-step dispatch reaches host-plane listeners), so the
+# Plugins page's Compaction card edits the instance that actually compacts.
+# The presets keep their `compaction` realm for per-preset overrides — a preset
+# that must not compact disables the row in its own realm. The meter rationale
+# has one home in
 # `.agents/notes/implemented/architecture/2026-08-10-host-plane-ownership-after-presets.md`.
-
-- id: compaction-basic
-  disabled: true
-
-- id: command-compact
-  disabled: true
-
-- id: tool-result-pruner
-  disabled: true
 
 # The subagent registry and its backends belong in the host composition: browser
 # prompt and interrupt requests share its runtime, and provider names are unique

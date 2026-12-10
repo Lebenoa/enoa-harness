@@ -487,11 +487,19 @@ describe('the shipped Web composition', () => {
       expect(ctx.agentPresets.serviceFor(handle.agent, 'fs')).toBeUndefined()
       expect(ctx.get('fs')?.sandboxMode).toBeDefined()
       expect(handle.agent.ctx.get('fs')?.sandboxMode).toBe(ctx.get('fs')?.sandboxMode)
-      expect(ctx.agentPresets.serviceFor(handle.agent, 'compaction')).toBeDefined()
-      expect(handle.agent.ctx.get('compaction')).toBeUndefined()
+      // Compaction is host-plane (the Plugins page's Compaction card edits the
+      // instance that serves every session), so the agent resolves it like fs.
+      // Cross-fiber service access returns a traced proxy, so identity against
+      // the host instance is asserted through serviceFor (absent) rather than
+      // object identity.
+      expect(ctx.agentPresets.serviceFor(handle.agent, 'compaction')).toBeUndefined()
+      expect(handle.agent.ctx.get('compaction')).toBeDefined()
       expect(ctx.commands.find(handle.agent, 'compact')).toBeDefined()
-      expect(await ctx.commands.execute(handle.agent, '/compact', [], new AbortController().signal))
-        .toMatchObject({ result: { kind: 'success', text: 'No compactable history yet.' } })
+      // The command result carries the host execution context (a Cordis proxy
+      // whose get trap demands inject), so assert fields instead of walking it.
+      const compactEmpty = await ctx.commands.execute(handle.agent, '/compact', [], new AbortController().signal)
+      expect(compactEmpty?.result.kind).toBe('success')
+      expect(compactEmpty?.result.text).toBe('No compactable history yet.')
       expect(handle.agent.session.snapshotEvents().some(event => event.type === 'compaction/start')).toBe(false)
     } finally {
       await handle.dispose()
@@ -603,8 +611,12 @@ describe('the shipped Web composition', () => {
     try {
       expect(await toolNames(ctx, minimal.agent)).toEqual(['bash', 'read_image'])
       expect((await toolNames(ctx, full.agent)).length).toBeGreaterThan(10)
-      expect(ctx.agentPresets.serviceFor(minimal.agent, 'compaction'))
-        .not.toBe(ctx.agentPresets.serviceFor(full.agent, 'compaction'))
+      // Compaction is host-owned: both sessions resolve the host engine
+      // (traced proxies, so ownership is asserted through serviceFor).
+      expect(ctx.agentPresets.serviceFor(minimal.agent, 'compaction')).toBeUndefined()
+      expect(ctx.agentPresets.serviceFor(full.agent, 'compaction')).toBeUndefined()
+      expect(minimal.agent.ctx.get('compaction')).toBeDefined()
+      expect(full.agent.ctx.get('compaction')).toBeDefined()
 
       await minimal.dispose()
 
@@ -714,7 +726,7 @@ describe('the shipped Web composition', () => {
         const standardPrefix = standardPersona.find(section => section.name === 'deployment:persona-prefix')
         expect(standardPrefix?.text).toMatch(/^You are a coding agent powered by the .+ model\.$/u)
         expect(cordisPersona).toEqual(standardPersona.map(section => section.name === 'deployment:persona-prefix'
-          ? { ...section, text: `${section.text} You help the user customize DeepSeek Harness itself.` }
+          ? { ...section, text: `${section.text} You help the user customize Enoa Harness itself.` }
           : section))
         expect(await toolNames(ctx, handle.agent)).toContain('apply_patch')
         const definition = composeEntries([webPatches('Creator persona')])
