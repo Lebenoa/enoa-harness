@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-settings-compaction/README.md
 /:
-  en: 90820bb2e08913ed
-  zh: 1d3d045851868e3b
+  en: ef5e8981ab538e08
+  zh: 5f4b856301efbbe1
 /deepseek-ai-dsh-client-ui-settings-compaction:
   en: 35ede872ad753a15
   zh: 2c6277c653097cc0
 /deepseek-ai-dsh-client-ui-settings-compaction/summary:
-  en: 1f6b9b401bf8600a
-  zh: a61200df5b35bdc8
+  en: cd8fc55c534da037
+  zh: d9f3a7a6c8f6777f
 /deepseek-ai-dsh-client-ui-settings-compaction/table-of-contents:
   en: d152484eb41ac6b4
   zh: 04a5f0e608dca170
 /deepseek-ai-dsh-client-ui-settings-compaction/use-this-package:
-  en: 9b1bcc4aae82635d
-  zh: 3d0d1d098ca353e7
+  en: 3c815b1ae42db13f
+  zh: 3592bb4733337453
 /deepseek-ai-dsh-client-ui-settings-compaction/understand-the-implementation:
-  en: 001df81c52a3071e
-  zh: b513cca547dca9c4
+  en: 6fb2bb5f03708665
+  zh: e20d262370535146
 /deepseek-ai-dsh-client-ui-settings-compaction/further-exploration:
   en: 7ecdaf6b299ffe68
   zh: 3aa11cd6b465d490
@@ -30,8 +30,8 @@
   en: ca75c51c89c2c9b0
   zh: 6c9e01d76d7ff3c7
 /deepseek-ai-dsh-client-ui-settings-compaction/known-limitations-and-deferred-work:
-  en: 7f6c832e1d7ab8a2
-  zh: 2507cc503a0ce961
+  en: dc1775ddc1b90175
+  zh: 2dc367b1fd0fa781
 /deepseek-ai-dsh-client-ui-settings-compaction/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 8ec3e73528ddb1a6

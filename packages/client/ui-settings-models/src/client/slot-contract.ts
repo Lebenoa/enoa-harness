@@ -1,5 +1,5 @@
 /**
- * Models-page extension slots — the two seats through which a plugin
+ * Models-page extension slots — the seats through which a plugin
  * distributed outside this repository adds UI to the Models settings section
  * without editing it.
  *
@@ -20,7 +20,7 @@
  */
 
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ProviderDirectoryEntry } from './store.ts'
+import type { ProviderDirectoryEntry, ProviderModelChoice, ProviderModelGroup } from './store.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
@@ -33,11 +33,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      * area renders nothing.
      */
     'settings.models.provider-card': { kind: 'keyed'; scope: 'root'; owner: ProviderCardExtrasOwnerProps }
+    /** Provider-specific extension inside its saved or first-run setup card. */
+    'settings.models.provider-policies': { kind: 'list'; scope: 'root'; owner: ProviderPoliciesOwnerProps }
     /** Optional account login choice before the credential editor. */
     'settings.models.sign-in': { kind: 'single'; scope: 'root'; owner: { complete: () => void; useApiKey: () => void } }
     /**
-     * Ordered extension area after the provider rows and the add controls.
-     * Without a registrant the area renders nothing.
+     * Ordered extension area after the provider rows and add controls. The
+     * section supplies its current provider/model catalog for editors that
+     * configure route-specific settings. Without a registrant it renders nothing.
      */
     'settings.models.footer': { kind: 'list'; scope: 'root'; owner: ModelsFooterOwnerProps }
   }
@@ -53,8 +56,18 @@ export interface ProviderCardExtrasOwnerProps {
   keyConfigured: boolean
 }
 
+/** Current provider and model choices passed to its inline settings extension. */
+export interface ProviderPoliciesOwnerProps {
+  /** Stable provider route id. */
+  provider: string
+  /** Localized provider name used to identify each expanded field group. */
+  providerName: string
+  /** Installed catalog and configured profile model suggestions. */
+  models: readonly ProviderModelChoice[]
+}
+
 /** Owner share of the footer area (the section supplies nothing). */
 export interface ModelsFooterOwnerProps {
-  /** Marker field: footer owner props are intentionally empty. */
-  children?: never
+  /** Current installed and configured model choices, grouped by route. */
+  modelGroups: readonly ProviderModelGroup[]
 }

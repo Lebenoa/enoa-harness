@@ -22,7 +22,8 @@ import { createSettingsSchemaOperations } from './schema-operations.ts'
 import { en, ja, es, fr, de, ru, pt, zh, type ModelsKey } from './locales.ts'
 
 export type { ModelsSectionInjected, ModelsSectionProps } from './ModelsSection.tsx'
-export type { ModelsFooterOwnerProps, ProviderCardExtrasOwnerProps } from './slot-contract.ts'
+export type { ModelsFooterOwnerProps, ProviderCardExtrasOwnerProps, ProviderPoliciesOwnerProps } from './slot-contract.ts'
+export type { ProviderModelChoice, ProviderModelGroup } from './store.ts'
 export type { ModelsKey } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -114,6 +115,7 @@ export function apply(ctx: ClientContext): void {
     inject: injected,
     children: {
       'settings.models.provider-card': { kind: 'keyed', scope: 'root' },
+      'settings.models.provider-policies': { kind: 'list', scope: 'root' },
       'settings.models.footer': { kind: 'list', scope: 'root' },
     },
   }, ModelsSection))

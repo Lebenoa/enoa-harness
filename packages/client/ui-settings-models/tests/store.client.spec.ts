@@ -107,6 +107,7 @@ const NAMESPACES = [
 
 function api(overrides: {
   accountAvailable?: boolean
+  catalog?: () => Promise<RemoteAnswer<{ groups: { id: string; models: { id: string; name: string }[] }[] }>>
   providers?: () => Promise<RpcResponse<{ providers: typeof DIRECTORY }>>
   describeSettings?: () => Promise<RemoteAnswer<{ writable: boolean; hasDocument: boolean; namespaces: SettingsNamespaceView[] }>>
   describeCredentials?: (refs: readonly string[]) => Promise<RemoteAnswer<Record<string, unknown>>>
@@ -131,8 +132,8 @@ function api(overrides: {
       : remoteFail(response.result.error.message)
   }
   const face = {
-    models: { catalog: async () => remoteOk({ groups: overrides.accountAvailable
-      ? [{ id: 'deepseek-account', models: [{ id: 'deepseek-flash' }] }] : [] }) },
+    models: { catalog: overrides.catalog ?? (async () => remoteOk({ groups: overrides.accountAvailable
+      ? [{ id: 'deepseek-account', models: [{ id: 'deepseek-flash', name: 'DeepSeek Flash' }] }] : [] })) },
     llm: {
       listProviders: () => mapProviderBatch(rows => rows
         .filter(row => row.active)
@@ -164,6 +165,69 @@ function api(overrides: {
 }
 
 describe('ModelsSettingsStore', () => {
+  it('joins catalog and profile model suggestions per route, skipping malformed entries', async () => {
+    const openai = {
+      apiKeyEnv: 'OPENAI_API_KEY',
+      models: [
+        { id: 'openai-test-model', name: 'OpenAI Test Model' },
+        null,
+        'not-an-object',
+        { id: '', name: 'blank' },
+        { id: 'override-id', name: 'Overridden Name' },
+      ],
+      modelOverrides: { 'override-id': { maxTokens: 64 }, 'only-override': { maxTokens: 32 } },
+    }
+    const piAi = {
+      ...NAMESPACES[2]!,
+      value: { providers: { openai } },
+      user: { providers: { openai } },
+    }
+    const { ctx, mirror } = api({
+      catalog: async () => remoteOk({
+        groups: [{
+          id: 'deepseek-official',
+          models: [
+            { id: 'deepseek-v4-flash', name: 'DeepSeek-V4-Flash' },
+            { id: 'unnamed', name: '' },
+          ],
+        }],
+      }),
+      describeSettings: async () => remoteOk({
+        writable: true, hasDocument: false, namespaces: [NAMESPACES[0]!, NAMESPACES[1]!, piAi],
+      }),
+    })
+    const store = new ModelsSettingsStore(ctx, settingsSchema, mirror)
+    await store.load()
+    const groups = new Map(store.store.getSnapshot().modelGroups.map(group => [group.provider, group.models]))
+    expect(groups.get('deepseek-official')).toEqual([
+      { id: 'deepseek-v4-flash', name: 'DeepSeek-V4-Flash' },
+      { id: 'unnamed', name: 'unnamed' },
+    ])
+    expect(groups.get('openai')?.map(model => model.id)).toEqual(['openai-test-model', 'override-id', 'only-override'])
+    expect(groups.get('openai')?.[1]).toEqual({ id: 'override-id', name: 'Overridden Name' })
+    expect(groups.get('openai')?.[2]).toEqual({ id: 'only-override', name: 'only-override' })
+  })
+
+  it('keeps the page ready when the model catalog is unavailable', async () => {
+    const { ctx, mirror } = api({
+      catalog: async () => remoteFail('catalog unavailable'),
+    })
+    const store = new ModelsSettingsStore(ctx, settingsSchema, mirror)
+    await store.load()
+    const state = store.store.getSnapshot()
+    expect(state.status).toBe('ready')
+    expect(state.modelGroups.every(group => group.models.length === 0)).toBe(true)
+  })
+
+  it('keeps the page ready when the model catalog rejects', async () => {
+    const { ctx, mirror } = api({
+      catalog: async () => { throw new Error('transport') },
+    })
+    const store = new ModelsSettingsStore(ctx, settingsSchema, mirror)
+    await store.load()
+    expect(store.store.getSnapshot().status).toBe('ready')
+  })
+
   it('describes native variables without exposing secret values and respects the 64-reference limit', async () => {
     const providers = Array.from({ length: 65 }, (_, index) => ({
       provider: `fixture-${index}`, displayName: 'fixture', settingsNs: 'llm-pi-ai', settingsPath: ['providers', `fixture-${index}`], active: false,

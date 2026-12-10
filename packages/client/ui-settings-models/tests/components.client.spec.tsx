@@ -88,9 +88,17 @@ const PiAiProfile = Schema.object({
   baseURL: Schema.string(),
   reasoning: Schema.union(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']),
   headers: Schema.dict(Schema.string()),
+  models: Schema.array(Schema.object({ id: Schema.string().required(), name: Schema.string() })),
 })
 
-const PiAiConfig = Schema.object({ providers: Schema.dict(PiAiProfile) })
+const PiAiPolicyProfile = Schema.object({
+  apiKeyEnv: Schema.string().role('credential-ref'),
+  api: Schema.union(['openai-completions', 'openai-responses', 'anthropic-messages']),
+  baseURL: Schema.string(),
+  reasoning: Schema.union(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']),
+  headers: Schema.dict(Schema.string()),
+  models: Schema.array(Schema.object({ id: Schema.string().required(), name: Schema.string() })),
+})
 
 const DeepSeekConfig = Schema.object({
   apiKeyEnv: Schema.string().role('credential-ref'),
@@ -160,9 +168,14 @@ function wireNamespaces(): SettingsNamespaceView[] {
     },
     {
       ns: 'llm-pi-ai',
-      schema: JSON.parse(JSON.stringify(PiAiConfig.toJSON())) as JsonValue,
-      value: { providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://proxy', headers: { 'X-Team': 'a' } }, zombie: {} } },
-      user: { providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://proxy', headers: { 'X-Team': 'a' } }, zombie: {} } },
+      schema: JSON.parse(JSON.stringify(Schema.object({ providers: Schema.dict(PiAiPolicyProfile) }).toJSON())) as JsonValue,
+      value: {
+        providers: {
+          openai: { apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://proxy', headers: { 'X-Team': 'a' }, models: [{ id: 'openai-test-model', name: 'OpenAI Test Model' }] },
+          zombie: {},
+        },
+      },
+      user: { providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://proxy', headers: { 'X-Team': 'a' }, models: [{ id: 'openai-test-model', name: 'OpenAI Test Model' }] }, zombie: {} } },
       autoGenerate: true, applies: 'live',
       secrets: [],
       revision: 0,
@@ -281,7 +294,10 @@ function ctxWith(face: object): PageContext {
   const existing = contexts.get(face)
   if (existing !== undefined) return existing
   const ctx = Object.assign(new Context(), { remote: { ...face,
-    models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
+    models: {
+      catalog: async () => ({ ok: true, value: { groups: [] } }),
+      initializeDefaultModel: async () => ({ ok: true, value: undefined }),
+    },
   } })
   contexts.set(face, ctx)
   return ctx
@@ -821,10 +837,14 @@ describe('ModelsSection', () => {
     expect(cards).toContainEqual(['deepseek-official', true, false, 'llm-deepseek'])
     // A pi-ai provider row is a namespace of its own, and its card goes to the same registrant as a dict route's.
     expect(cards).toContainEqual(['team-gateway', true, false, 'llm-pi-ai'])
-    // The footer seat renders once below the rows and the add controls.
-    expect(renderSlot.mock.calls.filter(call => call[0] === 'settings.models.footer')).toEqual([
-      ['settings.models.footer', {}],
-    ])
+    const policies = renderSlot.mock.calls.filter(call => call[0] === 'settings.models.provider-policies')
+    expect(policies).toContainEqual(['settings.models.provider-policies', {
+      provider: 'openai', providerName: 'openai', models: [{ id: 'openai-test-model', name: 'OpenAI Test Model' }],
+    }])
+    expect(policies).toContainEqual(['settings.models.provider-policies', {
+      provider: 'deepseek-official', providerName: 'DeepSeek',
+      models: DEFAULT_DEEPSEEK_MODELS.map(model => ({ id: model.id, name: model.name })),
+    }])
   })
 
   it('dispatches the provider-card seat inside the first-run setup card', async () => {

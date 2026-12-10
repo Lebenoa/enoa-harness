@@ -11,6 +11,7 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {
   CredentialInfo, LlmConfigurableProvider, LlmNativeAuth, LlmProviderInfo, SettingsNamespaceView,
 } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SettingsDescribeFace } from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -133,6 +134,19 @@ export interface ProviderRow {
   credentialChecks?: Readonly<Record<string, CredentialInfo>>
 }
 
+/** Model ids already configured on one route; the settings editor may add other ids too. */
+export interface ProviderModelChoice {
+  readonly id: string
+  readonly name: string
+}
+
+/** A route and model choices rendered by extensions below the provider rows. */
+export interface ProviderModelGroup {
+  readonly provider: string
+  readonly displayName: string
+  readonly models: readonly ProviderModelChoice[]
+}
+
 /** Page snapshot. */
 export interface ModelsSettingsState {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -146,6 +160,8 @@ export interface ModelsSettingsState {
   rows: readonly ProviderRow[]
   /** Namespace views by ns, for the editor's schema/layers/secrets. */
   namespaces: ReadonlyMap<string, SettingsNamespaceView>
+  /** Model choices from route profiles and the live provider catalog. */
+  modelGroups: readonly ProviderModelGroup[]
 }
 
 /**
@@ -221,7 +237,7 @@ function apiKeyEnvOf(
 export class ModelsSettingsStore {
   /** The snapshot the section renders from (uSES-safe store). */
   readonly store: SnapshotStore<ModelsSettingsState> = createSnapshotStore<ModelsSettingsState>({
-    status: 'idle', error: null, credentialError: null, writable: false, rows: [], namespaces: new Map(),
+    status: 'idle', error: null, credentialError: null, writable: false, rows: [], namespaces: new Map(), modelGroups: [],
   })
 
   /** Latest load wins; an older response never overwrites a newer one. */
@@ -265,10 +281,13 @@ export class ModelsSettingsStore {
   /** Publish one joined answer; stale answers leave the current refresh in charge. */
   private async read(generation: number): Promise<void> {
     this.store.update((s) => { s.status = 'loading'; s.error = null })
-    const [registered, declared] = await Promise.all([
+    const catalogPromise: Promise<ModelCatalog | undefined> = this.ctx.remote.models.catalog()
+      .then(answer => answer.ok ? answer.value : undefined, () => undefined)
+    const [registered, declared, , catalog] = await Promise.all([
       this.ctx.remote.llm.listProviders(),
       this.ctx.remote.llm.listConfigurableProviders(),
       this.describeFace.ensure(),
+      catalogPromise,
     ])
     if (generation !== this.generation) return
     if (!registered.ok) { this.failLoad(registered.error.message); return }
@@ -301,11 +320,43 @@ export class ModelsSettingsStore {
         credential: undefined,
       }
     })
+    const modelGroups: ProviderModelGroup[] = rows.map((row) => {
+      const namespace = namespaces.get(row.entry.settingsNs)
+      const profile = namespace === undefined ? undefined : this.schema.getPath(namespace.value, row.entry.settingsPath)
+      const choices = new Map<string, ProviderModelChoice>()
+      const catalogGroup = catalog?.groups.find(group => group.id === row.entry.provider)
+      for (const model of catalogGroup?.models ?? []) {
+        choices.set(model.id, { id: model.id, name: model.name || model.id })
+      }
+      const modelPath = [...row.entry.settingsPath, 'models']
+      const modelsProfile = namespace === undefined ? undefined : this.schema.getPath(namespace.value, modelPath)
+      const modelRows = Array.isArray(modelsProfile) ? modelsProfile : undefined
+      if (Array.isArray(modelRows)) {
+        for (const candidate of modelRows) {
+          if (candidate === null || typeof candidate !== 'object' || Array.isArray(candidate)) continue
+          const model = candidate as { id?: unknown; name?: unknown }
+          if (typeof model.id !== 'string' || model.id.length === 0) continue
+          choices.set(model.id, { id: model.id, name: typeof model.name === 'string' && model.name.length > 0 ? model.name : model.id })
+        }
+      }
+      const policyProfile = profile
+      if (policyProfile !== null && typeof policyProfile === 'object' && !Array.isArray(policyProfile)) {
+        const fields = policyProfile as { modelOverrides?: unknown }
+        if (fields.modelOverrides !== null && typeof fields.modelOverrides === 'object' && !Array.isArray(fields.modelOverrides)) {
+          for (const modelId of Object.keys(fields.modelOverrides)) {
+            if (!choices.has(modelId)) choices.set(modelId, { id: modelId, name: modelId })
+          }
+        }
+      }
+      return {
+        provider: row.entry.provider,
+        displayName: row.entry.displayName,
+        models: [...choices.values()],
+      }
+    })
     if (rows.some(row => row.entry.provider === 'deepseek-account')) {
-      const catalog = await this.ctx.remote.models.catalog()
       for (const row of rows) {
-        if (row.entry.provider === 'deepseek-account') row.accountAvailable = catalog.ok
-          && catalog.value.groups.some(group => group.id === 'deepseek-account' && group.models.length > 0)
+        if (row.entry.provider === 'deepseek-account') row.accountAvailable = catalog?.groups.some(group => group.id === 'deepseek-account' && group.models.length > 0) === true
       }
     }
     const refs = [...new Set(rows.filter(row => row.entry.provider !== 'deepseek-account').flatMap(row =>
@@ -345,6 +396,7 @@ export class ModelsSettingsStore {
         }
       })
       s.namespaces = namespaces
+      s.modelGroups = modelGroups
     })
   }
 

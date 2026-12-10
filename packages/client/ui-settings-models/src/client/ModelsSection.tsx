@@ -62,7 +62,7 @@ export interface ModelsSectionInjected {
 type AddMode = 'catalog' | 'custom'
 
 /** The child slots this section declares and dispatches (see ./slot-contract.ts). */
-type ModelsChildSlots = 'settings.models.provider-card' | 'settings.models.footer'
+type ModelsChildSlots = 'settings.models.provider-card' | 'settings.models.provider-policies' | 'settings.models.footer'
 
 /** The child-slot dispatch function the renderer binds for the section. */
 type ModelsRenderSlot = PropsRenderSlots<ModelsChildSlots>['renderSlot']
@@ -496,6 +496,12 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
             return (
               <li key={row.entry.provider} className={styles['setupCard']}>
                 {error}
+                {renderSlot('settings.models.provider-policies', {
+                  provider: row.entry.provider,
+                  providerName: row.entry.displayName,
+                  /* v8 ignore next -- modelGroups covers every joined provider row */
+                  models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
+                })}
                 {renderSlot(
                   'settings.models.provider-card',
                   { provider: row.entry, configured: row.configured, keyConfigured: keyConfiguredOf(row) },
@@ -612,6 +618,12 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                 { provider: row.entry, configured: row.configured, keyConfigured: keyConfiguredOf(row) },
                 { entryKey: row.adapterNs },
               )}
+              {renderSlot('settings.models.provider-policies', {
+                provider: row.entry.provider,
+                providerName: row.entry.displayName,
+                /* v8 ignore next -- modelGroups covers every joined provider row */
+                models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
+              })}
               {open
                 ? renderProviderEditor({
                   target,
@@ -768,7 +780,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
           </div>
         )}
       </div>
-      {renderSlot('settings.models.footer', {})}
+      {renderSlot('settings.models.footer', { modelGroups: state.modelGroups })}
       <Modal
         open={deleteTarget !== undefined}
         onClose={closeDelete}

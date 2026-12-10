@@ -26,7 +26,10 @@ async function bench(served?: string[]) {
   const describeSettings = vi.fn(() => Promise.resolve(served === undefined
     ? { ok: false, error: new RemoteError('gateway/internal', 'no provider', {}) }
     : { ok: true, value: { writable: true, hasDocument: true, namespaces: served.map(ns => view(ns)) } }))
-  const remote = new TestRemote(ctx, { settings: { describe: describeSettings } })
+  const remote = new TestRemote(ctx, {
+    settings: { describe: describeSettings },
+    models: { catalog: async () => ({ ok: true, value: { groups: [] } }) },
+  })
   await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
   return { ctx, slots: ctx.get('slots') as SlotRegistry, describeSettings, remote }
 }
@@ -35,7 +38,14 @@ async function bench(served?: string[]) {
 function declareRoot(slots: SlotRegistry): () => void {
   return slots.register({
     name: 'root',
-    children: { 'plugins.item': { kind: 'list', scope: 'root' } },
+    children: { 'plugins.item': { kind: 'list', scope: 'root' }, 'settings.section': { kind: 'list', scope: 'root' } },
+  } as never, () => null)
+}
+
+/** Declare the provider policy extension owned by the Models section. */
+function declareModelPolicies(slots: SlotRegistry): () => void {
+  return slots.register({
+    name: 'settings.section', id: 'models', children: { 'settings.models.provider-policies': { kind: 'list', scope: 'root' } },
   } as never, () => null)
 }
 
@@ -51,6 +61,7 @@ describe('ui-settings-compaction apply', () => {
   it('registers the page while the Host serves the namespace, titled in the active locale', async () => {
     const { ctx, slots } = await bench(['compaction-basic', 'shell'])
     declareRoot(slots)
+    declareModelPolicies(slots)
 
     await ctx.plugin({ inject: [...inject], apply }).await()
 
@@ -61,11 +72,17 @@ describe('ui-settings-compaction apply', () => {
     expect(entry.locale).toBe(NS)
     const face = (entry.inject as () => Pick<CompactionCardFace, 'hooks'>)()
     expect(Object.keys(face.hooks)).toEqual(['compactionCard'])
+    const policies = slots.entries('settings.models.provider-policies')[0]!
+    expect(policies.options).toMatchObject({ id: 'compaction-model-policies', order: 10 })
+    expect(policies.locale).toBe(NS)
+    const policiesFace = (policies.inject as () => Pick<import('../src/client/index.ts').CompactionModelPoliciesFace, 'hooks'>)()
+    expect(Object.keys(policiesFace.hooks)).toEqual(['policies'])
   })
 
   it('registers nothing while the namespace is not served, and withdraws the page when the Host stops serving it', async () => {
     const { ctx, slots, describeSettings, remote } = await bench(['shell'])
     declareRoot(slots)
+    declareModelPolicies(slots)
     await ctx.plugin({ inject: [...inject], apply }).await()
     await vi.waitFor(() => { expect(describeSettings).toHaveBeenCalled() })
     expect(slots.entries('plugins.item')).toHaveLength(0)
@@ -84,6 +101,7 @@ describe('ui-settings-compaction apply', () => {
   it('collapses the page on teardown', async () => {
     const { ctx, slots } = await bench(['compaction-basic'])
     declareRoot(slots)
+    declareModelPolicies(slots)
     const fiber = ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
     await vi.waitFor(() => { expect(slots.entries('plugins.item')).toHaveLength(1) })

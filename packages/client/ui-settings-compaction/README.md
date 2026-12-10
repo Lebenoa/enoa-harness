@@ -1,5 +1,5 @@
 ---
-description: "Settings page of the context compaction backend on the enoa web client's Plugins page: pressure, retention, and retry tuning of the compaction-basic namespace."
+description: "Settings for global and exact-model context compaction policies on the enoa web client's Plugins and Models pages."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Open **Plugins** in the sidebar and select **Context compaction** in the Official group to tune when the compaction backend condenses conversation history: the pressure threshold and headroom, how much recent tail stays verbatim, the summary output cap, and the retry counts. The page stages what is typed and writes it only on save, marks a value the user overrode, and offers to reset it to the deployment's default. The page exists while the Host serves the `compaction-basic` namespace.
+Open **Plugins** and select **Context compaction** to edit global pressure, retention, summary-output, and retry settings. In **Settings → Models**, open a provider card to edit exact model overrides. Both editors stage changes until Save; failed or invalid drafts remain visible, and reset restores the composition defaults. The pages appear while the Host serves the `compaction-basic` namespace.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Open **Plugins** in the sidebar and select **Context compaction** in the Officia
 <a id="use-this-package"></a>
 ## Use this package
 
-The **Context compaction** card in the Official group opens the page. **Pressure threshold** and **Headroom** decide when compaction begins; **Retained tail** keeps the recent conversation verbatim as a fraction or an absolute token budget; **Summary output cap** bounds the auxiliary summarization request; **Pressure retries** and **Overflow retries** bound the extra condensation attempts. Each field renders its effective value, and once overridden carries an **Overridden** badge with **Reset to default** beside it. Nothing is written until **Save**; leaving the page drops the draft, an empty field saves as a reset, and text that is not a number blocks the save and says so under the field. A save takes effect on the running backend without remounting it.
+The **Context compaction** card in the Official group owns the global policy. **Settings → Models** owns exact provider/model overrides. Expand a model row to edit pressure threshold, headroom, retained tail, summary route and output cap, or retry counts. Empty fields inherit the global policy. Save writes one provider's complete model-policy set; a failed save leaves the draft in place, and individual field resets clear only that override.
 
 -----
 
@@ -35,7 +35,7 @@ The **Context compaction** card in the Official group opens the page. **Pressure
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for. The browser half binds the `compaction-basic` namespace through `ctx.configForms.get`, keeps the staged form in `CompactionCardController` over the shared `SettingsFormModel` of `ui-primitives`, and registers `CompactionCard` into the Plugins page's `plugins.item` slot through `ctx.configForms.whileServed`. The page's copy lives in this package's `settings.compaction` dictionary.
+The browser half shares one `configForms` scope between the Plugins card and the Models provider-card extension. `CompactionModelPoliciesController` stages one provider at a time and replaces the volatile `modelPolicies` array in one mutation, preserving composition and user rows owned by other providers. Field reset restores a composition value when present and otherwise removes that field from the user override. The Models page supplies model ids from the installed catalog and configured provider profiles; an id can also be entered directly. Both components register through Slots and share the package's `settings.compaction` dictionary.
 
 </details>
 
@@ -64,7 +64,8 @@ None; this package neither assembles nor sends a provider request.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Top-level policy only** — the per-model `modelPolicies` table and the `auto` switch stay cordis.yml composition concerns and have no field here; changing them reloads the backend.
+- **Automatic compaction switch** — `auto` remains a cordis.yml composition setting because changing it reloads the backend.
+- **Catalog suggestions** — model IDs are suggestions, not validation. The backend matches the exact provider/model pair and accepts IDs absent from the current catalog.
 
 <a id="dev-note"></a>
 ### Dev Note
