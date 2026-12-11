@@ -588,9 +588,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                     probeBlocked={keyRemoval !== undefined ? 'keyRemovePending' : shownKeyFailure}
                     operations={operations}
                     onBusyChange={setListBusy}
+                    tail={props.catalogTail}
                   />
                 )}
-              {props.catalogTail}
               <FoldSection title={t('customized')} open={customizedOpen} onToggle={setCustomizedOpen}>
                 {/* The name and the protocol are the create card's two remaining
                     profile fields; a route the adapter ships defaults both from
