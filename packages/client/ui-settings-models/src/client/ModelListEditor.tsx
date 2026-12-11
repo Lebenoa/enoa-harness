@@ -114,7 +114,7 @@ export interface ModelListEditorProps {
   /** Disable every control (read-only deployment or a pending write). */
   disabled: boolean
   /**
-   * Content rendered directly after the model rows and their add control,
+   * Content rendered directly after the model rows, before the add control,
    * inside the same card. The provider editor places its per-model extension
    * seat here; the list itself only positions what it is given.
    */
@@ -467,6 +467,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
           />
         ))}
       </AnimatedRows>
+      {props.tail}
       <button
         type="button"
         className={styles['addModelButton']}
@@ -476,7 +477,6 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
         <IconPlusOutlineRegular size={14} />
         {t('addModel')}
       </button>
-      {props.tail}
       <Modal
         open={candidates !== undefined}
         onClose={closePicker}
