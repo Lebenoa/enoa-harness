@@ -59,7 +59,7 @@ export interface CompactionModelPoliciesState {
 
 /** Narrow callbacks injected into the Models slot. */
 export interface CompactionModelPoliciesActions {
-  readonly add: (provider: string) => void
+  readonly add: (provider: string, model?: string) => void
   readonly edit: (provider: string, key: number, field: CompactionModelPolicyField, text: string) => void
   readonly resetField: (provider: string, key: number, field: CompactionModelPolicyField) => void
   readonly toggle: (provider: string, key: number) => void
@@ -299,7 +299,7 @@ export class CompactionModelPoliciesController {
   face(): CompactionModelPoliciesFace {
     return {
       hooks: { policies: this.store },
-      add: (provider) => { this.add(provider) },
+      add: (provider, model) => { this.add(provider, model) },
       edit: (provider, key, field, value) => { this.edit(provider, key, field, value) },
       resetField: (provider, key, field) => { this.resetField(provider, key, field) },
       toggle: (provider, key) => { this.toggle(provider, key) },
@@ -379,9 +379,9 @@ export class CompactionModelPoliciesController {
     this.failed.delete(provider)
   }
 
-  private add(provider: string): void {
+  private add(provider: string, model = ''): void {
     const rows = [...this.begin(provider), {
-      key: this.nextKey++, provider, model: '', thresholdRatio: '', headroomTokens: '', retainRatio: '', retainTokens: '',
+      key: this.nextKey++, provider, model, thresholdRatio: '', headroomTokens: '', retainRatio: '', retainTokens: '',
       summarizationProvider: '', summarizationModel: '', maxTokens: '', compactionRetries: '', maxOverflowRetries: '',
       overridden: false, fieldOverrides: [], open: true,
       composition: false,

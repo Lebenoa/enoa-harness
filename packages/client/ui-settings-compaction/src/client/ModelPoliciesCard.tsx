@@ -17,12 +17,93 @@ export type ModelPoliciesCardProps = PropsRuntime<'settings.models.provider-poli
 
 type ModelPoliciesLocale = CompactionSettingsLocaleKey
 
+/** Props of the per-model seat rendered inside one expanded model row. */
+export interface ModelPolicyFieldsProps {
+  /** The model id whose row hosts this seat. */
+  model: string
+  /** Shared state and actions; the host row already knows its provider. */
+  usePolicies: ModelPoliciesCardProps['usePolicies']
+  t: ModelPoliciesCardProps['t']
+  /** Field-level actions; the provider-scoped save/discard/reset stay on the provider card. */
+  actions: Pick<CompactionModelPoliciesFace, 'edit' | 'resetField'>
+  writable: boolean
+  ready: boolean
+}
+
+/**
+ * One model's compaction-policy fields inside its expanded row: the row owns
+ * the model id, so no picker is shown — an absent override stages one whose
+ * save writes it, and a reset returns the row to inheritance.
+ */
+export function ModelPolicyFields(
+  { model, provider, providerName, usePolicies, t, actions, writable, ready }: ModelPolicyFieldsProps & ProviderPoliciesOwnerProps,
+): ReactNode {
+  const state = usePolicies(snapshot => snapshot)
+  const row = state.rows.find(candidate => candidate.provider === provider && candidate.model === model)
+  if (row === undefined) return null
+  const { edit, resetField } = actions
+  const saving = state.savingProviders.includes(provider)
+  const failed = state.failedProviders.includes(provider)
+  const editField = useCallback((key: number, field: CompactionModelPolicyField) => (text: string): void => {
+    edit(provider, key, field, text)
+  }, [edit, provider])
+  const resetRowField = useCallback((key: number, field: CompactionModelPolicyField) => (): void => {
+    resetField(provider, key, field)
+  }, [provider, resetField])
+  return (
+    <div className={styles['section']} data-model-policy-fields>
+      <fieldset className={styles['policyFields']}>
+        <legend>{`${providerName} · ${model} · ${t('modelPoliciesTitle')}`}</legend>
+        {renderNumberField(row, 'thresholdRatio', t, editField, resetRowField, writable, saving, 0, providerName, model)}
+        {renderNumberField(row, 'headroomTokens', t, editField, resetRowField, writable, saving, 0, providerName, model)}
+        {renderNumberField(row, 'retainRatio', t, editField, resetRowField, writable, saving, 0, providerName, model)}
+        {renderNumberField(row, 'retainTokens', t, editField, resetRowField, writable, saving, 0, providerName, model)}
+        {renderNumberField(row, 'maxTokens', t, editField, resetRowField, writable, saving, 0, providerName, model)}
+        {renderNumberField(row, 'compactionRetries', t, editField, resetRowField, writable, saving, 0, providerName, model)}
+        {renderNumberField(row, 'maxOverflowRetries', t, editField, resetRowField, writable, saving, 0, providerName, model)}
+        <label className={styles['field']}>
+          <span>{t('modelPolicySummaryProvider')}</span>
+          {row.fieldOverrides.includes('summarizationProvider')
+            ? <button type="button" className={styles['fieldReset']} disabled={!ready || saving}
+              onClick={() => { resetField(provider, row.key, 'summarizationProvider') }}>{t('modelPolicyFieldReset')}</button>
+            : null}
+          <input aria-label={`${providerName} · ${model} · ${t('modelPolicySummaryProvider')}`} value={row.summarizationProvider} disabled={!ready || saving}
+            onChange={(event) => { edit(provider, row.key, 'summarizationProvider', event.target.value) }} />
+        </label>
+        <label className={styles['field']}>
+          <span>{t('modelPolicySummaryModel')}</span>
+          {row.fieldOverrides.includes('summarizationModel')
+            ? <button type="button" className={styles['fieldReset']} disabled={!ready || saving}
+              onClick={() => { resetField(provider, row.key, 'summarizationModel') }}>{t('modelPolicyFieldReset')}</button>
+            : null}
+          <input aria-label={`${providerName} · ${model} · ${t('modelPolicySummaryModel')}`} value={row.summarizationModel} disabled={!ready || saving}
+            onChange={(event) => { edit(provider, row.key, 'summarizationModel', event.target.value) }} />
+        </label>
+      </fieldset>
+      {failed ? <p className={styles['error']} role="alert">{t('modelPolicySaveFailed')}</p> : null}
+    </div>
+  )
+}
+
 /** One provider's expandable per-model compaction policy editor. */
 export function ModelPoliciesCard(props: ModelPoliciesCardProps): ReactNode {
   const { provider, models, t, add, edit, resetField, toggle, remove, save, discard, reset } = props
   const state = props.usePolicies(snapshot => snapshot)
   const providerRows = state.rows.filter(row => row.provider === provider)
   const { providerName } = props
+  // A model-scoped occurrence renders just that model's fields inside its
+  // expanded row; the provider-level card below keeps its own picker.
+  if (props.model !== undefined) {
+    return (
+      <ModelPolicyFields
+        {...props}
+        model={props.model}
+        actions={{ edit, resetField }}
+        writable={state.writable}
+        ready={state.ready}
+      />
+    )
+  }
   const dirty = state.dirtyProviders.includes(provider)
   const invalid = state.invalidProviders.includes(provider)
   const saving = state.savingProviders.includes(provider)

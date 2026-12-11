@@ -108,6 +108,11 @@ export interface ProviderEditorProps {
    * places it, so an absent registrant adds nothing.
    */
   catalogTail?: ReactNode
+  /**
+   * Per-model extension content: called with each expanded row's drafted id,
+   * rendering inside that row under its reasoning levels.
+   */
+  modelTail?: (modelId: string) => ReactNode
   /** Require a newly entered credential before this editor can submit. */
   credentialRequired?: boolean
   /** Give the credential field initial focus when this editor mounts. */
@@ -589,6 +594,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                     operations={operations}
                     onBusyChange={setListBusy}
                     tail={props.catalogTail}
+                    rowTail={props.modelTail}
                   />
                 )}
               <FoldSection title={t('customized')} open={customizedOpen} onToggle={setCustomizedOpen}>

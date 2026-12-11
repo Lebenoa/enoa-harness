@@ -109,6 +109,32 @@ describe('ModelPoliciesCard', () => {
     return actions
   }
 
+  function renderModelFields(state: Partial<CompactionModelPoliciesState> = {}, model = 'model-a') {
+    const store = createSnapshotStore<CompactionModelPoliciesState>({
+      ready: true,
+      writable: true,
+      rows: [],
+      dirtyProviders: [],
+      invalidProviders: [],
+      savingProviders: [],
+      failedProviders: [],
+      overriddenProviders: [],
+      ...state,
+    })
+    const actions = { edit: vi.fn(), resetField: vi.fn() }
+    const props = {
+      ...actions,
+      provider: 'route-a',
+      providerName: 'Route A',
+      model,
+      models: [{ id: model, name: 'Model A' }],
+      t,
+      usePolicies: bindSnapshotSelector(store),
+    } as ModelPoliciesCardProps
+    render(<ModelPoliciesCard {...props} />)
+    return actions
+  }
+
   it('adds a provider row and expands it into policy fields', () => {
     const actions = renderPolicies()
     fireEvent.click(screen.getByRole('button', { name: new RegExp(en.modelPolicyAdd) }))
@@ -291,5 +317,63 @@ describe('ModelPoliciesCard', () => {
     const resetButtons = screen.getAllByText(en.modelPolicyFieldReset, { selector: 'button' })
     fireEvent.click(resetButtons[0]!)
     expect(actions.resetField).toHaveBeenCalledWith('route-a', 71, 'thresholdRatio')
+  })
+
+  it('renders one model\'s fields in the model-scoped seat, without a picker', () => {
+    renderModelFields({
+      rows: [{
+        key: 81, provider: 'route-a', model: 'model-a', thresholdRatio: '0.9', headroomTokens: '', retainRatio: '', retainTokens: '',
+        summarizationProvider: '', summarizationModel: '', maxTokens: '', compactionRetries: '', maxOverflowRetries: '',
+        overridden: true, fieldOverrides: ['thresholdRatio'], composition: false, open: true,
+      }],
+    })
+    expect(screen.getByLabelText(`Route A · model-a · ${en.modelPolicyThreshold}`)).toBeTruthy()
+    expect(screen.queryByLabelText(`Route A · model-a · ${en.modelPolicyModel}`)).toBeNull()
+    expect(screen.queryByRole('button', { name: new RegExp(en.modelPolicyAdd) })).toBeNull()
+    expect(screen.getByText(`Route A · model-a · ${en.modelPoliciesTitle}`)).toBeTruthy()
+  })
+
+  it('edits and resets fields through the model-scoped seat', () => {
+    const actions = renderModelFields({
+      rows: [{
+        key: 82, provider: 'route-a', model: 'model-a', thresholdRatio: '0.9', headroomTokens: '', retainRatio: '', retainTokens: '',
+        summarizationProvider: 'maybe', summarizationModel: 'summarizer-a', maxTokens: '', compactionRetries: '', maxOverflowRetries: '',
+        overridden: true, fieldOverrides: ['thresholdRatio', 'summarizationProvider', 'summarizationModel'], composition: false, open: true,
+      }],
+    })
+    fireEvent.change(screen.getByLabelText(`Route A · model-a · ${en.modelPolicyThreshold}`), { target: { value: '0.85' } })
+    expect(actions.edit).toHaveBeenCalledWith('route-a', 82, 'thresholdRatio', '0.85')
+    fireEvent.change(screen.getByLabelText(`Route A · model-a · ${en.modelPolicyHeadroom}`), { target: { value: '512' } })
+    expect(actions.edit).toHaveBeenCalledWith('route-a', 82, 'headroomTokens', '512')
+    fireEvent.change(screen.getByLabelText(`Route A · model-a · ${en.modelPolicySummaryProvider}`), { target: { value: 'other' } })
+    expect(actions.edit).toHaveBeenCalledWith('route-a', 82, 'summarizationProvider', 'other')
+    fireEvent.change(screen.getByLabelText(`Route A · model-a · ${en.modelPolicySummaryModel}`), { target: { value: 'other-summarizer' } })
+    expect(actions.edit).toHaveBeenCalledWith('route-a', 82, 'summarizationModel', 'other-summarizer')
+    const thresholdReset = screen.getAllByText(en.modelPolicyFieldReset, { selector: 'button' })
+    expect(thresholdReset).toHaveLength(3)
+    fireEvent.click(thresholdReset[0]!)
+    expect(actions.resetField).toHaveBeenCalledWith('route-a', 82, 'thresholdRatio')
+    fireEvent.click(thresholdReset[1]!)
+    expect(actions.resetField).toHaveBeenCalledWith('route-a', 82, 'summarizationProvider')
+    fireEvent.click(thresholdReset[2]!)
+    expect(actions.resetField).toHaveBeenCalledWith('route-a', 82, 'summarizationModel')
+  })
+
+  it('renders nothing for a model without a staged or accepted policy row', () => {
+    renderModelFields({})
+    expect(screen.queryByLabelText(`Route A · model-a · ${en.modelPolicyThreshold}`)).toBeNull()
+    expect(document.body.textContent).toBe('')
+  })
+
+  it('shows the failed-write alert in the model-scoped seat', () => {
+    renderModelFields({
+      failedProviders: ['route-a'],
+      rows: [{
+        key: 83, provider: 'route-a', model: 'model-a', thresholdRatio: '', headroomTokens: '', retainRatio: '', retainTokens: '',
+        summarizationProvider: '', summarizationModel: '', maxTokens: '', compactionRetries: '', maxOverflowRetries: '',
+        overridden: false, fieldOverrides: [], composition: false, open: true,
+      }],
+    })
+    expect(screen.getByRole('alert').textContent).toBe(en.modelPolicySaveFailed)
   })
 })

@@ -64,6 +64,8 @@ export interface ProviderPoliciesOwnerProps {
   providerName: string
   /** Installed catalog and configured profile model suggestions. */
   models: readonly ProviderModelChoice[]
+  /** The model id whose expanded row hosts this occurrence; absent on the provider-level card. */
+  model?: string | undefined
 }
 
 /** Owner share of the footer area (the section supplies nothing). */

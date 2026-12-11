@@ -114,11 +114,17 @@ export interface ModelListEditorProps {
   /** Disable every control (read-only deployment or a pending write). */
   disabled: boolean
   /**
-   * Content rendered directly after the model rows, before the add control,
-   * inside the same card. The provider editor places its per-model extension
-   * seat here; the list itself only positions what it is given.
+   * Content rendered after the model rows, before the add control, inside
+   * the same card. The provider editor places its extension seat here; the
+   * list itself only positions what it is given.
    */
   tail?: ReactNode
+  /**
+   * Per-row extension content: called with the row's drafted id for every
+   * expanded row, rendering inside that row under its reasoning levels. The
+   * list itself only positions what the factory returns.
+   */
+  rowTail?: ((modelId: string) => ReactNode) | undefined
   /**
    * Called once per change with whether an endpoint interrogation is in
    * flight. The owning card folds it into its own busy state so the surface
@@ -166,7 +172,7 @@ function adopt(candidate: LlmDiscoveredModel): ModelDraft {
 /** One drafted row of the list, with its edits bound to that row's position. */
 function ModelRowItem({
   index, model, rowKey, order, expanded, failures, inputFallback, inputLoading,
-  reasoningLevels, reasoningLevelsOnly, disabled, t, models, onChange, patch, rowState,
+  reasoningLevels, reasoningLevelsOnly, disabled, t, models, onChange, patch, rowState, tail,
 }: {
   readonly index: number
   readonly model: ModelDraft
@@ -189,6 +195,8 @@ function ModelRowItem({
   readonly patch: (index: number, next: Record<string, string | number | undefined>) => void
   /** Row identities, disclosures, and capacity text. */
   readonly rowState: ReturnType<typeof useModelRows>
+  /** Extension content rendered inside the expanded row, under its reasoning levels. */
+  readonly tail?: ReactNode
 }) {
   const capacity = (field: CapacityField): { value: string; placeholder: string; onChange: (text: string) => void } => ({
     value: rowState.rows[index]?.editing.get(field) ?? capacitySpelling(numberOf(model, field)),
@@ -230,6 +238,7 @@ function ModelRowItem({
       onChange={changeModel}
       onToggle={toggleRow}
       onRemove={removeRow}
+      tail={tail}
     />
   )
 }
@@ -464,6 +473,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
             onChange={onChange}
             patch={patch}
             rowState={rowState}
+            tail={props.rowTail?.(textOf(model, 'id'))}
           />
         ))}
       </AnimatedRows>

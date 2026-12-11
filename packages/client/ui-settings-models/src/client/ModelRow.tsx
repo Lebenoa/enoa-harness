@@ -52,6 +52,8 @@ interface ModelRowProps {
   onChange: (model: DeepSeekModelDraft) => void
   onToggle: () => void
   onRemove: () => void
+  /** Rendered inside the expanded body, under the reasoning levels. */
+  tail?: ReactNode
 }
 
 function rowHalf(event: DragEvent<HTMLElement>): 'before' | 'after' {
@@ -216,6 +218,7 @@ export function ModelRow(props: ModelRowProps): ReactNode {
                   />
                 )
                 : null}
+              {props.tail}
             </div>
           )
           : null}
