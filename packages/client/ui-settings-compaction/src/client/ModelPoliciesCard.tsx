@@ -25,7 +25,7 @@ export interface ModelPolicyFieldsProps {
   usePolicies: ModelPoliciesCardProps['usePolicies']
   t: ModelPoliciesCardProps['t']
   /** Field-level actions; the provider-scoped save/discard/reset stay on the provider card. */
-  actions: Pick<CompactionModelPoliciesFace, 'edit' | 'resetField'>
+  actions: Pick<CompactionModelPoliciesFace, 'edit' | 'resetField' | 'add'>
   writable: boolean
   ready: boolean
 }
@@ -40,7 +40,6 @@ export function ModelPolicyFields(
 ): ReactNode {
   const state = usePolicies(snapshot => snapshot)
   const row = state.rows.find(candidate => candidate.provider === provider && candidate.model === model)
-  if (row === undefined) return null
   const { edit, resetField } = actions
   const saving = state.savingProviders.includes(provider)
   const failed = state.failedProviders.includes(provider)
@@ -50,6 +49,23 @@ export function ModelPolicyFields(
   const resetRowField = useCallback((key: number, field: CompactionModelPolicyField) => (): void => {
     resetField(provider, key, field)
   }, [provider, resetField])
+  if (row === undefined) {
+    // No policy exists for this model yet: stage one on first interaction
+    // instead of rendering nothing, so the row's seat is always usable.
+    return (
+      <div className={styles['section']} data-model-policy-fields>
+        <button
+          type="button"
+          className={styles['add']}
+          disabled={!ready || !state.writable || saving}
+          onClick={() => { actions.add(provider, model) }}
+          data-testid="stage-model-policy"
+        >
+          <IconPlusOutlineRegular size={14} />{t('modelPolicyAdd')}
+        </button>
+      </div>
+    )
+  }
   return (
     <div className={styles['section']} data-model-policy-fields>
       <fieldset className={styles['policyFields']}>
@@ -98,7 +114,7 @@ export function ModelPoliciesCard(props: ModelPoliciesCardProps): ReactNode {
       <ModelPolicyFields
         {...props}
         model={props.model}
-        actions={{ edit, resetField }}
+        actions={{ edit, resetField, add }}
         writable={state.writable}
         ready={state.ready}
       />

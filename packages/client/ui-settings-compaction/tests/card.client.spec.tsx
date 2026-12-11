@@ -121,7 +121,7 @@ describe('ModelPoliciesCard', () => {
       overriddenProviders: [],
       ...state,
     })
-    const actions = { edit: vi.fn(), resetField: vi.fn() }
+    const actions = { edit: vi.fn(), resetField: vi.fn(), add: vi.fn() }
     const props = {
       ...actions,
       provider: 'route-a',
@@ -359,10 +359,12 @@ describe('ModelPoliciesCard', () => {
     expect(actions.resetField).toHaveBeenCalledWith('route-a', 82, 'summarizationModel')
   })
 
-  it('renders nothing for a model without a staged or accepted policy row', () => {
-    renderModelFields({})
-    expect(screen.queryByLabelText(`Route A · model-a · ${en.modelPolicyThreshold}`)).toBeNull()
-    expect(document.body.textContent).toBe('')
+  it('offers to stage a policy for a model that has none yet', () => {
+    const actions = renderModelFields({})
+    const add = screen.getByRole('button', { name: new RegExp(en.modelPolicyAdd) })
+    expect(add).toBeTruthy()
+    fireEvent.click(add)
+    expect(actions.add).toHaveBeenCalledWith('route-a', 'model-a')
   })
 
   it('shows the failed-write alert in the model-scoped seat', () => {
