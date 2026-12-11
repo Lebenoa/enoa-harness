@@ -496,12 +496,6 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
             return (
               <li key={row.entry.provider} className={styles['setupCard']}>
                 {error}
-                {renderSlot('settings.models.provider-policies', {
-                  provider: row.entry.provider,
-                  providerName: row.entry.displayName,
-                  /* v8 ignore next -- modelGroups covers every joined provider row */
-                  models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
-                })}
                 {renderSlot(
                   'settings.models.provider-card',
                   { provider: row.entry, configured: row.configured, keyConfigured: keyConfiguredOf(row) },
@@ -516,6 +510,12 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   t,
                   readOnly: !state.writable,
                   onClose: (changed) => { closeSetup(changed, target) },
+                })}
+                {renderSlot('settings.models.provider-policies', {
+                  provider: row.entry.provider,
+                  providerName: row.entry.displayName,
+                  /* v8 ignore next -- modelGroups covers every joined provider row */
+                  models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
                 })}
               </li>
             )
@@ -618,12 +618,6 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                 { provider: row.entry, configured: row.configured, keyConfigured: keyConfiguredOf(row) },
                 { entryKey: row.adapterNs },
               )}
-              {renderSlot('settings.models.provider-policies', {
-                provider: row.entry.provider,
-                providerName: row.entry.displayName,
-                /* v8 ignore next -- modelGroups covers every joined provider row */
-                models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
-              })}
               {open
                 ? renderProviderEditor({
                   target,
@@ -642,6 +636,12 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   onClose: (changed) => { closeEditor(changed, target) },
                 })
                 : null}
+              {renderSlot('settings.models.provider-policies', {
+                provider: row.entry.provider,
+                providerName: row.entry.displayName,
+                /* v8 ignore next -- modelGroups covers every joined provider row */
+                models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
+              })}
             </li>
           )
         })}
