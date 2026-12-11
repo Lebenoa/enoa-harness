@@ -164,12 +164,18 @@ export interface DeepSeekModelsEditorProps {
   onChange: (models: DeepSeekModelDraft[]) => void
   /** Remove the user-owned array and return to inheritance. */
   onReset: () => void
+  /**
+   * Per-row extension content: called with the row's drafted id for every
+   * expanded row, rendering inside that row under its input types. The list
+   * itself only positions what the factory returns.
+   */
+  rowTail?: ((modelId: string) => ReactNode) | undefined
 }
 
 /** One catalog row, with its edits bound to that row's position. */
 function CatalogRow({
   index, model, rowKey, order, expanded, failures, disabled, t, defaultContextWindow, defaultMaxTokens,
-  models, update, onChange, rowState,
+  models, update, onChange, rowState, tail,
 }: {
   readonly index: number
   readonly model: DeepSeekModelDraft
@@ -190,6 +196,8 @@ function CatalogRow({
   readonly onChange: (models: DeepSeekModelDraft[]) => void
   /** Row identities, disclosures, and capacity text. */
   readonly rowState: ReturnType<typeof useModelRows>
+  /** Extension content rendered inside the expanded row, under its input types. */
+  readonly tail?: ReactNode
 }) {
   /** The field's text: its live keystrokes, else the stored count spelled short. */
   const capacityText = (field: CapacityField): string => {
@@ -249,8 +257,15 @@ function CatalogRow({
       onChange={changeModel}
       onToggle={toggleRow}
       onRemove={removeRow}
+      tail={tail}
     />
   )
+}
+
+/** The row's id as text, or the empty string while unset or not a string. */
+function modelIdOf(model: DeepSeekModelDraft): string {
+  /* v8 ignore next -- every rendered row is either a string id or the empty object from modelDrafts */
+  return typeof model['id'] === 'string' ? model['id'] : ''
 }
 
 /**
@@ -316,6 +331,7 @@ export function DeepSeekModelsEditor(props: DeepSeekModelsEditorProps): ReactNod
             update={update}
             onChange={props.onChange}
             rowState={rowState}
+            tail={props.rowTail?.(modelIdOf(model))}
           />
         ))}
       </AnimatedRows>

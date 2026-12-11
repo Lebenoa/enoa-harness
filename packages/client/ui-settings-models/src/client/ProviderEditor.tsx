@@ -103,12 +103,6 @@ export interface ProviderEditorProps {
   /** Render only the credential field and actions, without provider settings. */
   credentialOnly?: boolean
   /**
-   * The page's extension seat under the model rows, rendered inside the
-   * expanded card. The slot content itself is the owner's: the editor only
-   * places it, so an absent registrant adds nothing.
-   */
-  catalogTail?: ReactNode
-  /**
    * Per-model extension content: called with each expanded row's drafted id,
    * rendering inside that row under its reasoning levels.
    */
@@ -580,6 +574,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                       ? defaultContextWindow
                       : undefined}
                     defaultMaxTokens={typeof defaultMaxTokens === 'number' ? defaultMaxTokens : undefined}
+                    rowTail={props.modelTail}
                   />
                 )
                 : (
@@ -593,7 +588,6 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                     probeBlocked={keyRemoval !== undefined ? 'keyRemovePending' : shownKeyFailure}
                     operations={operations}
                     onBusyChange={setListBusy}
-                    tail={props.catalogTail}
                     rowTail={props.modelTail}
                   />
                 )}

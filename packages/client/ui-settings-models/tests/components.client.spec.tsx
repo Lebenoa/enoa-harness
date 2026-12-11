@@ -837,19 +837,21 @@ describe('ModelsSection', () => {
     expect(cards).toContainEqual(['deepseek-official', true, false, 'llm-deepseek'])
     // A pi-ai provider row is a namespace of its own, and its card goes to the same registrant as a dict route's.
     expect(cards).toContainEqual(['team-gateway', true, false, 'llm-pi-ai'])
-    // The policy seat rides inside the expanded editor, so it dispatches once a row opens.
+    // The policy seat rides inside each expanded model row, so it dispatches per open row.
     fireEvent.click(screen.getByRole('button', { name: deepSeekCopy(en.editProvider) }))
     await screen.findByRole('button', { name: en.apply })
     expect(renderSlot.mock.calls.filter(call => call[0] === 'settings.models.provider-policies'))
       .toContainEqual(['settings.models.provider-policies', {
         provider: 'deepseek-official', providerName: 'DeepSeek',
+        model: 'deepseek-v4-flash',
         models: DEFAULT_DEEPSEEK_MODELS.map(model => ({ id: model.id, name: model.name })),
       }])
     fireEvent.click(screen.getByRole('button', { name: openaiCopy(en.editProvider) }))
     await screen.findByRole('button', { name: en.apply })
     expect(renderSlot.mock.calls.filter(call => call[0] === 'settings.models.provider-policies'))
       .toContainEqual(['settings.models.provider-policies', {
-        provider: 'openai', providerName: 'openai', models: [{ id: 'openai-test-model', name: 'OpenAI Test Model' }],
+        provider: 'openai', providerName: 'openai', model: 'openai-test-model',
+        models: [{ id: 'openai-test-model', name: 'OpenAI Test Model' }],
       }])
   })
 

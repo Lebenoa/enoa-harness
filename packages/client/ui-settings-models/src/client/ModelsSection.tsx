@@ -117,7 +117,7 @@ interface CatalogDraft {
 /** Values that vary around the shared provider-editor rendering. */
 interface ProviderEditorRenderProps extends Pick<
   ProviderEditorProps,
-  'namespace' | 'schema' | 'operations' | 't' | 'readOnly' | 'onClose' | 'hideTitle' | 'catalogTail' | 'modelTail'
+  'namespace' | 'schema' | 'operations' | 't' | 'readOnly' | 'onClose' | 'hideTitle' | 'modelTail'
 > {
   target: EditorTarget
   row: ProviderRow
@@ -510,12 +510,6 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   t,
                   readOnly: !state.writable,
                   onClose: (changed) => { closeSetup(changed, target) },
-                  catalogTail: renderSlot('settings.models.provider-policies', {
-                    provider: row.entry.provider,
-                    providerName: row.entry.displayName,
-                    /* v8 ignore next -- modelGroups covers every joined provider row */
-                    models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
-                  }),
                   modelTail: (modelId: string) => renderSlot('settings.models.provider-policies', {
                     provider: row.entry.provider,
                     providerName: row.entry.displayName,
@@ -641,12 +635,6 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   hideTitle: true,
                   readOnly: !state.writable,
                   onClose: (changed) => { closeEditor(changed, target) },
-                  catalogTail: renderSlot('settings.models.provider-policies', {
-                    provider: row.entry.provider,
-                    providerName: row.entry.displayName,
-                    /* v8 ignore next -- modelGroups covers every joined provider row */
-                    models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
-                  }),
                   modelTail: (modelId: string) => renderSlot('settings.models.provider-policies', {
                     provider: row.entry.provider,
                     providerName: row.entry.displayName,
