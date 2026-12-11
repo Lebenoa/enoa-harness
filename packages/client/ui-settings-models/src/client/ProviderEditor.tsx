@@ -102,6 +102,12 @@ export interface ProviderEditorProps {
   readOnly: boolean
   /** Render only the credential field and actions, without provider settings. */
   credentialOnly?: boolean
+  /**
+   * The page's extension seat under the model rows, rendered inside the
+   * expanded card. The slot content itself is the owner's: the editor only
+   * places it, so an absent registrant adds nothing.
+   */
+  catalogTail?: ReactNode
   /** Require a newly entered credential before this editor can submit. */
   credentialRequired?: boolean
   /** Give the credential field initial focus when this editor mounts. */
@@ -584,6 +590,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                     onBusyChange={setListBusy}
                   />
                 )}
+              {props.catalogTail}
               <FoldSection title={t('customized')} open={customizedOpen} onToggle={setCustomizedOpen}>
                 {/* The name and the protocol are the create card's two remaining
                     profile fields; a route the adapter ships defaults both from
