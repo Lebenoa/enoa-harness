@@ -10,13 +10,13 @@
 
 ![模型页：DeepSeek 卡片，及其下方的添加模型提供商入口](providers-models-page.zh.png)
 
-密钥是只写的。保存后，页面只会收到脱敏描述符，永远不会收到明文密钥。密钥存储在 `$ENOA_HOME/.credentials.yaml` 中，settings 只保留它的凭据引用。
+密钥是只写的。保存后，页面只会收到脱敏描述符，永远不会收到明文密钥。密钥存储在 `$DSH_HOME/.credentials.yaml` 中，settings 只保留它的凭据引用。
 
 保存了密钥且使用默认端点时，DeepSeek 的模型跟随 DeepSeek API 发布的列表。第一次需要模型时加载列表，使用期间约每十分钟在后台刷新一次，无法加载时退回内置模型。编辑**模型**一节会改用你自己的列表，不再跟随发布的列表；点**恢复默认**会重新跟随并重新加载。使用发布的列表时，卡片上显示的是内置模型，因此新发布的模型只出现在模型选择器中。列表、兜底和门控规则见 [API key 提供方参考](../../../packages/llm/llm-deepseek-api-key/README.zh.md)。
 
 ## 添加第三方提供商
 
-选择**添加模型提供商**。卡片默认打开在**第三方模型提供商**：选取 enoa 自带的提供商——列表显示的是提供商 id，例如 `anthropic`、`openai`、Kimi 对应的 `moonshotai`、GLM 对应的 `zai`——输入其 API 密钥并保存。已安装目录会提供端点、协议和模型列表。
+选择**添加模型提供商**。卡片默认打开在**第三方模型提供商**：选取 dsh 自带的提供商——列表显示的是提供商 id，例如 `anthropic`、`openai`、Kimi 对应的 `moonshotai`、GLM 对应的 `zai`——输入其 API 密钥并保存。已安装目录会提供端点、协议和模型列表。
 
 认证 **?** 说明已保存凭据的优先级和环境后备。密钥留空时，使用已保存凭据，或尝试读取列出的环境变量。绿色提示标明已检测到环境变量。黄色提示表示未检测到凭据变量；请输入 API 密钥或配置列出的变量。状态未确认表示读取失败。检测不验证凭据，也不测试连接。AWS profile 和 Google 应用默认凭据等提供商管理的凭据文件不在检查范围内。没有原生密钥认证的提供商（例如 `openai-codex`）不显示密钥字段，除非 profile 显式指定了凭据引用。
 
@@ -51,16 +51,16 @@ Provider ID 是永久的，因为请求、已保存会话、模型默认值和�
 自动生成的[插件配置目录](../../config-catalog.zh.md)列出每个插件的所有受支持字段与默认值；[`dsh-llm-pi-ai`](../../config-catalog.zh.md#deepseek-aidsh-llm-pi-ai) 就是本页所配置的那个提供商段落。[`dsh-llm-pi-ai`](../../../packages/llm/llm-pi-ai/README.zh.md) 和 [`dsh-llm-deepseek`](../../../packages/llm/llm-deepseek/README.zh.md) 参考文档负责直接 `cordis.patch.yml` 配置、目录解析、推理控制、凭据与适配器错误。
 
 ::: tip 其他设置
-模型页提供 API 密钥、显示名称、API 地址、API 协议，以及每个模型的 ID、显示名称、上下文窗口、最大输出 token 数和输入类型；内置提供商和自定义模型 API 提供商的模型还可以在这里设置推理等级。请求兼容性开关、请求头、超时和重试策略在 `$ENOA_HOME/profiles/<profile>/cordis.patch.yml` 中设置，也就是模型页写入的同一份文档。可以直接编辑它；浏览器与服务器在同一台机器时，也可以点击设置页顶部的**打开配置文件**打开它。适配器会在下一次请求时重新读取，无需重启任何东西。下面各小节介绍多数网关会用到的字段。
+模型页提供 API 密钥、显示名称、API 地址、API 协议，以及每个模型的 ID、显示名称、上下文窗口、最大输出 token 数和输入类型；内置提供商和自定义模型 API 提供商的模型还可以在这里设置推理等级。**高级设置**下的**重试策略**选择只重试临时错误还是重试所有错误；只重试临时错误时，还可以设置重试次数上限和计入重试的错误码。请求兼容性开关、请求头、超时和重试退避在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 中设置，也就是模型页写入的同一份文档。可以直接编辑它；浏览器与服务器在同一台机器时，也可以点击设置页顶部的**打开配置文件**打开它。适配器会在下一次请求时重新读取，无需重启任何东西。下面各小节介绍多数网关会用到的字段。
 
-按常规方式通过 `enoa web` 启动 Web UI 时，`<profile>` 就是 `web`，完整路径为 `$ENOA_HOME/profiles/web/cordis.patch.yml`。如果使用自定义 profile，请替换为启动时指定的名称。
+按常规方式通过 `dsh web` 启动 Web UI 时，`<profile>` 就是 `web`，完整路径为 `$DSH_HOME/profiles/web/cordis.patch.yml`。如果使用自定义 profile，请替换为启动时指定的名称。
 :::
 
 ### 图片输入
 
 在**设置 → 模型**中编辑提供商，展开该模型的**模型选项**。**输入类型**独占容量字段下方的一行。对于支持图片的模型，勾选**图片**并保存。没有继承图片能力的新自定义模型默认勾选**文本**。至少保留一种输入类型；仅图片模型需先勾选图片，再取消文本。
 
-复选框将 pi-ai 模型的选择保存为 `input`，将直连 DeepSeek 适配器的选择保存为 `inputModalities`。也可以在 `$ENOA_HOME/profiles/<profile>/cordis.patch.yml` 中编辑模型；例如，以下自定义 pi-ai 提供商声明了一个纯文本模型和一个视觉模型：
+复选框将 pi-ai 模型的选择保存为 `input`，将直连 DeepSeek 适配器的选择保存为 `inputModalities`。也可以在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 中编辑模型；例如，以下自定义 pi-ai 提供商声明了一个纯文本模型和一个视觉模型：
 
 这些示例展示 profile patch 中的配置字段。Cordis 配置覆盖会替换完整条目配置；编辑已有覆盖项时，请保留其他 provider 和字段。
 
@@ -118,7 +118,7 @@ DeepSeek 将省略的 `inputModalities` 视为纯文本，并拒绝空列表。�
 
 ### DeepSeek 账号的模型
 
-已登录 DeepSeek 账号的模型列表来自账号服务，因此模型页不为它提供模型编辑器。要调整单个模型，在 `$ENOA_HOME/profiles/<profile>/cordis.patch.yml` 中使用 `modelOverrides`；字段与 DeepSeek 的 `models` 条目相同，未设置的字段沿用列表中的值：
+已登录 DeepSeek 账号的模型列表来自账号服务，因此模型页不为它提供模型编辑器。要调整单个模型，在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 中使用 `modelOverrides`；字段与 DeepSeek 的 `models` 条目相同，未设置的字段沿用列表中的值：
 
 ```yaml
 - id: llm-deepseek-account
@@ -129,15 +129,15 @@ DeepSeek 将省略的 `inputModalities` 视为纯文本，并拒绝空列表。�
         maxTokens: 131072
 ```
 
-需要更新版 Enoa Harness 的模型会以 `CLIENT_UPGRADE_REQUIRED` 失败，并写明需要安装的版本。列表、兜底和门控规则见[账号提供方参考](../../../packages/llm/llm-deepseek-account/README.zh.md)。
+需要更新版 DeepSeek Harness 的模型会以 `CLIENT_UPGRADE_REQUIRED` 失败，并写明需要安装的版本。列表、兜底和门控规则见[账号提供方参考](../../../packages/llm/llm-deepseek-account/README.zh.md)。
 
 ### 推理等级
 
 对于声明了推理等级的模型，模型选择器会提供**推理等级**菜单。内置提供商的模型从已安装目录继承其等级，DeepSeek 的模型沿用适配器提供的等级。手动录入的模型在添加等级之前不声明任何等级，因此模型菜单里不会出现推理等级项，由端点自身的默认值决定模型是否思考。
 
-内置提供商和自定义模型 API 提供商都可以在**设置 → 模型**中声明等级：编辑该提供商，展开该模型的**模型选项**，然后打开**推理等级**。默认带有 low、medium、high 三行；只有模型支持关闭思考时才添加 off 行。每行把一个档位与发送给它的 **API 参数值**配成一对，参数值默认与档位名相同；只有模型提供商的 API 文档写法不同时才需要修改。按端点支持的档位增删行，至少保留一个 off 以外的档位，然后保存。为内置提供商的模型声明的等级会取代它继承的等级。关闭开关会删除该声明，内置提供商的模型随即重新继承其等级。
+内置提供商和自定义模型 API 提供商都可以在**设置 → 模型**中声明等级：编辑该提供商，展开该模型的**模型选项**，然后打开**推理等级**。默认带有 low、medium、high 三行；只有模型支持关闭思考时才添加 off 行。每行把一个档位与发送给它的 **API 参数值**配成一对，参数值默认与档位名相同；只有模型提供商的 API 文档写法不同时才需要修改。按端点支持的档位增删行，至少保留一个 off 以外的档位，然后保存。使用 Gemini API 协议的自定义提供商只接受 minimal、low、medium、high、xhigh，参数值固定为档位名，且没有 off。为内置提供商的模型声明的等级会取代它继承的等级。关闭开关会删除该声明，内置提供商的模型随即重新继承其等级。
 
-模型页会把 `reasoningEfforts` 写入 `$ENOA_HOME/profiles/<profile>/cordis.patch.yml`，也可以直接在其中声明等级：
+模型页会把 `reasoningEfforts` 写入 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`，也可以直接在其中声明等级：
 
 ```yaml
 - id: llm-pi-ai
@@ -183,7 +183,7 @@ DeepSeek 将省略的 `inputModalities` 视为纯文本，并拒绝空列表。�
 
 网关可能持有可用的密钥、地址也通得到，却仍然拒绝每一个请求。pi-ai 依据端点的 URL 决定请求的形状——系统提示词由哪个角色承载、输出上限写在哪个字段、思考级别如何传输——而对于它无法识别的地址，会当作 OpenAI 本身来对待。多数 OpenAI 兼容网关至少会拒绝 OpenAI 所接受的某一样东西。
 
-其中两样占了绝大多数。在 `openai-completions` 上，输出上限写作 `max_completion_tokens`，只认 `max_tokens` 的服务端会拒绝。在 Responses 协议上，声明了推理能力的模型，其系统提示词会以 `role: "developer"` 发出，很多网关直接拒绝；`openai-completions` 只对 `api.openai.com` 发送该角色，对其他地址发送 `system`。表单里没有这两个字段；请在 `$ENOA_HOME/profiles/<profile>/cordis.patch.yml` 的路由上更正：
+其中两样占了绝大多数。在 `openai-completions` 上，输出上限写作 `max_completion_tokens`，只认 `max_tokens` 的服务端会拒绝。在 Responses 协议上，声明了推理能力的模型，其系统提示词会以 `role: "developer"` 发出，很多网关直接拒绝；`openai-completions` 只对 `api.openai.com` 发送该角色，对其他地址发送 `system`。表单里没有这两个字段；请在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 的路由上更正：
 
 ```yaml
 - id: llm-pi-ai
@@ -217,7 +217,7 @@ DeepSeek 将省略的 `inputModalities` 视为纯文本，并拒绝空列表。�
 
 ### 由部署方提供的提供商
 
-部署方可以把提供商条目写入 home patch（`$ENOA_HOME/cordis.patch.yml`），从而为这台机器上的每个 profile 提供提供商。每个条目对应一个提供商：`provider` 是它的 ID，与它并列的是该提供商在 profile 自身文件中使用的同一组字段。
+部署方可以把提供商条目写入 home patch（`$DSH_HOME/cordis.patch.yml`），从而为这台机器上的每个 profile 提供提供商。每个条目对应一个提供商：`provider` 是它的 ID，与它并列的是该提供商在 profile 自身文件中使用的同一组字段。
 
 ```yaml
 - insert:
@@ -239,13 +239,16 @@ DeepSeek 将省略的 `inputModalities` 视为纯文本，并拒绝空列表。�
 
 - **`MISSING_CREDENTIAL`**：通过模型页存储提供商密钥，或提供被引用的环境变量。
 - **`UNKNOWN_MODEL`**：选择已配置的模型，或向自定义提供商添加缺失的模型。
-- **获取可用模型返回 401**：检查密钥。模型发现会调用 OpenAI 兼容的 `GET /models` 端点；对于不提供该端点的服务，请手动输入模型。
+- **内置提供商无法提供手动添加的模型**：内置目录没有收录该模型，而该提供商的模型使用不止一种 API 协议，dsh 无法判断新模型使用哪一种。请改用**自定义模型 API**添加该模型，填写该提供商的 API 地址和该模型端点使用的协议。
+- **获取可用模型返回 401**：检查密钥。模型发现按提供商的 API 协议请求对应的列表端点：两种 OpenAI 协议用 Bearer 密钥请求 `GET {baseURL}/models`，Anthropic Messages 用 `x-api-key` 请求 `GET /v1/models`，Gemini API 用 `x-goog-api-key` 请求 `GET {baseURL}/models`。对于不提供列表端点的服务，请手动输入模型。
 - **获取可用模型提示既没有 `data` 数组也没有 `models` 对象**：端点返回的列表格式不在探测的读取范围内。请手动输入模型。
 - **密钥与地址都正确，网关却拒绝每一个请求**：它的请求形状与 OpenAI 不同。先在 `openai-completions` 路由上设 `compat.maxTokensField: max_tokens`，在 Responses 路由上设 `compat.supportsDeveloperRole: false`。
 - **只有推理模型失败**：在 Responses 路由上，pi-ai 把它们的系统提示词以 `developer` 角色发出，而网关拒绝该角色；设 `compat.supportsDeveloperRole: false`。`api.openai.com` 以外的 `openai-completions` 路由发送 `system`；网关要求 `developer` 时设 `compat.supportsDeveloperRole: true`。
 - **手动录入的模型没有推理等级菜单**：该模型没有声明任何等级。在该模型的**模型选项**中打开**推理等级**，或在 `cordis.patch.yml` 中给该模型加上 `reasoningEfforts`。
 - **请求因模型拒绝 `none` 或关闭思考而失败**：该模型声明了 `off`，但不支持关闭思考。在**模型选项**中删除它的 Off 行，或从它的 `reasoningEfforts` 中删除 `off`。然后在模型选择器里为该模型重新选择一个推理等级：之前选过的 Off 仍然保存着，替换之前请求会以 `UNSUPPORTED_REASONING_EFFORT` 失败。
 - **`off` 无法让 DeepSeek 模型停止思考**：在 `openai-completions` 上，留空的 `off` 不发送任何推理字段，默认思考的端点就继续思考。请在模型或路由上设置 `compat.thinkingFormat: deepseek`。
+- **网关后的 Claude 模型在 skill 或插件添加工具后，以 thinking `signature` 无效拒绝请求**：路由在 `tools` 中发送了变化后的工具列表，端点拒绝在此前列表下生成的 thinking 块。网关转发 Anthropic 的 `tool_addition` 块和 `inline-tools-2026-09-15` beta 时，在路由或模型上设置 `compat.supportsMidConvoSystemMessages: true` 和 `compat.supportsMidConvoToolChanges: true`。此后工具列表保持不变，每次变化在后续消息中发送。
+- **内置 Anthropic 提供商后面的网关在工具变化后拒绝 `tool_addition` 或 `tool_removal`**：已安装目录声明该模型接受历史中的工具变化，而网关不转发它们。在路由上设置 `compat.supportsMidConvoToolChanges: false`；此后路由在每次请求中发送当前工具列表。
 - **某个 compat 开关因没有值而被拒绝**：冒号后什么都没写。给它一个值，或删掉该键以沿用已安装 catalog 的值。
 - **图片在发送前被拒绝**：该模型未声明图片模态。请给自定义提供商的模型加上 `input: [text, image]`；在 DeepSeek 自身的路由上，请从配置的目录中选择支持图片的条目（默认为 `deepseek-flash`），并确认网关提供该模型且支持图片输入。
 - **提供商拒绝了带图片的请求**：该模型声明了其端点实际并不提供的图片能力。请从授予它图片能力的那个列表中移除 `image`——可能是模型的 `input`，也可能是路由的 `defaultInput`——然后开启新会话：附加的图片会留在会话日志里，因此在会话离开它之前，同一个请求会不断重复。

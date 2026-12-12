@@ -4,7 +4,7 @@ import { isAbsolute } from 'node:path'
 import * as yaml from 'js-yaml'
 
 /** Public `enoa` profile used to control a recorded-session scenario. */
-export type SnapshotProfile = 'headless' | 'sdk' | 'sdk-minimal' | 'acp' | 'web'
+export type SnapshotProfile = 'headless' | 'sdk' | 'sdk-preset' | 'sdk-minimal' | 'acp' | 'web'
 
 /** How a canonical session may be regenerated. */
 export type SnapshotRecording = 'live' | 'authored'
@@ -116,13 +116,6 @@ export interface SnapshotManifest {
   environment?: Record<string, string>
   /** Workspace setup and external final-state ownership. */
   workspace?: SnapshotWorkspaceManifest
-  /**
-   * The scenario mounts composition rows this fork deliberately unmounts
-   * (DeepSeek identity, CLI accounts, or the upstream on-demand MCP mode), so
-   * its recorded behavior cannot replay here. Replay skips it; see
-   * `FORK-CHANGES.md`. Upstream runs it unchanged.
-   */
-  forkRemovedComposition?: boolean
   /** Exceptional controller input absent for ordinary log-driven scenarios. */
   input?: SnapshotInputManifest
   /** Absent when this directory owns its selected parent fixture; present for a read-only borrower. */
@@ -150,7 +143,7 @@ export function writesCurrentSessionFixtures(
   return mode !== 'replay' && manifest.session === undefined && manifest.sessionFormat === undefined
 }
 
-const PROFILES = new Set<SnapshotProfile>(['headless', 'sdk', 'sdk-minimal', 'acp', 'web'])
+const PROFILES = new Set<SnapshotProfile>(['headless', 'sdk', 'sdk-preset', 'sdk-minimal', 'acp', 'web'])
 const RECORDINGS = new Set<SnapshotRecording>(['live', 'authored'])
 const PLATFORMS = new Set<SnapshotPlatform>(['posix', 'pwsh'])
 const PERMISSIONS = new Set<SnapshotPermission>(['read-only', 'workspace-write', 'danger-full-access'])
@@ -230,12 +223,11 @@ export function parseSnapshotManifest(source: string, path = 'snapshot.yml'): Sn
       'input',
       'session',
       'sessionFormat',
-      'forkRemovedComposition',
     ], 'manifest')
     if (root.version !== 1) throw new Error('manifest.version must equal 1')
     const scenario = root.scenario === undefined ? undefined : name(root.scenario, 'manifest.scenario')
     if (typeof root.profile !== 'string' || !PROFILES.has(root.profile as SnapshotProfile)) {
-      throw new Error('manifest.profile must be headless, sdk, sdk-minimal, acp, or web')
+      throw new Error('manifest.profile must be headless, sdk, sdk-preset, sdk-minimal, acp, or web')
     }
 
     const composition = root.composition === undefined
@@ -432,7 +424,6 @@ export function parseSnapshotManifest(source: string, path = 'snapshot.yml'): Sn
       ...(input === undefined ? {} : { input }),
       ...(session === undefined ? {} : { session }),
       ...(sessionFormat === undefined ? {} : { sessionFormat }),
-      ...(root.forkRemovedComposition === true ? { forkRemovedComposition: true as const } : {}),
     }
   } catch (error) {
     /* v8 ignore next -- every parser and validator above throws Error instances. */

@@ -1,8 +1,8 @@
-# DeepSeek Harness Python SDK
+# Enoa Harness Python SDK
 
 English | [中文](README.zh.md)
 
-Python subprocess SDK for driving DeepSeek Harness over newline-delimited JSON-RPC on stdio. Install `deepseek-harness-sdk`; it installs the exact same-version `deepseek-harness-runtime-bin` wheel for the current platform.
+Python subprocess SDK for driving Enoa Harness over newline-delimited JSON-RPC on stdio. Install `deepseek-harness-sdk`; it installs the exact same-version `deepseek-harness-runtime-bin` wheel for the current platform.
 
 ```sh
 python -m pip install deepseek-harness-sdk
@@ -28,7 +28,7 @@ The authoring environment is independently optional through `deepseek_harness_ru
 
 ## Start a runtime
 
-The Python SDK has no separate application entrypoint. It launches the bundled `enoa` CLI with `--profile sdk`; the selected profile owns the JSON-RPC server, agent composition, credentials, persistence, tools, and shutdown behavior.
+The Python SDK has no separate application entrypoint. It launches the bundled `enoa` CLI with `--profile sdk`; the selected profile owns the JSON-RPC server, agent composition, credentials, persistence, tools, and shutdown behavior. Pass `profile="sdk-preset"` to run Agents composed from the Web app's agent presets; the [SDK preset bundle](../../packages/bundle/sdk-preset/README.md) describes preset selection and patches.
 
 Every launch requires an explicit Harness home. Pass `dsh_home` or provide a non-empty `ENOA_HOME` in the child environment. The SDK deliberately never discovers `~/.enoa`.
 

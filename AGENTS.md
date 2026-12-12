@@ -167,6 +167,7 @@ Real-API tests and demos read their provider key from the environment or root `.
 - **Choose PR history deliberately.** Split independent changes; fix the introducing PR before propagation. Rebase with `rerere.enabled`; merge-forward only on the author's request. Rewrites use `--force-with-lease`, abort on remote movement, never raw `--force` ([rationale](.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.md)).
 - **Labels:** one PR `kind/*`, all material `area/*`, and native Issue Type ([taxonomy](.agents/notes/implemented/process/2026-08-08-unified-github-label-taxonomy.md)).
 - **PR descriptions:** update every PR description with [dsh-pr-description](.agents/skills/dsh-pr-description/SKILL.md).
+- **Public content:** apply [dsh-public-content-check](.agents/skills/dsh-public-content-check/SKILL.md) before committing.
 - TODO markers: `FIXME`/`TODO`/`XXX` by urgency ([semantics](docs/development.md)).
 - Files end with exactly one trailing newline; pre-commit and CI gate it with `git diff --check`.
 
