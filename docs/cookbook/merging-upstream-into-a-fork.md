@@ -87,6 +87,8 @@ git worktree remove ../enoa-merge
 git branch -d enoa-merge
 ```
 
+The promotion only moves source; any long-lived process or watcher serving built artifacts keeps loading the artifacts built from the pre-merge source until they are rebuilt. After promotion, run `pnpm run build` in the serving checkout and restart the serving process once, so the running tree never mixes new source with old/stale artifacts. Systemd user units with `Restart=always` (like this fork's `enoa-web.service`) come back within the unit's `RestartSec` after `systemctl --user restart`.
+
 `git branch -d` refuses an unmerged branch, so a successful promotion deletes it; if verification passed but you promoted by other means, `-D` would silently discard the verified tree, so stop and check what happened instead.
 
 ## 5. Push and watch
