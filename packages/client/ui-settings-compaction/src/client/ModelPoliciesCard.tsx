@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconPlusOutlineRegular, IconTrashOutlineRegular, SettingsValueField, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ProviderPoliciesOwnerProps } from '@deepseek-ai/dsh-client-ui-settings-models/client'
-import type { CompactionModelPoliciesFace, CompactionModelPoliciesState, CompactionModelPolicyField } from './model-policy-controller.ts'
+import type { CompactionModelPoliciesFace, CompactionModelPoliciesState, CompactionModelPolicyDraft, CompactionModelPolicyField } from './model-policy-controller.ts'
 import type { CompactionSettingsLocaleKey } from './locales.ts'
 import styles from './ModelPoliciesCard.module.css'
 
@@ -16,6 +16,14 @@ export type ModelPoliciesCardProps = PropsRuntime<'settings.models.provider-poli
   & InjectFace<CompactionModelPoliciesFace>
 
 type ModelPoliciesLocale = CompactionSettingsLocaleKey
+
+/** The locale key naming one model-policy row's error; no error means the generic field message. */
+function errorLabelOf(error: CompactionModelPolicyDraft['error']): CompactionSettingsLocaleKey {
+  if (error === 'modelRequired') return 'modelPolicyModelRequired'
+  if (error === 'duplicatePolicy') return 'modelPolicyDuplicate'
+  if (error === 'invalidPolicy') return 'modelPolicyInvalid'
+  return 'invalidNumber'
+}
 
 /** Props of the per-model seat rendered inside one expanded model row. */
 export interface ModelPolicyFieldsProps {
@@ -172,8 +180,7 @@ export function ModelPoliciesCard(props: ModelPoliciesCardProps): ReactNode {
                     ? <span className={styles['overridden']}>{t('modelPolicyOverrideCount').replace('{count}', String(row.fieldOverrides.length))}</span>
                     : null}
                   {row.error !== undefined
-                    ? <span className={styles['rowError']} role="alert">{t(row.error === 'modelRequired' ? 'modelPolicyModelRequired' : row.error === 'duplicatePolicy' ? 'modelPolicyDuplicate' : 'modelPolicyInvalid')}</span>
-                    : null}
+                    && <span className={styles['rowError']} role="alert">{t(errorLabelOf(row.error))}</span>}
                   <Tooltip label={t('modelPolicyRemove')} portal>
                     <button
                       type="button"
@@ -184,70 +191,67 @@ export function ModelPoliciesCard(props: ModelPoliciesCardProps): ReactNode {
                     ><IconTrashOutlineRegular size={14} /></button>
                   </Tooltip>
                 </div>
-                {row.open
-                  ? (
-                    <div className={styles['fields']}>
-                      <fieldset className={styles['policyFields']}>
-                        <legend>{`${providerName} · ${row.model || t('modelPolicyNew')}`}</legend>
-                        <label className={styles['field']}>
-                          <span>{t('modelPolicyModel')}</span>
-                          <input
-                            list={`${provider}-compaction-models`}
-                            aria-label={`${providerName} · ${row.model || t('modelPolicyNew')} · ${t('modelPolicyModel')}`}
-                            value={row.model}
-                            disabled={!state.ready || !state.writable || saving}
-                            onChange={(event) => { edit(provider, row.key, 'model', event.target.value) }}
-                          />
-                          <datalist id={`${provider}-compaction-models`}>
-                            {models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
-                          </datalist>
-                        </label>
-                        {renderNumberField(row, 'thresholdRatio', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
-                        {renderNumberField(row, 'headroomTokens', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
-                        {renderNumberField(row, 'retainRatio', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
-                        {renderNumberField(row, 'retainTokens', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
-                        {renderNumberField(row, 'maxTokens', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
-                        {renderNumberField(row, 'compactionRetries', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
-                        {renderNumberField(row, 'maxOverflowRetries', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
-                        <label className={styles['field']}>
-                          <span>{t('modelPolicySummaryProvider')}</span>
-                          {row.fieldOverrides.includes('summarizationProvider')
-                            ? <button type="button" className={styles['fieldReset']} disabled={!state.ready || !state.writable || saving}
-                              onClick={() => { resetField(provider, row.key, 'summarizationProvider') }}>{t('modelPolicyFieldReset')}</button>
-                            : null}
-                          <input aria-label={`${providerName} · ${row.model} · ${t('modelPolicySummaryProvider')}`} value={row.summarizationProvider} disabled={!state.ready || !state.writable || saving}
-                            onChange={(event) => { edit(provider, row.key, 'summarizationProvider', event.target.value) }} />
-                        </label>
-                        <label className={styles['field']}>
-                          <span>{t('modelPolicySummaryModel')}</span>
-                          {row.fieldOverrides.includes('summarizationModel')
-                            ? <button type="button" className={styles['fieldReset']} disabled={!state.ready || !state.writable || saving}
-                              onClick={() => { resetField(provider, row.key, 'summarizationModel') }}>{t('modelPolicyFieldReset')}</button>
-                            : null}
-                          <input aria-label={`${providerName} · ${row.model} · ${t('modelPolicySummaryModel')}`} value={row.summarizationModel} disabled={!state.ready || !state.writable || saving}
-                            onChange={(event) => { edit(provider, row.key, 'summarizationModel', event.target.value) }} />
-                        </label>
-                      </fieldset>
-                    </div>
-                  )
-                  : null}
+                {row.open && (
+                  <div className={styles['fields']}>
+                    <fieldset className={styles['policyFields']}>
+                      <legend>{`${providerName} · ${row.model || t('modelPolicyNew')}`}</legend>
+                      <label className={styles['field']}>
+                        <span>{t('modelPolicyModel')}</span>
+                        <input
+                          list={`${provider}-compaction-models`}
+                          aria-label={`${providerName} · ${row.model || t('modelPolicyNew')} · ${t('modelPolicyModel')}`}
+                          value={row.model}
+                          disabled={!state.ready || !state.writable || saving}
+                          onChange={(event) => { edit(provider, row.key, 'model', event.target.value) }}
+                        />
+                        <datalist id={`${provider}-compaction-models`}>
+                          {models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
+                        </datalist>
+                      </label>
+                      {renderNumberField(row, 'thresholdRatio', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
+                      {renderNumberField(row, 'headroomTokens', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
+                      {renderNumberField(row, 'retainRatio', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
+                      {renderNumberField(row, 'retainTokens', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
+                      {renderNumberField(row, 'maxTokens', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
+                      {renderNumberField(row, 'compactionRetries', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
+                      {renderNumberField(row, 'maxOverflowRetries', t, editRow, resetRowField, state.writable, saving, position, providerName, row.model)}
+                      <label className={styles['field']}>
+                        <span>{t('modelPolicySummaryProvider')}</span>
+                        {row.fieldOverrides.includes('summarizationProvider')
+                          ? <button type="button" className={styles['fieldReset']} disabled={!state.ready || !state.writable || saving}
+                            onClick={() => { resetField(provider, row.key, 'summarizationProvider') }}>{t('modelPolicyFieldReset')}</button>
+                          : null}
+                        <input aria-label={`${providerName} · ${row.model} · ${t('modelPolicySummaryProvider')}`} value={row.summarizationProvider} disabled={!state.ready || !state.writable || saving}
+                          onChange={(event) => { edit(provider, row.key, 'summarizationProvider', event.target.value) }} />
+                      </label>
+                      <label className={styles['field']}>
+                        <span>{t('modelPolicySummaryModel')}</span>
+                        {row.fieldOverrides.includes('summarizationModel')
+                          ? <button type="button" className={styles['fieldReset']} disabled={!state.ready || !state.writable || saving}
+                            onClick={() => { resetField(provider, row.key, 'summarizationModel') }}>{t('modelPolicyFieldReset')}</button>
+                          : null}
+                        <input aria-label={`${providerName} · ${row.model} · ${t('modelPolicySummaryModel')}`} value={row.summarizationModel} disabled={!state.ready || !state.writable || saving}
+                          onChange={(event) => { edit(provider, row.key, 'summarizationModel', event.target.value) }} />
+                      </label>
+                    </fieldset>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
         )}
       {failed ? <p className={styles['error']} role="alert">{t('modelPolicySaveFailed')}</p> : null}
-      {dirty
-        ? (
-          <div className={styles['actions']}>
-            <button type="button" className={styles['reset']} disabled={!state.ready || !state.writable || saving || !overridden} onClick={resetRoute}>{t('modelPolicyReset')}</button>
-            <span className={styles['spacer']} />
-            <button type="button" className={styles['cancel']} disabled={!state.ready || saving} onClick={discardRoute}>{t('modelPolicyCancel')}</button>
-            <button type="button" className={styles['save']} disabled={!state.writable || saving || invalid} onClick={saveRoute}>{saving ? t('modelPolicySaving') : t('modelPolicySave')}</button>
-          </div>
-        )
-        : overridden
-          ? <button type="button" className={styles['resetOnly']} disabled={!state.ready || !state.writable || saving} onClick={resetRoute}>{t('modelPolicyReset')}</button>
-          : null}
+      {dirty && (
+        <div className={styles['actions']}>
+          <button type="button" className={styles['reset']} disabled={!state.ready || !state.writable || saving || !overridden} onClick={resetRoute}>{t('modelPolicyReset')}</button>
+          <span className={styles['spacer']} />
+          <button type="button" className={styles['cancel']} disabled={!state.ready || saving} onClick={discardRoute}>{t('modelPolicyCancel')}</button>
+          <button type="button" className={styles['save']} disabled={!state.writable || saving || invalid} onClick={saveRoute}>{saving ? t('modelPolicySaving') : t('modelPolicySave')}</button>
+        </div>
+      )}
+      {!dirty && overridden && (
+        <button type="button" className={styles['resetOnly']} disabled={!state.ready || !state.writable || saving} onClick={resetRoute}>{t('modelPolicyReset')}</button>
+      )}
     </section>
   )
 }
@@ -274,8 +278,7 @@ function renderNumberField(
     maxOverflowRetries: { labelKey: 'modelPolicyOverflowRetries', hintKey: 'maxOverflowRetriesHint' },
   }
   const copy = fieldCopy[field]
-  const errorKey: CompactionSettingsLocaleKey = row.error === 'duplicatePolicy' ? 'modelPolicyDuplicate'
-    : row.error === 'invalidPolicy' ? 'modelPolicyInvalid' : 'invalidNumber'
+  const errorKey = errorLabelOf(row.error)
   const invalid = row.error === 'invalidPolicy' || row.error === 'duplicatePolicy'
 
   return (

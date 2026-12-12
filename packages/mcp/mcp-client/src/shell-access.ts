@@ -185,7 +185,7 @@ export class ShellAccess {
     const existing = this.agents.get(agent)
     if (existing !== undefined) return existing
     const root = this.root
-    if (root === undefined) throw new Error('shell access is not registered')
+    if (root === undefined) throw /* plain-error: no registered shell launcher */ new Error('shell access is not registered')
     const secret = randomBytes(24).toString('hex')
     const dir = join(root, basename(randomBytes(8).toString('hex')))
     mkdirSync(dir, { recursive: true })
@@ -346,7 +346,9 @@ function flagsOrJson(text: string, parameters: Record<string, unknown>): string 
     const equals = body.indexOf('=')
     const name = equals === -1 ? body : body.slice(0, equals)
     const schema = properties[name]
-    if (schema === undefined) throw new Error(`unknown flag --${name}; the tool declares: ${Object.keys(properties).join(', ') || 'no parameters'}`)
+    if (schema === undefined) {
+      throw /* plain-error: flag diagnostic */ new Error(`unknown flag --${name}; the tool declares: ${Object.keys(properties).join(', ') || 'no parameters'}`)
+    }
     const inline = equals === -1 ? undefined : unquote(body.slice(equals + 1))
     if (isFlagBoolean(schema)) {
       if (name.startsWith('no-') && properties[name.slice(3)] !== undefined) continue
@@ -366,7 +368,7 @@ function flagsOrJson(text: string, parameters: Record<string, unknown>): string 
     const target = required.find(free)
     const schema = target === undefined ? undefined : properties[target]
     if (schema === undefined || positionals.length > 1) {
-      throw new Error(`unexpected positional argument ${JSON.stringify(positionals.join(' '))}; use --<name> flags`)
+      throw /* plain-error: flag diagnostic */ new Error(`unexpected positional argument ${JSON.stringify(positionals.join(' '))}; use --<name> flags`)
     }
     args[target as string] = convert(schema, positionals[0] ?? '')
   }

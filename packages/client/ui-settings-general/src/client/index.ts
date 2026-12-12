@@ -232,7 +232,7 @@ export function apply(ctx: ClientContext): void {
     if (!result.ok) return
     publishRestartAction(result.value)
   }).catch((error: unknown) => {
-    ctx.logger.warn(error instanceof Error ? error : new Error(String(error)))
+    ctx.logger.warn(error instanceof Error ? error : /* plain-error: log records a non-Error rejection text */ new Error(String(error)))
   })
   ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')
   // The settings shell: this package occupies the sidebar-owned hole and

@@ -120,7 +120,7 @@ Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/
 - Match evidence to the surface: focused behavior tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths, real-API e2e for providers. Never default to the full suite or repeat a passing check for commit or push; CI owns exhaustive coverage and the platform matrix. Rehearse all locally only by explicit request, for CI diagnosis, or an irreducibly repository-wide change.
 - `test:coverage`, not `test`, is the CI coverage gate ([why](docs/testing.md)).
 - Develop with `build:artifacts`; before claiming completion, run `build:check` after the latest `build:artifacts`, or `build` ([layout](docs/development.md#typescript-project-layout)).
-- **Web browser automation and GIF recording:** launch with `pnpm enoa web --patch apps/web/tests/pin-browse-picker.overlay.yml` to use the [in-page directory picker](apps/web/tests/pin-browse-picker.overlay.yml); omit the patch only when testing native picker behavior.
+- **Web browser automation and GIF recording:** launch with `pnpm enoa web --patch apps/web/tests/pin-browse-picker.overlay.yml` to use the [in-page directory picker](apps/web/tests/pin-browse-picker.overlay.yml); omit the patch when testing native picker behavior.
 
 ## Secrets / .env
 
@@ -166,8 +166,7 @@ Real-API tests and demos read their provider key from the environment or root `.
 - **Both SDKs project the loop.** Agent-loop, session-lifecycle, and `SessionEventMap` changes update both SDKs' expected outputs in the same PR; `pnpm run test` covers neither ([surfaces](docs/testing.md#when-a-snapshot-test-is-required)).
 - **Choose PR history deliberately.** Split independent changes; fix the introducing PR before propagation. Rebase with `rerere.enabled`; merge-forward only on the author's request. Rewrites use `--force-with-lease`, abort on remote movement, never raw `--force` ([rationale](.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.md)).
 - **Labels:** one PR `kind/*`, all material `area/*`, and native Issue Type ([taxonomy](.agents/notes/implemented/process/2026-08-08-unified-github-label-taxonomy.md)).
-- **PR descriptions:** update every PR description with [dsh-pr-description](.agents/skills/dsh-pr-description/SKILL.md).
-- **Public content:** apply [dsh-public-content-check](.agents/skills/dsh-public-content-check/SKILL.md) before committing.
+- **PR descriptions and public content:** apply [dsh-pr-description](.agents/skills/dsh-pr-description/SKILL.md) and [dsh-public-content-check](.agents/skills/dsh-public-content-check/SKILL.md).
 - TODO markers: `FIXME`/`TODO`/`XXX` by urgency ([semantics](docs/development.md)).
 - Files end with exactly one trailing newline; pre-commit and CI gate it with `git diff --check`.
 

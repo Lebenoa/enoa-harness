@@ -57,6 +57,12 @@ Contributors must declare every key they return; returning an undeclared or non-
 A `PATH` entry cannot travel as a `DSH_*` variable, because the registry accepts only names in that namespace. A plugin that ships an executable registers a path provider instead:
 
 ```ts
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-shell-env'
+
+/** The plugin's own resolver of one directory per calling agent. */
+function shimDirectory(agent: unknown): string { return `/shims/${String(agent)}` }
+
 export function apply(ctx: Context): void {
   ctx.shellEnv.registerPath({
     name: 'deferred-tool-shims',

@@ -40,6 +40,14 @@ import { ModelsGuideLink } from './ModelsGuideLink.tsx'
 import type { en } from './locales.ts'
 import styles from './ModelsSection.module.css'
 
+/**
+ * The namespace the editor writes when the profile patch does not override the row: the bare
+ * composition base takes the layer's own value.
+ */
+function editorNamespace(namespace: SettingsNamespaceView, emptyUserLayer: boolean): SettingsNamespaceView {
+  return emptyUserLayer ? { ...namespace, base: namespace.value } : namespace
+}
+
 /** Injected dependencies of {@link ModelsSection} (slot `inject`). */
 export interface ModelsSectionInjected {
   /** The page store (loaded on mount, refreshed on pushed invalidations). */
@@ -632,9 +640,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   // A provider row that the profile patch does not override runs with what its own layer
                   // gives it, so that is what a cleared field returns to; it differs from the composed base
                   // when a layer after the profile adds the row or sets its config.
-                  namespace: row.adapterNs !== namespace.ns && emptyLayer(namespace.user)
-                    ? { ...namespace, base: namespace.value }
-                    : namespace,
+                  namespace: editorNamespace(namespace, row.adapterNs !== namespace.ns && emptyLayer(namespace.user)),
                   schema,
                   operations,
                   t,

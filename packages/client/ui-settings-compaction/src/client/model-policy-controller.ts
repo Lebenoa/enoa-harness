@@ -75,6 +75,7 @@ export interface CompactionModelPoliciesFace extends CompactionModelPoliciesActi
 }
 
 interface PolicySection { modelPolicies?: readonly CompactionModelPolicy[]; thresholdRatio?: number }
+/** The policy section of one model's compaction config, edited through the shared settings form. */
 export interface CompactionModelPolicyScope extends ConfigForm<PolicySection> {}
 
 const NUMERIC_FIELDS = ['thresholdRatio', 'headroomTokens', 'retainRatio', 'retainTokens', 'maxTokens', 'compactionRetries', 'maxOverflowRetries'] as const
@@ -185,24 +186,30 @@ function numberValue(row: CompactionModelPolicyDraft, field: typeof NUMERIC_FIEL
   const raw = row[field].trim()
   if (raw === '') return undefined
   const value = Number(raw)
-  if (!Number.isFinite(value)) throw new Error('invalidPolicy')
+  if (!Number.isFinite(value)) throw /* plain-error: field-level validation */ new Error('invalidPolicy')
   if (field === 'thresholdRatio' || field === 'retainRatio') {
-    if (value <= 0 || value > 1) throw new Error('invalidPolicy')
-  } else if (!Number.isInteger(value) || value < (field === 'maxTokens' ? 1 : 0)) throw new Error('invalidPolicy')
+    if (value <= 0 || value > 1) throw /* plain-error: field-level validation */ new Error('invalidPolicy')
+  } else if (!Number.isInteger(value) || value < (field === 'maxTokens' ? 1 : 0)) {
+    throw /* plain-error: field-level validation */ new Error('invalidPolicy')
+  }
   return value
 }
 function toPolicy(row: CompactionModelPolicyDraft, defaultThreshold: number): CompactionModelPolicy {
   const model = row.model.trim()
-  if (model === '') throw new Error('modelRequired')
+  if (model === '') throw /* plain-error: field-level validation */ new Error('modelRequired')
   const summarizationProvider = row.summarizationProvider.trim()
   const summarizationModel = row.summarizationModel.trim()
-  if ((summarizationProvider === '') !== (summarizationModel === '')) throw new Error('invalidPolicy')
+  if ((summarizationProvider === '') !== (summarizationModel === '')) {
+    throw /* plain-error: field-level validation */ new Error('invalidPolicy')
+  }
   const thresholdRatio = numberValue(row, 'thresholdRatio')
   const headroomTokens = numberValue(row, 'headroomTokens')
   const retainRatio = numberValue(row, 'retainRatio')
   const retainTokens = numberValue(row, 'retainTokens')
-  if (retainRatio !== undefined && retainTokens !== undefined) throw new Error('invalidPolicy')
-  if (retainRatio !== undefined && retainRatio >= (thresholdRatio ?? defaultThreshold)) throw new Error('invalidPolicy')
+  if (retainRatio !== undefined && retainTokens !== undefined) throw /* plain-error: field-level validation */ new Error('invalidPolicy')
+  if (retainRatio !== undefined && retainRatio >= (thresholdRatio ?? defaultThreshold)) {
+    throw /* plain-error: field-level validation */ new Error('invalidPolicy')
+  }
   const maxTokens = numberValue(row, 'maxTokens')
   const compactionRetries = numberValue(row, 'compactionRetries')
   const maxOverflowRetries = numberValue(row, 'maxOverflowRetries')
@@ -266,6 +273,7 @@ function jsonTable(rows: readonly CompactionModelPolicy[]): JsonValue[] {
 
 /** Shared owner for compaction-basic's volatile whole-table model policy. */
 export class CompactionModelPoliciesController {
+  /** Latest accepted policy snapshot; components read and stage edits through it. */
   readonly store: SnapshotStore<CompactionModelPoliciesState>
   private accepted: CompactionModelPolicy[]
   private base: CompactionModelPolicy[]
@@ -295,7 +303,9 @@ export class CompactionModelPoliciesController {
     this.unsubscribe = scope.subscribe(() => { this.accept() })
   }
 
-  /** @returns shared policy snapshot and provider-scoped edit callbacks. */
+  /** Expose the shared policy snapshot and provider-scoped edit callbacks to components.
+   * @returns shared policy snapshot and provider-scoped edit callbacks.
+   */
   face(): CompactionModelPoliciesFace {
     return {
       hooks: { policies: this.store },
@@ -394,15 +404,13 @@ export class CompactionModelPoliciesController {
   private edit(provider: string, key: number, field: CompactionModelPolicyField, value: string): void {
     this.drafts.set(provider, this.begin(provider).map((row) => {
       if (row.key !== key) return row
-      return {
-        ...row,
-        [field]: value,
-        ...(POLICY_FIELDS.includes(field as typeof POLICY_FIELDS[number])
-          ? { fieldOverrides: value.trim() === ''
-            ? row.fieldOverrides.filter(current => current !== field)
-            : [...new Set([...row.fieldOverrides, field])] }
-          : {}),
+      if (!POLICY_FIELDS.includes(field as typeof POLICY_FIELDS[number])) {
+        return { ...row, [field]: value }
       }
+      const fieldOverrides = value.trim() === ''
+        ? row.fieldOverrides.filter(current => current !== field)
+        : [...new Set([...row.fieldOverrides, field])]
+      return { ...row, [field]: value, fieldOverrides }
     }))
     this.markDirty(provider)
     this.publish()

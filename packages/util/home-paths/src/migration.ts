@@ -52,7 +52,7 @@ export const HOME_IMPORT_CATEGORIES: readonly HomeImportCategory[] = [
 ]
 
 /** Failure raised before anything is written. */
-export class HomeImportError extends Error {
+export class HomeImportError extends /* plain-error: a fork-owned migration failure with structured codes, not a Harness seam */ Error {
   /**
    * @param message - actionable description of the refused migration.
    * @param code - stable machine-routable classification.

@@ -53,7 +53,9 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
   const text = Buffer.concat(chunks).toString('utf8').trim()
   if (text === '') return {}
   const parsed: unknown = JSON.parse(text)
-  if (typeof parsed !== 'object' || parsed === null) throw new Error('expected a JSON object body')
+  if (typeof parsed !== 'object' || parsed === null) {
+    throw /* plain-error: malformed request body */ new Error('expected a JSON object body')
+  }
   return parsed as Record<string, unknown>
 }
 

@@ -15,6 +15,7 @@ Run `pnpm run gen-cli-help` to regenerate; run `pnpm run verify-cli-help` to che
 - [`enoa headless`](#enoa-headless)
 - [`enoa sdk`](#enoa-sdk)
 - [`enoa sdk-minimal`](#enoa-sdk-minimal)
+- [`enoa sdk-preset`](#enoa-sdk-preset)
 - [`enoa web`](#enoa-web)
 
 <a id="enoa"></a>
@@ -167,6 +168,24 @@ Options:
 
 Example:
   enoa --profile sdk-minimal     serve one SDK runtime until its client disconnects
+
+```
+
+<a id="enoa-sdk-preset"></a>
+## `enoa sdk-preset`
+
+Invocations: `enoa sdk-preset --help`, `enoa --profile sdk-preset --help`
+
+```text
+Usage: enoa --profile sdk-preset [options]
+
+Serve Enoa Harness SDK clients over stdio JSON-RPC.
+
+Options:
+  -h, --help  show this help
+
+Example:
+  enoa --profile sdk-preset     serve one SDK runtime until its client disconnects
 
 ```
 

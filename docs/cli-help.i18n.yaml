@@ -9,8 +9,8 @@
   en: 9b6e066876e8384a
   zh: 37a2a83d10e75e66
 /enoa-cli-help/contents:
-  en: 8699dfe744c10e07
-  zh: 276db047903cab4f
+  en: aea17026b631d2b9
+  zh: 0aa0430a98baa68c
 /enoa-cli-help/enoa:
   en: 3748b3d3516dbaa7
   zh: 2f31a887c0df6617
@@ -27,8 +27,11 @@
   en: a091bfdaa15a7db7
   zh: 44c34031a4f2696d
 /enoa-cli-help/enoa-sdk-minimal:
-  en: a21a04959101a3b5
-  zh: 5098cb34b325846a
+  en: 25222783f2ace2bc
+  zh: 8bd700f35d3a8d27
+/enoa-cli-help/enoa-sdk-preset:
+  en: 251e79dfbebd76eb
+  zh: a68570cc716f54d5
 /enoa-cli-help/enoa-web:
   en: 9fb96167e121f6ae
   zh: f47b06f1cfd664d2

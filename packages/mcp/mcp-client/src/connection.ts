@@ -150,9 +150,10 @@ export function startConnection(
   const readiness = Promise.withResolvers<ConnectionOutcome>()
   // `search` is the retired spelling of `dispatch`; both withhold every declaration.
   // `shell` registers no model-facing tool: its surface is the launchers only.
-  const deferral = config.toolLoading === 'listed' ? 'listed'
-    : config.toolLoading === 'shell' ? 'shell'
-      : 'dispatch'
+  let deferral: 'listed' | 'shell' | 'dispatch'
+  if (config.toolLoading === 'listed') deferral = 'listed'
+  else if (config.toolLoading === 'shell') deferral = 'shell'
+  else deferral = 'dispatch'
   const loader = config.toolLoading === 'eager'
     ? undefined
     : new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, deferral, status)

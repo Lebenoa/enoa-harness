@@ -522,6 +522,8 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     const models = modelDrafts(modelsOverridden ? customModels : inheritedModels())
     const defaultContextWindow = schema.getPath(fallback, ['defaultContextWindow'])
     const defaultMaxTokens = schema.getPath(fallback, ['maxTokens'])
+    const contextWindowOrDefault = typeof defaultContextWindow === 'number' ? defaultContextWindow : undefined
+    const maxTokensOrDefault = typeof defaultMaxTokens === 'number' ? defaultMaxTokens : undefined
     const defaultInput = schema.getPath(fallback, ['defaultInput'])
     const baseURL = stringAt(fallback, 'baseURL') ?? props.defaultBaseURL
     const endpointHint = family === 'deepseek' ? t('deepSeekEndpointHint')
@@ -576,31 +578,28 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
               {/* Both families edit the same rows through the same contract; only
                   the extras differ — DeepSeek's inherited capacities, pi-ai's
                   endpoint interrogation. */}
-              {family === 'deepseek'
-                ? (
-                  <DeepSeekModelsEditor
-                    {...catalogProps}
-                    defaultContextWindow={typeof defaultContextWindow === 'number'
-                      ? defaultContextWindow
-                      : undefined}
-                    defaultMaxTokens={typeof defaultMaxTokens === 'number' ? defaultMaxTokens : undefined}
-                    rowTail={props.modelTail}
-                  />
-                )
-                : (
-                  <ModelListEditor
-                    {...catalogProps}
-                    catalogProvider={props.declared === true ? undefined : props.provider}
-                    reasoningLevels={reasoning.levels}
-                    reasoningLevelsOnly={reasoning.levelsOnly}
-                    defaultInput={Array.isArray(defaultInput) ? defaultInput : undefined}
-                    probe={probe}
-                    probeBlocked={keyRemoval !== undefined ? 'keyRemovePending' : shownKeyFailure}
-                    operations={operations}
-                    onBusyChange={setListBusy}
-                    rowTail={props.modelTail}
-                  />
-                )}
+              {family === 'deepseek' && (
+                <DeepSeekModelsEditor
+                  {...catalogProps}
+                  defaultContextWindow={contextWindowOrDefault}
+                  defaultMaxTokens={maxTokensOrDefault}
+                  rowTail={props.modelTail}
+                />
+              )}
+              {family !== 'deepseek' && (
+                <ModelListEditor
+                  {...catalogProps}
+                  catalogProvider={props.declared === true ? undefined : props.provider}
+                  reasoningLevels={reasoning.levels}
+                  reasoningLevelsOnly={reasoning.levelsOnly}
+                  defaultInput={Array.isArray(defaultInput) ? defaultInput : undefined}
+                  probe={probe}
+                  probeBlocked={keyRemoval !== undefined ? 'keyRemovePending' : shownKeyFailure}
+                  operations={operations}
+                  onBusyChange={setListBusy}
+                  rowTail={props.modelTail}
+                />
+              )}
               <FoldSection title={t('customized')} open={customizedOpen} onToggle={setCustomizedOpen}>
                 {/* The name and the protocol are the create card's two remaining
                     profile fields; a route the adapter ships defaults both from

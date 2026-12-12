@@ -210,14 +210,12 @@ export function ModelRow(props: ModelRowProps): ReactNode {
                 model={model} field={props.inputField} position={position}
                 fallback={props.inputFallback} disabled={disabled || props.inputLoading === true} t={t} onChange={props.onChange}
               />
-              {props.reasoningLevels !== undefined && props.reasoningLevels.length > 0
-                ? (
-                  <ModelReasoningEfforts
-                    model={model} levels={props.reasoningLevels} levelsOnly={props.reasoningLevelsOnly === true}
-                    position={position} disabled={disabled} t={t} onChange={props.onChange}
-                  />
-                )
-                : null}
+              {props.reasoningLevels !== undefined && props.reasoningLevels.length > 0 && (
+                <ModelReasoningEfforts
+                  model={model} levels={props.reasoningLevels} levelsOnly={props.reasoningLevelsOnly === true}
+                  position={position} disabled={disabled} t={t} onChange={props.onChange}
+                />
+              )}
               {props.tail}
             </div>
           )

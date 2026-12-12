@@ -56,7 +56,7 @@ export function HomeImportPanel(props: HomeImportPanelProps): React.ReactNode {
   const load = useCallback(async () => {
     try {
       const response = await fetch('/home-import/api/status')
-      if (!response.ok) throw new Error(String(response.status))
+      if (!response.ok) throw /* plain-error: the HTTP status is the message shown */ new Error(String(response.status))
       setStatus(await response.json() as Status)
     } catch {
       setMessage(t('unavailable'))
