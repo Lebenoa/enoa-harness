@@ -794,6 +794,21 @@ interface LlmModelDiscoveryRequest {
 
 ```ts type-equiv
 /**
+ * One reasoning-effort level an endpoint disclosed, paired with the wire
+ * value the endpoint accepts for it. The level id uses the adopting adapter's
+ * vocabulary, so a surface can seed its profile's per-model `reasoningEfforts`
+ * from these entries directly.
+ */
+interface LlmDiscoveredReasoningEffort {
+  /** Level id in the adapter's vocabulary (`off` for a wire tier such as `none`). */
+  level: ReasoningEffortId
+  /** Wire value to send for this level; `null` omits the reasoning field entirely. */
+  wire: string | null
+}
+```
+
+```ts type-equiv
+/**
  * One model an endpoint reports about itself. Every field but the id is
  * optional because most provider listings disclose an id and nothing else;
  * a surface adopting one of these still owes the capacities its adapter needs.
@@ -809,6 +824,13 @@ interface LlmDiscoveredModel {
   maxTokens?: number
   /** Accepted input types when disclosed by the catalog or endpoint; absent means unknown. */
   inputModalities?: readonly ModelModality[]
+  /**
+   * Reasoning-effort levels the endpoint disclosed, in escalation order.
+   * Absent means the endpoint disclosed none and the surface falls back to
+   * hand entry; a `off` entry appears only when the endpoint can turn
+   * reasoning off.
+   */
+  reasoningEfforts?: readonly LlmDiscoveredReasoningEffort[]
 }
 ```
 

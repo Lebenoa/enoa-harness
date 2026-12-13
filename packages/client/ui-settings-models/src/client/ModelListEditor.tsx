@@ -152,7 +152,13 @@ function capacitySpelling(value: number | undefined): string {
   return value === undefined ? '' : formatCapacity(value)
 }
 
-/** Adopt a candidate, preserving disclosed capacities and input types. */
+/**
+ * Adopt a candidate, preserving disclosed capacities, input types, and
+ * reasoning levels. A level the endpoint discloses becomes an explicit
+ * `reasoningEfforts` entry, so the adopted row sends what the endpoint named;
+ * a model whose listing disclosed no levels adopts without the field and
+ * inherits the route's catalog answer instead.
+ */
 function adopt(candidate: LlmDiscoveredModel): ModelDraft {
   return {
     id: candidate.id,
@@ -160,6 +166,11 @@ function adopt(candidate: LlmDiscoveredModel): ModelDraft {
     ...candidate.contextWindow === undefined ? {} : { contextWindow: candidate.contextWindow },
     ...candidate.maxTokens === undefined ? {} : { maxTokens: candidate.maxTokens },
     ...candidate.inputModalities === undefined ? {} : { input: [...candidate.inputModalities] },
+    ...candidate.reasoningEfforts === undefined ? {} : {
+      reasoningEfforts: Object.fromEntries(
+        candidate.reasoningEfforts.map(effort => [effort.level, effort.wire]),
+      ),
+    },
   }
 }
 

@@ -173,6 +173,167 @@ describe('draft-provider model discovery', () => {
     ])
   })
 
+  it('discloses reasoning effort levels and input modalities an entry names', async () => {
+    const server = await listingServer({
+      body: JSON.stringify({
+        data: [
+          // OpenRouter-style `reasoning.supported_efforts`: `none` maps to the
+          // harness `off` level with no wire value, and the reply is in the
+          // disclosed (descending) order, not the escalating one.
+          {
+            id: 'with-effort',
+            reasoning: {
+              mandatory: false,
+              supported_efforts: ['none', 'max', 'xhigh', 'high', 'medium', 'low'],
+              default_effort: 'medium',
+            },
+          },
+          // A model that cannot stop reasoning offers no `off`.
+          { id: 'always-reasons', reasoning: { mandatory: true, supported_efforts: ['high', 'medium'] } },
+          // A tier the harness has no level for is dropped, and an unknown
+          // modality never reaches the profile.
+          {
+            id: 'gateway-lingo',
+            capabilities: { effort_tiers: ['none', 'ultra', 'low', 'medium'], reasoning: true },
+            input_modalities: ['text', 'image', 'pdf', 'video'],
+          },
+          // Anthropic-style capability map, group enabled with one level off.
+          {
+            id: 'anthropic-style',
+            capabilities: {
+              effort: { supported: true, low: { supported: true }, high: { supported: false } },
+            },
+          },
+          { id: 'no-disclosure' },
+        ],
+      }),
+    })
+    const ctx = await harness()
+
+    expect(await ctx.llm.discoverModels('llm-pi-ai', { baseURL: server.url })).toEqual([
+      {
+        id: 'with-effort',
+        name: 'with-effort',
+        reasoningEfforts: [
+          { level: 'off', wire: null },
+          { level: 'low', wire: 'low' },
+          { level: 'medium', wire: 'medium' },
+          { level: 'high', wire: 'high' },
+          { level: 'xhigh', wire: 'xhigh' },
+          { level: 'max', wire: 'max' },
+        ],
+      },
+      {
+        id: 'always-reasons',
+        name: 'always-reasons',
+        reasoningEfforts: [
+          { level: 'medium', wire: 'medium' },
+          { level: 'high', wire: 'high' },
+        ],
+      },
+      {
+        id: 'gateway-lingo',
+        name: 'gateway-lingo',
+        inputModalities: ['text', 'image'],
+        reasoningEfforts: [
+          { level: 'off', wire: null },
+          { level: 'low', wire: 'low' },
+          { level: 'medium', wire: 'medium' },
+        ],
+      },
+      {
+        id: 'anthropic-style',
+        name: 'anthropic-style',
+        reasoningEfforts: [
+          { level: 'low', wire: 'low' },
+        ],
+      },
+      { id: 'no-disclosure', name: 'no-disclosure' },
+    ])
+  })
+
+  it('discloses nothing when a capability effort group is switched off', async () => {
+    const server = await listingServer({
+      body: JSON.stringify({
+        data: [
+          { id: 'disabled-group', capabilities: { effort: { supported: false, low: { supported: true } } } },
+          // `none` alone would leave a model that never thinks; the harness
+          // refuses such a declaration, so nothing is disclosed.
+          { id: 'off-only', reasoning: { supported_efforts: ['none'] } },
+        ],
+      }),
+    })
+    const ctx = await harness()
+
+    expect(await ctx.llm.discoverModels('llm-pi-ai', { baseURL: server.url })).toEqual([
+      { id: 'disabled-group', name: 'disabled-group' },
+      { id: 'off-only', name: 'off-only' },
+    ])
+  })
+
+  it('ignores malformed reasoning disclosures without failing the listing', async () => {
+    const server = await listingServer({
+      body: JSON.stringify({
+        data: [
+          // Not an object, and a level whose value is not a flag object.
+          { id: 'effort-not-object', capabilities: { effort: 'none' } },
+          { id: 'level-not-object', capabilities: { effort: { supported: true, low: true } } },
+          // An effort option whose values are not a list, or whose type is
+          // not `effort`, discloses no levels; a non-string among the values
+          // is dropped; an array that filters to nothing yields no tiers.
+          {
+            id: 'scalar-values',
+            reasoning_options: [
+              { type: 'effort', values: 'max' },
+              { type: 'budget_tokens', values: ['high'] },
+              'vague',
+            ],
+          },
+          { id: 'empty-effort', reasoning: { supported_efforts: [123, ''] } },
+          { id: 'nonstring-effort', reasoning_options: [{ type: 'effort', values: [42] }] },
+        ],
+      }),
+    })
+    const ctx = await harness()
+
+    expect(await ctx.llm.discoverModels('llm-pi-ai', { baseURL: server.url })).toEqual([
+      { id: 'effort-not-object', name: 'effort-not-object' },
+      { id: 'level-not-object', name: 'level-not-object' },
+      { id: 'scalar-values', name: 'scalar-values' },
+      { id: 'empty-effort', name: 'empty-effort' },
+      { id: 'nonstring-effort', name: 'nonstring-effort' },
+    ])
+  })
+
+  it('keeps the discloses of an enriched models map, including modalities', async () => {
+    const server = await listingServer({
+      body: JSON.stringify({
+        models: {
+          'vision-route': {
+            id: 'acme/vision',
+            input_modalities: ['text', 'image'],
+            capabilities: { effort_tiers: ['off', 'high'] },
+          },
+          'bare-route': {},
+        },
+      }),
+    })
+    const ctx = await harness()
+
+    expect(await ctx.llm.discoverModels('llm-pi-ai', { baseURL: server.url })).toEqual([
+      {
+        id: 'vision-route',
+        name: 'vision-route',
+        inputModalities: ['text', 'image'],
+        reasoningEfforts: [
+          { level: 'off', wire: null },
+          { level: 'high', wire: 'high' },
+        ],
+      },
+      { id: 'bare-route', name: 'bare-route' },
+    ])
+  })
+
   it('uses Anthropic model-listing paths, headers, and capacity fields', async () => {
     const server = await listingServer({
       body: JSON.stringify({
@@ -550,10 +711,33 @@ const RECORDED_LISTINGS = [
     file: 'openrouter-2026-09-02.json',
     api: 'openai-completions',
     models: [
-      { id: 'anthropic/claude-fable-5.1', name: 'Anthropic: Claude Fable 5.1', contextWindow: 1_000_000, maxTokens: 128_000 },
-      // The router's own aggregate route reports no completion cap.
+      {
+        id: 'anthropic/claude-fable-5.1',
+        name: 'Anthropic: Claude Fable 5.1',
+        contextWindow: 1_000_000,
+        maxTokens: 128_000,
+        // The listing names the levels it accepts; reasoning is mandatory for
+        // this model, so no `off` is offered.
+        reasoningEfforts: [
+          { level: 'low', wire: 'low' },
+          { level: 'medium', wire: 'medium' },
+          { level: 'high', wire: 'high' },
+          { level: 'xhigh', wire: 'xhigh' },
+          { level: 'max', wire: 'max' },
+        ],
+      },
+      // The router's own aggregate route reports no completion cap or effort levels.
       { id: 'openrouter/auto-beta', name: 'Auto Router (Beta)', contextWindow: 2_000_000 },
-      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek: DeepSeek V4 Flash 0423', contextWindow: 1_048_576, maxTokens: 384_000 },
+      {
+        id: 'deepseek/deepseek-v4-flash',
+        name: 'DeepSeek: DeepSeek V4 Flash 0423',
+        contextWindow: 1_048_576,
+        maxTokens: 384_000,
+        reasoningEfforts: [
+          { level: 'high', wire: 'high' },
+          { level: 'xhigh', wire: 'xhigh' },
+        ],
+      },
     ],
   },
   {
@@ -561,9 +745,45 @@ const RECORDED_LISTINGS = [
     file: 'models-dev-anthropic-2026-09-02.json',
     api: 'openai-completions',
     models: [
-      { id: 'claude-opus-4-7', name: 'Claude Opus 4.7', contextWindow: 1_000_000, maxTokens: 128_000 },
-      { id: 'claude-fable-5-1', name: 'Claude Fable 5.1', contextWindow: 1_000_000, maxTokens: 128_000 },
-      { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5 (latest)', contextWindow: 200_000, maxTokens: 64_000 },
+      {
+        id: 'claude-opus-4-7',
+        name: 'Claude Opus 4.7',
+        contextWindow: 1_000_000,
+        maxTokens: 128_000,
+        // The directory discloses `pdf` input, which no pi-ai request can
+        // send, so only the usable modalities are adopted.
+        inputModalities: ['text', 'image'],
+        reasoningEfforts: [
+          { level: 'low', wire: 'low' },
+          { level: 'medium', wire: 'medium' },
+          { level: 'high', wire: 'high' },
+          { level: 'xhigh', wire: 'xhigh' },
+          { level: 'max', wire: 'max' },
+        ],
+      },
+      {
+        id: 'claude-fable-5-1',
+        name: 'Claude Fable 5.1',
+        contextWindow: 1_000_000,
+        maxTokens: 128_000,
+        inputModalities: ['text', 'image'],
+        reasoningEfforts: [
+          { level: 'low', wire: 'low' },
+          { level: 'medium', wire: 'medium' },
+          { level: 'high', wire: 'high' },
+          { level: 'xhigh', wire: 'xhigh' },
+          { level: 'max', wire: 'max' },
+        ],
+      },
+      {
+        id: 'claude-haiku-4-5',
+        name: 'Claude Haiku 4.5 (latest)',
+        contextWindow: 200_000,
+        maxTokens: 64_000,
+        // Haiku's only reasoning option is a token budget, not an effort
+        // level, so no effort levels are disclosed.
+        inputModalities: ['text', 'image'],
+      },
     ],
   },
   {
@@ -581,8 +801,22 @@ const RECORDED_LISTINGS = [
     file: 'anthropic-reference-example.json',
     api: 'anthropic-messages',
     // The reference example fills both capacities with 0, which is not a
-    // usable capacity, so the row carries the name alone.
-    models: [{ id: 'claude-opus-5', name: 'Claude Opus 5' }],
+    // usable capacity, so the row carries the name alone; its effort
+    // capability map names the supported levels, so a row adopting it seeds
+    // those levels.
+    models: [
+      {
+        id: 'claude-opus-5',
+        name: 'Claude Opus 5',
+        reasoningEfforts: [
+          { level: 'low', wire: 'low' },
+          { level: 'medium', wire: 'medium' },
+          { level: 'high', wire: 'high' },
+          { level: 'xhigh', wire: 'xhigh' },
+          { level: 'max', wire: 'max' },
+        ],
+      },
+    ],
   },
 ]
 

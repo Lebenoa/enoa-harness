@@ -848,6 +848,39 @@ describe('endpoint interrogation', () => {
     })
   })
 
+  it('adopts reasoning levels the endpoint disclosed', async () => {
+    const discover = vi.fn(() => Promise.resolve(ok([
+      {
+        id: 'reasoner',
+        inputModalities: ['text'],
+        reasoningEfforts: [
+          { level: 'off', wire: null },
+          { level: 'low', wire: 'low' },
+          { level: 'high', wire: 'high' },
+        ],
+      },
+      { id: 'plain' },
+    ])))
+    const { mutate } = await mountSection({ discover })
+    openEditor('openai')
+
+    fireEvent.click(screen.getByText(en.fetchModels))
+    await screen.findByText(en.fetchTitle)
+    // Nothing configured yet, so every candidate starts checked; drop the
+    // row without disclosed reasoning levels to adopt only the disclosed one.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'plain' }))
+    fireEvent.click(screen.getByText(en.fetchAdopt))
+    fireEvent.click(screen.getByText(en.apply))
+    await waitFor(() => { expect(mutate).toHaveBeenCalled() })
+    expect(firstMutate(mutate).ops[0]?.value).toEqual([
+      {
+        id: 'reasoner',
+        input: ['text'],
+        reasoningEfforts: { off: null, low: 'low', high: 'high' },
+      },
+    ])
+  })
+
   it('opens on the configured models and appends a newly checked one, keeping a row the user already tuned', async () => {
     const discover = vi.fn(() => Promise.resolve(ok([
       { id: 'kept', contextWindow: 999, inputModalities: ['text', 'image'] },

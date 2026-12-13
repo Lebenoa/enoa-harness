@@ -17,16 +17,26 @@
  * through their native model-listing endpoints. The OpenAI and Anthropic parser
  * accepts the standard `data` array and the enriched `models` map some
  * compatible gateways expose; Gemini replies with its own `models` array.
- * Every other protocol reports that it cannot be interrogated so the surface
- * falls back to hand-entry rather than guessing its response fields.
+ * Each entry's disclosed input modalities and reasoning-effort levels are
+ * carried into the candidate, so an adopted row starts with the endpoint's
+ * own answer instead of hand entry. Every other protocol reports that it
+ * cannot be interrogated so the surface falls back to hand-entry rather than
+ * guessing its response fields.
  *
  * @module dsh-llm-pi-ai/discovery
  */
 
 import { normalizeApiKey } from '@deepseek-ai/dsh-credentials'
 import { INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/dsh-llm'
-import type { LlmDiscoveredModel, LlmModelDiscoveryOperation } from '@deepseek-ai/dsh-llm'
+import type {
+  LlmDiscoveredModel,
+  LlmDiscoveredReasoningEffort,
+  LlmModelDiscoveryOperation,
+  ModelModality,
+} from '@deepseek-ai/dsh-llm'
+import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import { attributionHeaders } from '@deepseek-ai/dsh-llm'
+import { THINKING_LEVELS } from './catalog.ts'
 import { catalogModels } from './catalog.ts'
 
 /**
@@ -77,6 +87,25 @@ interface ListingTopProvider {
   max_completion_tokens?: unknown
 }
 
+/** OpenAI Responses-style modality map, nested under each entry. */
+interface ListingModalities {
+  input?: unknown
+}
+
+/** OpenRouter-style reasoning disclosure, nested under each entry. */
+interface ListingReasoning {
+  mandatory?: unknown
+  supported_efforts?: unknown
+  default_effort?: unknown
+}
+
+/** Gateway capability disclosures (Lebenoa-style `effort_tiers`, Anthropic-style `effort`). */
+interface ListingCapabilities {
+  effort_tiers?: unknown
+  effort?: unknown
+  reasoning?: unknown
+}
+
 /** One entry of a supported `GET /models` reply. */
 interface ListingEntry {
   id?: unknown
@@ -94,6 +123,12 @@ interface ListingEntry {
   maxTokens?: unknown
   limit?: ListingLimit | null
   top_provider?: ListingTopProvider | null
+  input_modalities?: unknown
+  inputModalities?: unknown
+  modalities?: ListingModalities | null
+  reasoning?: ListingReasoning | null
+  reasoning_options?: unknown
+  capabilities?: ListingCapabilities | null
 }
 
 /** A positive integer field of a listing entry, or `undefined` when absent or unusable. */
@@ -110,6 +145,107 @@ function label(...candidates: readonly unknown[]): string | undefined {
     if (typeof candidate === 'string' && candidate.length > 0) return candidate
   }
   return undefined
+}
+
+/** A string array field of a listing entry, or `undefined` when absent or unusable. */
+function stringList(...candidates: readonly unknown[]): readonly string[] | undefined {
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      const values = candidate.filter((value): value is string => typeof value === 'string' && value.length > 0)
+      if (values.length > 0) return values
+    }
+  }
+  return undefined
+}
+
+/**
+ * Reasoning levels Anthropic-style capability maps disclose:
+ * `capabilities.effort` lists each level as its own key with a `supported`
+ * flag, beside a group-level `supported` switch, so a disabled group offers
+ * nothing.
+ * @param capabilities - the entry's capability disclosures.
+ * @returns the supported levels, or `undefined` when the group is unsupported
+ * or disclosed no levels.
+ */
+function supportedEffortLevels(capabilities: ListingCapabilities | null | undefined): readonly string[] | undefined {
+  const effort = capabilities?.effort
+  if (effort === null || typeof effort !== 'object' || Array.isArray(effort)) return undefined
+  const entries = Object.entries(effort as Record<string, unknown>)
+  if (!entries.some(([key, value]) => key === 'supported' && value === true)) return undefined
+  const levels = entries
+    .filter(([key, value]) =>
+      key !== 'supported'
+      && value !== null && typeof value === 'object' && !Array.isArray(value)
+      && (value as Record<string, unknown>).supported === true)
+    .map(([key]) => key)
+  return levels.length === 0 ? undefined : levels
+}
+
+/**
+ * Request modalities an entry discloses and the profile vocabulary can hold.
+ * A listing may disclose a modality pi-ai cannot send, so unknown names are
+ * dropped rather than adopted into a profile that would refuse them.
+ * @param entry - the listing entry.
+ * @returns the usable modalities, `[]` when the entry declares none, or
+ * `undefined` when the entry discloses no modality information at all.
+ */
+function inputModalitiesOf(entry: ListingEntry | null): ModelModality[] | undefined {
+  const disclosed = stringList(entry?.input_modalities, entry?.inputModalities, entry?.modalities?.input)
+  if (disclosed === undefined) return undefined
+  return disclosed.filter((value): value is ModelModality => value === 'text' || value === 'image')
+}
+
+/**
+ * Reasoning levels models.dev-style `reasoning_options` disclose: an array of
+ * option objects, of which the `effort` kind names the values a request can
+ * send.
+ * @param raw - the entry's `reasoning_options` field.
+ * @returns the effort-option levels, or `undefined` when none are disclosed.
+ */
+function reasoningOptionsOf(raw: unknown): readonly string[] | undefined {
+  if (!Array.isArray(raw)) return undefined
+  const levels: string[] = []
+  for (const option of raw) {
+    if (option === null || typeof option !== 'object' || Array.isArray(option)) continue
+    const entry = option as Record<string, unknown>
+    if (entry.type !== 'effort' || !Array.isArray(entry.values)) continue
+    for (const value of entry.values) {
+      if (typeof value === 'string' && value.length > 0) levels.push(value)
+    }
+  }
+  return levels.length === 0 ? undefined : levels
+}
+
+/**
+ * Reasoning-effort levels an entry discloses, least to greatest. Answers the
+ * harness vocabulary an adopting profile offers; a wire tier the harness has
+ * no level for — `none`, which reads as turning reasoning off — maps to the
+ * `off` level with no wire value. Only a model that can actually stop
+ * reasoning gets an `off` entry, so a gateway that always reasons offers no
+ * `off`; a model that discloses no usable tiers reports nothing.
+ * @param entry - the listing entry.
+ * @returns the disclosed reasoning levels in escalation order, or `undefined`
+ * when the entry discloses none.
+ */
+function reasoningEffortsOf(entry: ListingEntry | null): LlmDiscoveredReasoningEffort[] | undefined {
+  const tiers = stringList(entry?.reasoning?.supported_efforts, entry?.capabilities?.effort_tiers)
+    ?? supportedEffortLevels(entry?.capabilities)
+    ?? reasoningOptionsOf(entry?.reasoning_options)
+  if (tiers === undefined) return undefined
+  const efforts: LlmDiscoveredReasoningEffort[] = []
+  for (const level of THINKING_LEVELS) {
+    if (level === 'off') {
+      // `none` (or an explicit `off`) is the endpoint's spelling for "stop
+      // reasoning"; only its presence offers the harness `off` level.
+      if (tiers.includes('none') || tiers.includes('off')) efforts.push({ level: ReasoningEffortId(level), wire: null })
+      continue
+    }
+    if (tiers.includes(level)) efforts.push({ level: ReasoningEffortId(level), wire: level })
+  }
+  // A model with only `off` could not think, which no reasoning model is; the
+  // profile schema refuses such a declaration, so disclose nothing rather
+  // than seed a row the adapter would reject.
+  return efforts.some(effort => effort.level !== 'off') ? efforts : undefined
 }
 
 /**
@@ -230,11 +366,15 @@ function readListing(body: unknown): LlmDiscoveredModel[] {
       entry?.limit?.output,
       entry?.top_provider?.max_completion_tokens,
     )
+    const inputModalities = inputModalitiesOf(entry)
+    const reasoningEfforts = reasoningEffortsOf(entry)
     models.push({
       id,
       name,
       ...contextWindow === undefined ? {} : { contextWindow },
       ...maxTokens === undefined ? {} : { maxTokens },
+      ...inputModalities === undefined ? {} : { inputModalities },
+      ...reasoningEfforts === undefined ? {} : { reasoningEfforts },
     })
   }
   return models
