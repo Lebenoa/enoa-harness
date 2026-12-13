@@ -98,6 +98,19 @@ Notifications are a fork feature; upstream has none. Upstream's only notificatio
 
 The background-only switch means "stay quiet while this window is visible and focused"; it governs both the desktop notification and the sound on every platform. Preview deliberately bypasses it.
 
+## Model discovery adopts reasoning levels and input types
+
+Upstream's pi-ai discovery answers "which models can this provider serve?" with each candidate's id, name, and capacities only; reasoning-effort levels and input modalities a listing discloses are dropped. This fork carries them into the adopted row, so a gateway's own answer replaces hand entry. The fork addition:
+
+- **Reasoning tiers are read from the disclosure forms common gateways publish** — OpenRouter's `reasoning.supported_efforts`, a gateway's `capabilities.effort_tiers`, Anthropic's `capabilities.effort` level map, and models.dev-style `reasoning_options` — and map onto the profile's `reasoningEfforts` entries, least to greatest, with a wire tier that stops reasoning (`none`, or a literal `off`) becoming the harness `off` level with no wire value. A model whose disclosure offers no tier beyond `off`, or none at all, adopts without a reasoning declaration, because the adapter refuses a lone `off`.
+- **Input modalities seed the adopted row's `input` list**, with names the profile vocabulary cannot hold dropped.
+- **The seam type `LlmDiscoveredModel` gained `reasoningEfforts`** (level/wire pairs, `level: ReasoningEffortId`, `wire: string | null`), and the `dsh-llm` service copy loop preserves the field; the recorded listing fixtures and their expected rows were updated accordingly.
+
+The change touches `packages/llm/llm/src/types.ts`, `packages/llm/llm/src/index.ts`, `packages/llm/llm-pi-ai/src/discovery.ts`, `packages/client/ui-settings-models/src/client/ModelListEditor.tsx`, the generated api-catalog, and the discovery docs (package README, `docs/user/guide/providers.md`, `docs/subsystems/llm-streaming.md` and its zh code mirrors).
+
+> [!WARNING]
+> If a future upstream merge reshapes `LlmDiscoveredModel` or pi-ai discovery, re-apply this fork behavior: the parser additions in `discovery.ts`, the `reasoningEfforts` seam field, and the adopted-row seeding in `ModelListEditor.tsx`.
+
 ## Web bundle composition
 
 The December 2026 upstream merge replaced the web-app and base manifests with upstream's, silently dropping six fork rows that the profile patches still declared:

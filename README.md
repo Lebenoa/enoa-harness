@@ -14,6 +14,7 @@ This fork exists to run one personal deployment with its own identity, provider 
 - **Host restart from Settings** — a confirmed restart of the running Host lives in Settings → General, so client-bundle and plugin changes reach a running deployment without touching the terminal.
 - **Notifications** — desktop notifications and a synthesized sound on turn completion or attention, each configurable per event in Settings.
 - **MCP servers through Connectors** — custom MCP servers are manager rows that the Plugins → Connectors tab lists, edits, and switches; each server's tool loading mode (`eager`, `listed`, or `dispatch`) is editable there.
+- **Model discovery adopts what listings disclose** — fetching a provider's models carries each entry's disclosed input modalities and reasoning-effort levels into the adopted row, so a gateway's own answer replaces hand entry; reasoning tiers are read from the listing forms common gateways publish (OpenRouter's `reasoning.supported_efforts`, a gateway's `capabilities.effort_tiers`, Anthropic's `capabilities.effort`, models.dev-style `reasoning_options`), and an `off` level is offered only when the endpoint can stop reasoning.
 - **OLED dark theme** — a pure-black theme preference for OLED displays, alongside the standard light and dark themes.
 - **Windows-first validation** — the repository's verification scripts (Cordis config, NodeNext types, client consumer types, vendor rescoping) run on Windows, where upstream ran them on POSIX shells.
 
