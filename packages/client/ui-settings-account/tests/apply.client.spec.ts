@@ -21,6 +21,8 @@ import { AccountPlatformHost } from '../src/client/AccountPlatformHost.tsx'
 import type { AccountPlatformHostInjected } from '../src/client/AccountPlatformHost.tsx'
 import { AccountQuotaNotice } from '../src/client/AccountQuotaNotice.tsx'
 import type { AccountQuotaNoticeInjected } from '../src/client/AccountQuotaNotice.tsx'
+import { HeroGreeting } from '../src/client/HeroGreeting.tsx'
+import type { HeroGreetingInjected } from '../src/client/HeroGreeting.tsx'
 
 import { inject as accountInject } from '../src/client/index.ts'
 import { ClientRoster } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
@@ -45,6 +47,10 @@ function operations(c: TestClient): AccountSectionInjected {
 function quotaNoticeEntry(c: TestClient) {
   return c.ctx.slots.entries('shell.quota-notice').find(entry => entry.component === AccountQuotaNotice)
 }
+/** The account greeting layer registered into the Conversation-owned blank-home headline. */
+function greetingEntry(c: TestClient) {
+  return c.ctx.slots.entries('conversation.hero.headline').find(entry => entry.component === HeroGreeting)
+}
 /** The account feature's one shared native Platform page host. */
 function platformHostEntry(c: TestClient) {
   return c.ctx.slots.entries('shell.overlay').find(entry => entry.component === AccountPlatformHost)
@@ -68,6 +74,7 @@ it('registers account sign-in in a plain browser without the Desktop-only surfac
     await c.mock.streams.opened('account/watch', reload ? 2 : 1)
     expect(c.ctx.slots.entries('settings.launcher')).toHaveLength(1)
     expect(quotaNoticeEntry(c)).toBeDefined()
+    expect(greetingEntry(c)).toBeDefined()
     expect(platformHostEntry(c)).toBeUndefined()
     expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-onboarding')).toBe(false)
     expect(operations(c).hooks.account.getSnapshot().desktopOnboardingVisible).toBe(false)
@@ -79,6 +86,8 @@ withoutAccountAccess('opens no account stream and registers no account surface w
   expect(c.mock.streams.end('account/watch')).toBe(0)
   expect(c.ctx.slots.entries('settings.launcher')).toHaveLength(0)
   expect(quotaNoticeEntry(c)).toBeUndefined()
+  expect(greetingEntry(c)).toBeUndefined()
+  expect(c.ctx.slots.entries('settings.models.sign-in')).toHaveLength(0)
   expect(c.ctx.slots.entries('settings.section').some(entry => entry.options.id === 'account')).toBe(false)
   expect(c.ctx.get('accountSignIn')).toBeUndefined()
 }, 60_000)
@@ -94,6 +103,16 @@ it('lets other plugins open sign-in from a click and withdraws the entry on unlo
   await vi.waitFor(() => { expect(operations(c).hooks.account.getSnapshot()).toMatchObject({ loginFailed: true }) })
   await c.unload(SELF)
   expect(c.ctx.get('accountSignIn')).toBeUndefined()
+}, 60_000)
+
+it('gives the home greeting the shared account state, and withdraws the layer on unload', async ({ start }) => {
+  const c = await start()
+  const entry = greetingEntry(c)
+  expect(entry?.options.id).toBe('account-greeting')
+  const injected = injectedOf(entry!) as HeroGreetingInjected
+  expect(injected.hooks.account).toBe(operations(c).hooks.account)
+  await c.unload(SELF)
+  expect(greetingEntry(c)).toBeUndefined()
 }, 60_000)
 
 it('claims account balance notices from the frame-wide quota chain and declines generic quota', async ({ start }) => {

@@ -1,6 +1,6 @@
 # Sandbox CI: the keyless real-kernel confinement proofs. This master-only
 # reference stays outside the pull-request verdict; rationale lives in
-# .agents/notes/implemented/process/2026-07-21-serial-cross-platform-ci-reference.md.
+# .agents/notes/archived/process/2026-07-21-serial-cross-platform-ci-reference.md.
 # The fork drops the upstream matrix's macOS Seatbelt leg and the unit-darwin
 # job: this account's macOS runners starve (jobs queue 15 minutes with no
 # pickup, then the run fails) and the developer machine is Linux — see
@@ -55,7 +55,7 @@ jobs:
           # not enforce Landlock (the run-guard would turn the leg red) and
           # its macOS image is unverified, so those legs stay on GitHub's
           # images under every failover value — see
-          # .agents/notes/implemented/process/2026-09-09-blacksmith-failover-leg.md.
+          # .agents/notes/implemented/process/2026-07-26-ci-failover-runbook.md.
           - os: ubuntu-latest
             runner: bwrap
           - os: ubuntu-24.04

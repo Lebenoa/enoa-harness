@@ -15,7 +15,7 @@ git fetch upstream
 git config rerere.enabled true
 ```
 
-`rerere.enabled` records each conflict resolution; Git replays it when the same conflict recurs in a later merge or rebase. Replayed resolutions stay unstaged, so review before staging them. The [rebase-with-rerere Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.md) owns that contract for PR refreshes; a fork merge is the same mechanism over a whole upstream drop.
+`rerere.enabled` records each conflict resolution; Git replays it when the same conflict recurs in a later merge or rebase. Replayed resolutions stay unstaged, so review before staging them. The [rebase-with-rerere Agent Note](../../.agents/notes/archived/process/2026-11-19-prefer-rebase-with-rerere.md) owns that contract for PR refreshes; a fork merge is the same mechanism over a whole upstream drop.
 
 Check what the merge will bring before creating anything:
 
@@ -35,7 +35,7 @@ git worktree add ../enoa-merge
 cd ../enoa-merge
 ```
 
-The new worktree shares the repository's object database, so no second `pnpm install` of the full dependency graph is needed for the merge itself — but its first verification run needs dependencies, so run the same first-time setup there as for a fresh clone: `pnpm install` (which also installs that worktree's Lefthook hooks; see [the worktree-local hooks note](../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.md)).
+The new worktree shares the repository's object database, so no second `pnpm install` of the full dependency graph is needed for the merge itself — but its first verification run needs dependencies, so run the same first-time setup there as for a fresh clone: `pnpm install` (which also installs that worktree's Lefthook hooks; see [the worktree-local hooks note](../../.agents/notes/archived/process/2026-07-27-worktree-local-lefthook.md)).
 
 Run the merge and resolve conflicts:
 
@@ -93,7 +93,7 @@ The promotion only moves source; any long-lived process or watcher serving built
 
 ## 5. Push and watch
 
-Push with the lease the [rebase Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.md) requires:
+Push with the lease the [rebase Agent Note](../../.agents/notes/archived/process/2026-11-19-prefer-rebase-with-rerere.md) requires:
 
 ```sh
 git push --force-with-lease=master:<observed-oid> origin master
@@ -104,8 +104,8 @@ A merge commit is not a rewrite, so plain `git push` works; `--force-with-lease`
 ## Further Exploration
 
 - [development.md](../development.md#git-integrations) — the Git hooks that run during a merge, and the pairing-record conflict path.
-- [The rebase-with-rerere Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.md) — the recorded-resolution mechanism and its lease rules.
-- [The worktree-local hooks note](../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.md) — why a linked worktree needs its own hook installation.
+- [The rebase-with-rerere Agent Note](../../.agents/notes/archived/process/2026-11-19-prefer-rebase-with-rerere.md) — the recorded-resolution mechanism and its lease rules.
+- [The worktree-local hooks note](../../.agents/notes/archived/process/2026-07-27-worktree-local-lefthook.md) — why a linked worktree needs its own hook installation.
 - [The pre-push checks skill](../../.agents/skills/dsh-pre-push-checks/SKILL.md) — how to pick the smallest sufficient check set for a diff.
 - [dsh-create-upgrade-guide](../../.agents/skills/dsh-create-upgrade-guide/SKILL.md) — when a merged upstream change breaks an externally perceptible surface and needs `docs/upgrade-guide/` coverage.
 

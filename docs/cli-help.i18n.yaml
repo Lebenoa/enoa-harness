@@ -9,8 +9,8 @@
   en: 9b6e066876e8384a
   zh: 37a2a83d10e75e66
 /enoa-cli-help/contents:
-  en: aea17026b631d2b9
-  zh: 0aa0430a98baa68c
+  en: 593f0860f5262145
+  zh: d0b54882e85a95b1
 /enoa-cli-help/enoa:
   en: 3748b3d3516dbaa7
   zh: 2f31a887c0df6617
@@ -18,8 +18,11 @@
   en: 4d1120e9e298480e
   zh: dae29801c0ff281a
 /enoa-cli-help/enoa-acp:
-  en: 8b874e7dc10d22a7
-  zh: 55ad2814f928e391
+  en: 2f93e5d3dda34c65
+  zh: f23ab03168196dc5
+/enoa-cli-help/enoa-cua-mcp:
+  en: e1879a744bafecef
+  zh: 8f01533875070290
 /enoa-cli-help/enoa-headless:
   en: cda5de005bf1a702
   zh: 15bd74c55948404c

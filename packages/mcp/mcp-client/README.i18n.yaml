@@ -9,8 +9,8 @@
   en: c3e635d210dd707e
   zh: bd749579307d6a2d
 /deepseek-ai-dsh-mcp-client/summary:
-  en: 26cf502bfc24504d
-  zh: e88f261424cd7ed5
+  en: b86cdc8a578a1c1d
+  zh: 316b7520e507b617
 /deepseek-ai-dsh-mcp-client/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
@@ -18,8 +18,8 @@
   en: e77871d58566601a
   zh: c5ef229d22eb3ebf
 /deepseek-ai-dsh-mcp-client/use-this-package/minimal-configuration:
-  en: ce086f5d89d31c0d
-  zh: a43edde1eddc2a1d
+  en: 5d3e094e8fd68c11
+  zh: 7149cb73362d5063
 /deepseek-ai-dsh-mcp-client/use-this-package/host-for-a-server-manager:
   en: 3a2f56982dae025b
   zh: af9be5c291759dcd
@@ -30,11 +30,11 @@
   en: cad16c6102b0e316
   zh: 03841eea6ead54cd
 /deepseek-ai-dsh-mcp-client/use-this-package/startup-updates-and-reconnection:
-  en: 50d7c862c424c6d1
-  zh: 5ffd77bd6857d377
-/deepseek-ai-dsh-mcp-client/use-this-package/search-deferred-tool-loading:
-  en: fc4c79cf3c837ab4
-  zh: 81c6f97d6ad40f0d
+  en: 9903f2268d92c967
+  zh: 4081a5d909c3f84f
+/deepseek-ai-dsh-mcp-client/use-this-package/on-demand-tool-loading:
+  en: a3db5f110c502742
+  zh: 431dafe2420cfb90
 /deepseek-ai-dsh-mcp-client/use-this-package/runtime-templates-and-credentials:
   en: d21fc37c7a7f5bb9
   zh: 14fbc6ab5bf08ff2
@@ -48,10 +48,10 @@
   en: 4e213d68082b07f0
   zh: 7617949ba46a3b63
 /deepseek-ai-dsh-mcp-client/understand-the-implementation/source-map:
-  en: 18c9a9785c8ff169
-  zh: 054b312a9159d27c
+  en: c9b118721a284416
+  zh: 81ca6d1c368ff94d
 /deepseek-ai-dsh-mcp-client/understand-the-implementation/lifecycle-and-sync:
-  en: 2bf4933f3a527d90
+  en: b4b5a5646bd83dde
   zh: 9853c1d94c3022ee
 /deepseek-ai-dsh-mcp-client/understand-the-implementation/tool-execution-internals:
   en: a5353853cc70220a
@@ -89,18 +89,18 @@
 /deepseek-ai-dsh-mcp-client/model-experience/tool-call-history-and-results/kv-cache-effect:
   en: f5d5f97a153f7c70
   zh: 31911b4f3506d6c8
-/deepseek-ai-dsh-mcp-client/model-experience/search-deferred-tools:
-  en: 64a29a5f83df7aa3
-  zh: fafcb2a29ed2a779
-/deepseek-ai-dsh-mcp-client/model-experience/search-deferred-tools/what-the-model-sees:
-  en: fbd22ee02b806382
-  zh: 48a46e11d689b4af
-/deepseek-ai-dsh-mcp-client/model-experience/search-deferred-tools/token-effect:
-  en: f8281aa86ea56cf8
-  zh: 291888778c23acec
-/deepseek-ai-dsh-mcp-client/model-experience/search-deferred-tools/kv-cache-effect:
-  en: 2184c9773b76f15e
-  zh: 0549bb913c1aedd2
+/deepseek-ai-dsh-mcp-client/model-experience/on-demand-tools:
+  en: a6c14c7b2d7d39f4
+  zh: 7b555e8cb3f47d4b
+/deepseek-ai-dsh-mcp-client/model-experience/on-demand-tools/what-the-model-sees:
+  en: 6d7254854573e6ce
+  zh: 1240078baf110754
+/deepseek-ai-dsh-mcp-client/model-experience/on-demand-tools/token-effect:
+  en: 9a662db85a7da1b8
+  zh: 5272801e35cff20a
+/deepseek-ai-dsh-mcp-client/model-experience/on-demand-tools/kv-cache-effect:
+  en: 2d63ef736644d73b
+  zh: f7fffb95cca62ffa
 /deepseek-ai-dsh-mcp-client/model-experience/server-instructions:
   en: a3cb7c5760a8c141
   zh: ec9fc8d4f00a5eb6
@@ -114,8 +114,8 @@
   en: 8cc97c1aea173d71
   zh: b7ced8660c64a11a
 /deepseek-ai-dsh-mcp-client/known-limitations-and-deferred-work:
-  en: 858cb7e73b7317b6
-  zh: f2f867e314237559
+  en: c98ccc8eaa3595c4
+  zh: 15a6b74a68bf59ca
 /deepseek-ai-dsh-mcp-client/known-limitations-and-deferred-work/dev-note:
   en: 34374b896d0fcd40
   zh: 0a4c5a161a91f173

@@ -12,6 +12,7 @@ Run `pnpm run gen-cli-help` to regenerate; run `pnpm run verify-cli-help` to che
 - [`enoa`](#enoa)
 - [`enoa plugin`](#enoa-plugin)
 - [`enoa acp`](#enoa-acp)
+- [`enoa cua-mcp`](#enoa-cua-mcp)
 - [`enoa headless`](#enoa-headless)
 - [`enoa sdk`](#enoa-sdk)
 - [`enoa sdk-minimal`](#enoa-sdk-minimal)
@@ -95,6 +96,26 @@ Options:
 
 Example:
   enoa --profile acp     serve ACP until the client disconnects
+
+```
+
+<a id="enoa-cua-mcp"></a>
+## `enoa cua-mcp`
+
+Invocations: `enoa cua-mcp --help`, `enoa --profile cua-mcp --help`
+
+```text
+Usage: enoa --profile cua-mcp [options]
+
+Serve Enoa Harness Computer Use to an MCP client over stdio.
+
+Options:
+  -h, --help  display help for command
+
+Examples:
+  enoa --profile cua-mcp                          serve one MCP client until it closes stdin
+  DSH_CUA_CONSENT=allow enoa --profile cua-mcp    grant application access without a human
+  DSH_CUA_WORKSPACE=/work enoa --profile cua-mcp  start programs in /work and let them write there
 
 ```
 

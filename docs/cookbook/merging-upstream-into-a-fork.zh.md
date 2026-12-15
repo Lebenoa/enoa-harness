@@ -15,7 +15,7 @@ git fetch upstream
 git config rerere.enabled true
 ```
 
-`rerere.enabled` 会记录每次冲突解决结果；当同一冲突在之后的合并或 rebase 中再次出现时，Git 会复用它。复用的解决结果保持未暂存状态，因此在暂存前要检查。[使用 rerere 的 rebase Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.zh.md) 为 PR 刷新拥有这一约定；fork 合并是同一机制作用于整批上游提交。
+`rerere.enabled` 会记录每次冲突解决结果；当同一冲突在之后的合并或 rebase 中再次出现时，Git 会复用它。复用的解决结果保持未暂存状态，因此在暂存前要检查。[使用 rerere 的 rebase Agent Note](../../.agents/notes/archived/process/2026-11-19-prefer-rebase-with-rerere.zh.md) 为 PR 刷新拥有这一约定；fork 合并是同一机制作用于整批上游提交。
 
 在创建任何东西之前，先看看这次合并会带来什么：
 
@@ -35,7 +35,7 @@ git worktree add ../enoa-merge
 cd ../enoa-merge
 ```
 
-新工作树共享仓库的对象数据库，合并本身不需要第二次完整安装依赖——但它的首次验证需要依赖，所以像新克隆一样执行首次安装：`pnpm install`（它同时为该工作树安装 Lefthook 钩子；见[工作树本地钩子 note](../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.zh.md)）。
+新工作树共享仓库的对象数据库，合并本身不需要第二次完整安装依赖——但它的首次验证需要依赖，所以像新克隆一样执行首次安装：`pnpm install`（它同时为该工作树安装 Lefthook 钩子；见[工作树本地钩子 note](../../.agents/notes/archived/process/2026-07-27-worktree-local-lefthook.zh.md)）。
 
 执行合并并解决冲突：
 
@@ -91,7 +91,7 @@ git branch -d enoa-merge
 
 ## 5. 推送并观察
 
-按 [rebase Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.zh.md) 要求的 lease 推送：
+按 [rebase Agent Note](../../.agents/notes/archived/process/2026-11-19-prefer-rebase-with-rerere.zh.md) 要求的 lease 推送：
 
 ```sh
 git push --force-with-lease=master:<observed-oid> origin master
@@ -102,8 +102,8 @@ git push --force-with-lease=master:<observed-oid> origin master
 ## 进一步阅读
 
 - [development.md](../development.zh.md#git-integrations) — 合并期间运行的 Git 钩子，以及 pairing 记录的冲突路径。
-- [使用 rerere 的 rebase Agent Note](../../.agents/notes/implemented/process/2026-11-19-prefer-rebase-with-rerere.zh.md) — 记录解决结果的机制及其 lease 规则。
-- [工作树本地钩子 note](../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.zh.md) — 为什么链接工作树需要自己的钩子安装。
+- [使用 rerere 的 rebase Agent Note](../../.agents/notes/archived/process/2026-11-19-prefer-rebase-with-rerere.zh.md) — 记录解决结果的机制及其 lease 规则。
+- [工作树本地钩子 note](../../.agents/notes/archived/process/2026-07-27-worktree-local-lefthook.zh.md) — 为什么链接工作树需要自己的钩子安装。
 - [推送前检查 skill](../../.agents/skills/dsh-pre-push-checks/SKILL.md) — 如何为 diff 选择最小充分的检查集合。
 - [dsh-create-upgrade-guide](../../.agents/skills/dsh-create-upgrade-guide/SKILL.md) — 什么时候合并进来的上游变更破坏了对外表面、需要 `docs/upgrade-guide/` 覆盖。
 

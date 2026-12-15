@@ -9,5 +9,6 @@ platform: posix
 header:
   class: skill
   pin: true
+  systemPromptSource: text-turn
   toolSchemasSource: text-turn
 forkRemovedComposition: true

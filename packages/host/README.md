@@ -26,7 +26,10 @@ The packages play the host roles; each package README owns its contract and conf
 
 | Package | Role | ctx key |
 |---|---|---|
+| [`authentication-desktop/`](authentication-desktop/README.md) | Desktop private-channel authentication provider using an in-memory credential never exposed to the renderer | registers on `ctx.connection.authentication` |
+| [`authentication-token/`](authentication-token/README.md) | Default launch-token authentication provider and authority-bound HTTP cookie exchange | registers on `ctx.connection.authentication` |
 | [`device-hub/`](device-hub/README.md) | Directory and connection status of authenticated devices | `ctx.deviceHub` |
+| [`home-import/`](home-import/README.md) | Serves the guided migration of a pre-rename harness home to the Web client: status, in-use signals, and the copy the CLI also performs | serves the browser client; registers nothing model-facing |
 | [`webserver/`](webserver/README.md) | Browser HTTP server: named routes, upgrades, index taps, and the fallback seat | `ctx.webServer` |
 | [`frontend-static/`](frontend-static/README.md) | SPA dist server on the webserver fallback seat | consumes `ctx.webServer` |
 | [`directory-picker/`](directory-picker/README.md) | Workspace-directory picking seam: capability contract and error vocabulary | `ctx.directoryPicker` |

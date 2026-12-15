@@ -6,6 +6,7 @@ recording: authored
 header:
   class: sdk-preset-standard
   pin: true
+  systemPromptSource: desktop-context
   changes: 1
 # The recorded run includes session-log-deepseek delivery events, a row the fork unmounts; see FORK-CHANGES.md.
 forkRemovedComposition: true
