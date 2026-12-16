@@ -6,6 +6,7 @@ recording: authored
 header:
   class: web-search-api-key-billing
   pin: true
+  systemPromptSource: web-search-account-billing
   toolSchemasSource: web-fetch
 environment:
   # No DeepSeek API key, and a fixed DeepSeek origin for the account token.

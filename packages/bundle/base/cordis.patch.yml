@@ -210,6 +210,7 @@
       disabled: !!js "!process.env.DSH_TELEMETRY_OTLP_URL"
       config:
         enabled: false
+        # The launcher applies DSH_TELEMETRY_MODE after overlays.
         mode: FEEDBACK_ONLY
         shutdownTimeoutMillis: 3000
         maxRequestBytes: 4000000
