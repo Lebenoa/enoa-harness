@@ -39,6 +39,7 @@
 - id: compaction-basic
   name: '@deepseek-ai/dsh-compaction-basic'
   config:
+    thresholdRatio: 0.79
     headroomTokens: 0
     maxTokens: 8192
     retainTokens: 100

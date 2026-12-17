@@ -105,7 +105,7 @@ export function instructionFileKey(absolutePath: string, host: string | undefine
 }
 
 /**
- * List the user-global instruction files in the home directory of an execution host: `.dsh/AGENTS.md`, then
+ * List the user-global instruction files in the home directory of an execution host: `.enoa/AGENTS.md`, then
  * `.agents/AGENTS.md`, in the path form of that host's platform.
  * @param home - canonical home directory that the execution host's daemon reports.
  * @param platform - the daemon machine's `process.platform`.

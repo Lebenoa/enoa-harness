@@ -15,7 +15,7 @@
       "path": "../../util/home-paths"
     },
     {
-      "path": "../webserver"
+      "path": "../webserver/tsconfig.host.json"
     },
     {
       "path": "../../../vendor/schemastery"
