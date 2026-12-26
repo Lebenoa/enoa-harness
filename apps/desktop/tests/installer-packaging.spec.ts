@@ -35,10 +35,10 @@ describe('installer preparation preserves application dependencies', () => {
     const { generateAppRunScript } = await import('app-builder-lib/out/targets/appimage/appImageUtil.js')
     const appDir = mkdtempSync(join(tmpdir(), 'dsh-apprun-'))
     try {
-      const launcher = generateAppRunScript({ ExecutableName: 'deepseek-harness', DesktopFileName: 'deepseek-harness.desktop', ProductFilename: 'DeepSeek Harness', ProductName: 'DeepSeek Harness', ResourceName: 'deepseek-harness' })
+      const launcher = generateAppRunScript({ ExecutableName: 'enoa-harness', DesktopFileName: 'enoa-harness.desktop', ProductFilename: 'Enoa Harness', ProductName: 'Enoa Harness', ResourceName: 'enoa-harness' })
       writeFileSync(join(appDir, 'AppRun'), launcher)
       writeFileSync(join(appDir, 'unshare'), `#!/bin/sh\nexit ${status}\n`, { mode: 0o755 })
-      writeFileSync(join(appDir, 'deepseek-harness'), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 })
+      writeFileSync(join(appDir, 'enoa-harness'), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 })
       const output = execFileSync('bash', [join(appDir, 'AppRun'), 'dsh://open'], {
         env: { ...process.env, APPDIR: appDir, APPIMAGE_EXIT_AFTER_INSTALL: '' }, encoding: 'utf8',
       })
@@ -139,7 +139,7 @@ describe('installer preparation preserves application dependencies', () => {
       DSH_DESKTOP_TARGET_ARCH: 'x64',
       DSH_DESKTOP_UNSIGNED: '1',
     }, 'win32', 'x64')
-    expect(config.artifactName).toBe('deepseek-harness-${version}-${os}-${arch}-unsigned.${ext}')
+    expect(config.artifactName).toBe('enoa-harness-${version}-${os}-${arch}-unsigned.${ext}')
   })
 
   it('packages every preload entry point the shell loads', async () => {

@@ -42,7 +42,7 @@ function assertSupportedTarget(target) {
  * Return the mutable preparation and artifact directories owned by one release target.
  * @param {'mac-arm64' | 'mac-x64' | 'win-x64' | 'win-arm64' | 'linux-x64'} target - Supported Desktop target name.
  * @param {NodeJS.ProcessEnv} environment - Packaging environment with an optional absolute cache directory.
- * @returns {{ root: string, artifacts: string, unsignedArtifacts: string, unnotarizedArtifacts: string, runtime: string, packageSet: string, dsh: string, dshPnpm: string, electron: string, packedDsh: string, packedVendor: string, packedLandlock: string, downloads: string, pnpmStore: string }} Target paths plus shared download and package caches.
+ * @returns {{ root: string, artifacts: string, unsignedArtifacts: string, unnotarizedArtifacts: string, runtime: string, packageSet: string, enoa: string, dshPnpm: string, electron: string, packedDsh: string, packedVendor: string, packedLandlock: string, downloads: string, pnpmStore: string }} Target paths plus shared download and package caches.
  */
 export function desktopTargetBuildPaths(target, environment = process.env) {
   assertSupportedTarget(target)
@@ -109,10 +109,10 @@ export function unpackedDesktopPaths(artifacts, target) {
   const directory = join(artifacts, directories[target])
   if (!target.startsWith('mac-')) {
     const windows = target.startsWith('win-')
-    return { executable: join(directory, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(directory, 'resources') }
+    return { executable: join(directory, windows ? 'Enoa Harness.exe' : 'enoa-harness'), resources: join(directory, 'resources') }
   }
-  const root = join(directory, 'DeepSeek Harness.app', 'Contents')
-  return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }
+  const root = join(directory, 'Enoa Harness.app', 'Contents')
+  return { executable: join(root, 'MacOS', 'Enoa Harness'), resources: join(root, 'Resources') }
 }
 
 /**
