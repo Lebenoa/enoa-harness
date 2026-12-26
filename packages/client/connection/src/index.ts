@@ -126,13 +126,13 @@ export function apply(ctx: Context, config?: ConnectionConfigInput): void {
   // JSON; rejecting it at load keeps a row with an unprojectable recovery value off the graph.
   resolveConnectionConfig(readVolatile<ConnectionRecoveryConfig | undefined>(config?.recovery))
   // The Loader resolves schema defaults; hand-built test contexts may pass none.
-  const trustedHosts = (): readonly string[] => config?.trustedHosts === null
+  const trustedHosts: readonly string[] = config?.trustedHosts === null
     ? []
     : readVolatile<readonly string[] | undefined>(config?.trustedHosts ?? undefined) ?? []
   const maxRequestBodyBytes = config?.maxRequestBodyBytes ?? DEFAULT_MAX_REQUEST_BODY_BYTES
   // Config boundary: a malformed entry fails the load loudly here rather than
   // silently authorizing its hostname prefix at request time.
-  for (const entry of trustedHosts()) assertTrustedAuthority(entry)
+  for (const entry of trustedHosts) assertTrustedAuthority(entry)
   assertImageBodyCapacity(ctx, maxRequestBodyBytes)
   new ConnectionAuthentication(ctx)
   ctx.inject(['connection:authentication'], (connectionCtx) => {

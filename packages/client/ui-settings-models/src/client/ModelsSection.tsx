@@ -134,6 +134,35 @@ function renderProviderEditor({ target, row, ...props }: ProviderEditorRenderPro
   )
 }
 
+/** Resolve an editor target against its current settings namespace. */
+function openProviderEditor(
+  open: boolean,
+  target: EditorTarget,
+  row: ProviderRow,
+  namespace: SettingsNamespaceView,
+  schema: SettingsSchemaOperations,
+  operations: ModelsOperations,
+  t: (key: keyof typeof en) => string,
+  closeEditor: (changed: boolean, target: ProviderIdentity) => void,
+  readOnly: boolean,
+): ReactNode {
+  if (!open) return null
+  const effectiveNamespace = row.adapterNs !== namespace.ns && emptyLayer(namespace.user)
+    ? { ...namespace, base: namespace.value }
+    : namespace
+  return renderProviderEditor({
+    target,
+    row,
+    namespace: effectiveNamespace,
+    schema,
+    operations,
+    t,
+    hideTitle: true,
+    readOnly,
+    onClose: (changed) => { closeEditor(changed, target) },
+  })
+}
+
 /** The add card's catalog editor, whose close reports back to the draft it was opened for. */
 function DraftProviderEditor({ draft, credentialChecks, schema, operations, t, readOnly, onClose, onBusyChange }: {
   readonly draft: CatalogDraft
@@ -605,24 +634,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                 { provider: row.entry, configured: row.configured, keyConfigured: keyConfiguredOf(row) },
                 { entryKey: row.adapterNs },
               )}
-              {open
-                ? renderProviderEditor({
-                  target,
-                  row,
-                  // A provider row that the profile patch does not override runs with what its own layer
-                  // gives it, so that is what a cleared field returns to; it differs from the composed base
-                  // when a layer after the profile adds the row or sets its config.
-                  namespace: row.adapterNs !== namespace.ns && emptyLayer(namespace.user)
-                    ? { ...namespace, base: namespace.value }
-                    : namespace,
-                  schema,
-                  operations,
-                  t,
-                  hideTitle: true,
-                  readOnly: !state.writable,
-                  onClose: (changed) => { closeEditor(changed, target) },
-                })
-                : null}
+              {openProviderEditor(open, target, row, namespace, schema, operations, t, closeEditor, !state.writable)}
             </li>
           )
         })}
@@ -764,7 +776,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
       {state.auxiliary !== undefined && (
         <AuxiliaryModels {...auxiliary} data={state.auxiliary} readOnly={!state.writable} loading={state.status !== 'ready'} t={t} />
       )}
-      {renderSlot('settings.models.footer', {})}
+      {renderSlot('settings.models.footer', { modelGroups: state.modelGroups })}
       <Modal
         open={deleteTarget !== undefined}
         onClose={closeDelete}

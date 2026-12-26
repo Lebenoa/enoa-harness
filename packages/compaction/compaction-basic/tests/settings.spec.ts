@@ -31,8 +31,8 @@ it('updates policy fields in place without remounting the engine', async () => {
   await live.update({ headroomTokens: 1024, thresholdRatio: 0.6 })
   expect(live.entry.fiber === before).toBe(true)
   const config = resolvedPolicy(live.entry.fiber!.ctx.get('compaction') as BasicCompactionEngine)
-  expect(config.headroomTokens?.get()).toBe(1024)
-  expect(config.thresholdRatio?.get()).toBe(0.6)
+  expect(config.headroomTokens).toBe(1024)
+  expect(config.thresholdRatio).toBe(0.6)
 })
 
 it('rejects a stale policy at the next read instead of mispricing pressure', async () => {

@@ -1,10 +1,13 @@
-/**
- * Models settings page, node half. The empty apply exists so the plugin appears
- * in the host Loader; the browser half owns the page through
- * exports["./client"]. The page edits provider, credential, and default-model
- * settings through their existing services and registers no Host namespace of
- * its own.
- */
+/** Models page configuration sent to the browser Client. */
 
-/** Host plugin body — no host-side behavior for this surface plugin. */
-export function apply(): void {}
+import { Context } from '@deepseek-ai/cordis'
+import z from '@deepseek-ai/schemastery'
+import type { ModelsConfig } from './types.ts'
+
+/** Host schema for the browser's optional credential-onboarding step. */
+export const Config = z.object({
+  credentialOnboarding: z.boolean().default(true).volatile(),
+}) as z<Partial<ModelsConfig>, ModelsConfig>
+
+/** Apply the Host half; the Client reads this synced setting. */
+export function apply(_ctx: Context, _config: ModelsConfig): void {}

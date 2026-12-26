@@ -100,6 +100,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     'settings.general.group': { kind: 'list'; scope: 'root'; owner: SettingsGeneralGroupOwnerProps }
     /** Session and work-step display preferences. */
     'settings.general.group.display.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
+    /** Retired notifications slot; kept for third-party plugin compatibility. */
+    'settings.general.group.notifications.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
     /** Sending behavior, shortcuts, and link preferences. */
     'settings.general.group.interaction.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
     /** Data and Session-log preferences. */

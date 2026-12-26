@@ -116,7 +116,7 @@ Options:
 
 Examples:
   enoa --profile cua-mcp                          serve one MCP client until it closes stdin
-  DSH_CUA_CONSENT=allow enoa --profile cua-mcp    grant application access without a human
+  DSH_CUA_CONSENT=allow enoa --profile cua-mcp    automatically approve app access and system mouse and keyboard control
   DSH_CUA_WORKSPACE=/work enoa --profile cua-mcp  start programs in /work and let them write there
 
 ```

@@ -44,7 +44,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
  * catalog and status for the triggers, and slots/locale for the row.
  */
 export const inject = [
-  'slots', 'locale', 'configForms', 'sessions', 'uiSession', 'uiSession.sessionStatus',
+  'slots', 'locale', 'configForms', 'sessions', 'uiSession', 'uiSession:sessionStatus',
 ]
 
 /** Whether this window is visible and focused; without a document it is not. */

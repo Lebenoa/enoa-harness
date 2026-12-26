@@ -15,7 +15,7 @@ export type WebSearchSettingsLocaleKey =
   | 'overridden' | 'reset' | 'readOnly' | 'unavailable'
   | 'save' | 'saving' | 'saveFailed' | 'invalidNumber' | 'invalidCount'
   | 'billing' | 'billingAuto' | 'billingAutoHint' | 'billingAccount' | 'billingAccountHint' | 'billingApiKey' | 'billingApiKeyHint'
-  | 'billingAdvancedOverride'
+  | 'billingAdvancedOverride' | 'providerChain' | 'chain' | 'chainHint'
 
 /** English copy. */
 export const en: Record<WebSearchSettingsLocaleKey, string> = {
@@ -64,6 +64,9 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
   billingApiKey: 'DeepSeek API key',
   billingApiKeyHint: 'Uses the API key from the Models page; set one first.',
   billingAdvancedOverride: 'Overridden by {fields}',
+  providerChain: 'Automatic search chain',
+  chain: 'Provider order',
+  chainHint: 'Try providers in this order until one returns results.',
 }
 
 /** Simplified Chinese copy. */
@@ -113,6 +116,9 @@ export const zh: Record<WebSearchSettingsLocaleKey, string> = {
   billingApiKey: 'DeepSeek API Key',
   billingApiKeyHint: '使用「模型」页配置的 API Key，需要先配置。',
   billingAdvancedOverride: '已被 {fields} 覆盖',
+  providerChain: '自动搜索链',
+  chain: '提供方顺序',
+  chainHint: '按此顺序依次尝试提供方，直到返回搜索结果。',
 }
 
 /**
@@ -171,6 +177,9 @@ export const ja = {
   'billingApiKey': 'DeepSeek API キー',
   'billingApiKeyHint': 'モデルページの API キーを使います。先に設定してください。',
   'billingAdvancedOverride': '{fields} により上書き済み',
+  providerChain: '自動検索チェーン',
+  chain: 'プロバイダー順',
+  chainHint: '検索結果が返るまで、この順番でプロバイダーを試します。',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -220,6 +229,9 @@ export const es = {
   billingApiKey: 'Clave de API de DeepSeek',
   billingApiKeyHint: 'Usa la clave de API de la página Modelos; configúrela primero.',
   billingAdvancedOverride: 'Anulado por {fields}',
+  providerChain: 'Cadena de búsqueda automática',
+  chain: 'Orden de proveedores',
+  chainHint: 'Prueba los proveedores en este orden hasta obtener resultados.',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -269,6 +281,9 @@ export const fr = {
   billingApiKey: 'Clé API DeepSeek',
   billingApiKeyHint: "Utilise la clé API de la page Modèles ; définissez-en une d'abord.",
   billingAdvancedOverride: 'Remplacé par {fields}',
+  providerChain: 'Chaîne de recherche automatique',
+  chain: 'Ordre des fournisseurs',
+  chainHint: 'Essaie les fournisseurs dans cet ordre jusqu’à obtenir des résultats.',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -318,6 +333,9 @@ export const de = {
   billingApiKey: 'DeepSeek-API-Schlüssel',
   billingApiKeyHint: 'Verwendet den API-Schlüssel der Seite Modelle; legen Sie zuerst einen fest.',
   billingAdvancedOverride: 'Überschrieben durch {fields}',
+  providerChain: 'Automatische Suchkette',
+  chain: 'Anbieterreihenfolge',
+  chainHint: 'Anbieter werden in dieser Reihenfolge versucht, bis Ergebnisse vorliegen.',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -367,6 +385,9 @@ export const ru = {
   billingApiKey: 'Ключ API DeepSeek',
   billingApiKeyHint: 'Использует ключ API со страницы моделей; сначала задайте его.',
   billingAdvancedOverride: 'Переопределено через {fields}',
+  providerChain: 'Автоматическая цепочка поиска',
+  chain: 'Порядок провайдеров',
+  chainHint: 'Провайдеры проверяются по очереди, пока один из них не вернёт результаты.',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -416,4 +437,7 @@ export const pt = {
   billingApiKey: 'Chave de API da DeepSeek',
   billingApiKeyHint: 'Usa a chave de API da página Modelos; defina uma primeiro.',
   billingAdvancedOverride: 'Substituído por {fields}',
+  providerChain: 'Cadeia de pesquisa automática',
+  chain: 'Ordem dos provedores',
+  chainHint: 'Tenta os provedores nesta ordem até que um retorne resultados.',
 } satisfies Record<keyof typeof en, string>

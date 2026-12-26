@@ -153,7 +153,7 @@ async function bench({ settings = {}, origin }: BenchOptions = {}) {
   })
   ctx.provide('sessions', { list: sessions })
   ctx.provide('uiSession', { sessionStatus: status })
-  ctx.provide('uiSession.sessionStatus', status)
+  ctx.provide('uiSession:sessionStatus', status)
   const fiber = ctx.plugin({ inject, apply })
   await fiber.await()
   const slots = ctx.get('slots') as SlotRegistry

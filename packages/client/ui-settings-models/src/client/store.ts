@@ -145,6 +145,19 @@ export type AuxiliarySettings =
   | { catalog: ModelCatalog; namespace: SettingsNamespaceView }
   | { error: string }
 
+/** A model id and label supplied to a provider-card extension. */
+export interface ProviderModelChoice {
+  readonly id: string
+  readonly name: string
+}
+
+/** Current model choices grouped by provider route. */
+export interface ProviderModelGroup {
+  readonly provider: string
+  readonly displayName: string
+  readonly models: readonly ProviderModelChoice[]
+}
+
 /** Page snapshot. */
 export interface ModelsSettingsState {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -156,6 +169,8 @@ export interface ModelsSettingsState {
   writable: boolean
   /** Every configurable provider joined with its configured/credential state. */
   rows: readonly ProviderRow[]
+  /** Catalog and configured models grouped for provider-specific extension UI. */
+  modelGroups: readonly ProviderModelGroup[]
   /** Configurable only in profiles serving auxiliary models. */
   auxiliary?: AuxiliarySettings
   /** Namespace views by ns, for the editor's schema/layers/secrets. */
@@ -235,7 +250,7 @@ function apiKeyEnvOf(
 export class ModelsSettingsStore {
   /** The snapshot the section renders from (uSES-safe store). */
   readonly store: SnapshotStore<ModelsSettingsState> = createSnapshotStore<ModelsSettingsState>({
-    status: 'idle', error: null, credentialError: null, writable: false, rows: [], namespaces: new Map(),
+    status: 'idle', error: null, credentialError: null, writable: false, rows: [], modelGroups: [], namespaces: new Map(),
   })
 
   /** Latest load wins; an older response never overwrites a newer one. */
@@ -438,6 +453,29 @@ export class ModelsSettingsStore {
           ) } : {},
         }
       })
+      const modelGroups: ProviderModelGroup[] = rows.map((row) => {
+        const namespace = namespaces.get(row.entry.settingsNs)
+        const profile = namespace === undefined ? undefined : this.schema.getPath(namespace.value, row.entry.settingsPath)
+        const choices = new Map<string, ProviderModelChoice>()
+        const catalogGroup = result !== undefined && 'catalog' in result
+          ? result.catalog.groups.find(group => group.id === row.entry.provider)
+          : undefined
+        for (const model of catalogGroup?.models ?? []) {
+          choices.set(model.id, { id: model.id, name: model.name || model.id })
+        }
+        const models = typeof profile === 'object' && profile !== null && 'models' in profile ? profile.models : undefined
+        if (Array.isArray(models)) {
+          for (const candidate of models) {
+            if (typeof candidate !== 'object' || candidate === null || !('id' in candidate) || typeof candidate.id !== 'string') continue
+            const name = 'name' in candidate && typeof candidate.name === 'string' && candidate.name.length > 0
+              ? candidate.name
+              : candidate.id
+            choices.set(candidate.id, { id: candidate.id, name })
+          }
+        }
+        return { provider: row.entry.provider, displayName: row.entry.displayName, models: [...choices.values()] }
+      })
+      s.modelGroups = modelGroups
       this.publishNamespaces(s, namespaces, result)
     })
   }

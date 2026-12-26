@@ -146,7 +146,7 @@ kind: "package-reference"
 - [`dsh-client-ui-chat`](../ui-chat/README.zh.md#scroll-ownership)——`conversation.chat.aside` 图层及其 `--dsh-chat-aside-gutter` 属性。
 - [`dsh-client-ui-conversation`](../ui-conversation/README.zh.md#end-reserve)——会话标题栏工具区与主体的末端预留。
 - [`dsh-client-ui-primitives`](../ui-primitives/README.zh.md#component-catalog)——`Button`、`Tooltip`、图标，以及模态层与输入法组合的判断。
-- [`dsh-client-ui-workspace`](../ui-workspace/README.zh.md#workspace-folders)——环境行的按钮打开的编辑工作区对话框。
+- [`dsh-client-ui-workspace`](../ui-workspace/README.zh.md#工作区层级)——环境行的按钮打开的编辑工作区对话框。
 
 -----
 

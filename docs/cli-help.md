@@ -28,7 +28,7 @@ Invocations: `enoa --help`
 Usage: enoa [--profile] <name> [options] [app-args...]
        enoa plugin --profile <name> <pnpm-args...>
 
-dsh: boot a Enoa Harness profile — an ordered stack of plugin-bundle patch
+enoa: boot an Enoa Harness profile — an ordered stack of plugin-bundle patch
 layers under your own overrides.
 
 Arguments:
@@ -49,18 +49,18 @@ Options:
                                  or --patch overlays and exit
 
 Examples:
-  enoa web                                   boot the web profile (same as: enoa --profile web)
+  enoa web                                  boot the web profile (same as: enoa --profile web)
   enoa rescue --from-default-profile web
                                             recreate rescue from the shipped web template, then boot it
-  enoa headless "run the tests"              answer one task, print the result, and exit
-  enoa tui --patch ./extra.yml               boot a custom profile with one extra overlay
-  enoa tui --resume <session>                arguments after the launcher flags reach the app
-  enoa web --help                            the web app's own flags and help
-  enoa plugin --profile tui add <package>    install a plugin into the tui profile
+  enoa headless "run the tests"             answer one task, print the result, and exit
+  enoa tui --patch ./extra.yml              boot a custom profile with one extra overlay
+  enoa tui --resume <session>               arguments after the launcher flags reach the app
+  enoa web --help                           the web app's own flags and help
+  enoa plugin --profile tui add <package>   install a plugin into the tui profile
 
 ```
 
-<a id="dsh-plugin"></a>
+<a id="enoa-plugin"></a>
 ## `enoa plugin`
 
 Invocations: `enoa plugin --help`
@@ -81,7 +81,7 @@ Options:
   -h, --help        show this help
 ```
 
-<a id="dsh-acp"></a>
+<a id="enoa-acp"></a>
 ## `enoa acp`
 
 Invocations: `enoa acp --help`, `enoa --profile acp --help`
@@ -99,7 +99,7 @@ Example:
 
 ```
 
-<a id="dsh-cua-mcp"></a>
+<a id="enoa-cua-mcp"></a>
 ## `enoa cua-mcp`
 
 Invocations: `enoa cua-mcp --help`, `enoa --profile cua-mcp --help`
@@ -119,7 +119,7 @@ Examples:
 
 ```
 
-<a id="dsh-headless"></a>
+<a id="enoa-headless"></a>
 ## `enoa headless`
 
 Invocations: `enoa headless --help`, `enoa --profile headless --help`
@@ -156,7 +156,7 @@ Examples:
 
 ```
 
-<a id="dsh-sdk"></a>
+<a id="enoa-sdk"></a>
 ## `enoa sdk`
 
 Invocations: `enoa sdk --help`, `enoa --profile sdk --help`
@@ -174,7 +174,7 @@ Example:
 
 ```
 
-<a id="dsh-sdk-minimal"></a>
+<a id="enoa-sdk-minimal"></a>
 ## `enoa sdk-minimal`
 
 Invocations: `enoa sdk-minimal --help`, `enoa --profile sdk-minimal --help`
@@ -192,7 +192,7 @@ Example:
 
 ```
 
-<a id="dsh-sdk-preset"></a>
+<a id="enoa-sdk-preset"></a>
 ## `enoa sdk-preset`
 
 Invocations: `enoa sdk-preset --help`, `enoa --profile sdk-preset --help`
@@ -210,7 +210,7 @@ Example:
 
 ```
 
-<a id="dsh-web"></a>
+<a id="enoa-web"></a>
 ## `enoa web`
 
 Invocations: `enoa web --help`, `enoa --profile web --help`
