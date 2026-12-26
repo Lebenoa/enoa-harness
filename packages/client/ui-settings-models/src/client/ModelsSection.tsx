@@ -5,13 +5,14 @@
  * @see [Adding and deleting providers](../../README.md#adding-and-deleting-providers)
  */
 
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, IconPlusOutlineRegular, Modal, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LlmNativeAuth, SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
 // Type-only: pulls this package's SlotMap merge (the two Models child slots).
 import type {} from './slot-contract.ts'
+import { AuxiliaryModels, auxiliaryActions } from './AuxiliaryModels.tsx'
 import { CustomProviderCard } from './CustomProviderCard.tsx'
 import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'
 import type { ModelsSettingsStore, ProviderRow } from './store.ts'
@@ -21,14 +22,6 @@ import { ProviderEditor, type ProviderEditorProps } from './ProviderEditor.tsx'
 import { ModelsGuideLink } from './ModelsGuideLink.tsx'
 import type { en } from './locales.ts'
 import styles from './ModelsSection.module.css'
-
-/**
- * The namespace the editor writes when the profile patch does not override the row: the bare
- * composition base takes the layer's own value.
- */
-function editorNamespace(namespace: SettingsNamespaceView, emptyUserLayer: boolean): SettingsNamespaceView {
-  return emptyUserLayer ? { ...namespace, base: namespace.value } : namespace
-}
 
 /** Injected dependencies of {@link ModelsSection} (slot `inject`). */
 export interface ModelsSectionInjected {
@@ -53,7 +46,7 @@ export interface ModelsSectionInjected {
 type AddMode = 'catalog' | 'custom'
 
 /** The child slots this section declares and dispatches (see ./slot-contract.ts). */
-type ModelsChildSlots = 'settings.models.provider-card' | 'settings.models.provider-policies' | 'settings.models.footer'
+type ModelsChildSlots = 'settings.models.provider-card' | 'settings.models.footer'
 
 /** The child-slot dispatch function the renderer binds for the section. */
 type ModelsRenderSlot = PropsRenderSlots<ModelsChildSlots>['renderSlot']
@@ -108,7 +101,7 @@ interface CatalogDraft {
 /** Values that vary around the shared provider-editor rendering. */
 interface ProviderEditorRenderProps extends Pick<
   ProviderEditorProps,
-  'namespace' | 'schema' | 'operations' | 't' | 'readOnly' | 'onClose' | 'hideTitle' | 'modelTail'
+  'namespace' | 'schema' | 'operations' | 't' | 'readOnly' | 'onClose' | 'hideTitle'
 > {
   target: EditorTarget
   row: ProviderRow
@@ -284,6 +277,10 @@ export function ModelsSection(props: ModelsSectionProps): ReactNode {
 
 function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderSlot: ModelsRenderSlot }): ReactNode {
   const { controller, operations, schema, t } = injected
+  const auxiliary = useMemo(() => ({
+    ...auxiliaryActions(controller, operations),
+    reload: () => controller.reloadAuxiliary(),
+  }), [controller, operations])
   const snapshot = injected.useSnapshot(value => value)
   const state = { ...snapshot, rows: snapshot.rows.map(row => row.entry.provider === 'deepseek-account'
     ? { ...row, entry: { ...row.entry, displayName: t('deepSeekAccount') } } : row) }
@@ -506,13 +503,6 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   t,
                   readOnly: !state.writable,
                   onClose: (changed) => { closeSetup(changed, target) },
-                  modelTail: (modelId: string) => renderSlot('settings.models.provider-policies', {
-                    provider: row.entry.provider,
-                    providerName: row.entry.displayName,
-                    model: modelId,
-                    /* v8 ignore next -- modelGroups covers every joined provider row */
-                    models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
-                  }),
                 })}
               </li>
             )
@@ -622,20 +612,15 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   // A provider row that the profile patch does not override runs with what its own layer
                   // gives it, so that is what a cleared field returns to; it differs from the composed base
                   // when a layer after the profile adds the row or sets its config.
-                  namespace: editorNamespace(namespace, row.adapterNs !== namespace.ns && emptyLayer(namespace.user)),
+                  namespace: row.adapterNs !== namespace.ns && emptyLayer(namespace.user)
+                    ? { ...namespace, base: namespace.value }
+                    : namespace,
                   schema,
                   operations,
                   t,
                   hideTitle: true,
                   readOnly: !state.writable,
                   onClose: (changed) => { closeEditor(changed, target) },
-                  modelTail: (modelId: string) => renderSlot('settings.models.provider-policies', {
-                    provider: row.entry.provider,
-                    providerName: row.entry.displayName,
-                    model: modelId,
-                    /* v8 ignore next -- modelGroups covers every joined provider row */
-                    models: state.modelGroups.find(group => group.provider === row.entry.provider)?.models ?? [],
-                  }),
                 })
                 : null}
             </li>
@@ -776,7 +761,10 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
           </div>
         )}
       </div>
-      {renderSlot('settings.models.footer', { modelGroups: state.modelGroups })}
+      {state.auxiliary !== undefined && (
+        <AuxiliaryModels {...auxiliary} data={state.auxiliary} readOnly={!state.writable} loading={state.status !== 'ready'} t={t} />
+      )}
+      {renderSlot('settings.models.footer', {})}
       <Modal
         open={deleteTarget !== undefined}
         onClose={closeDelete}

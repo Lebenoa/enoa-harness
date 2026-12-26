@@ -76,6 +76,7 @@ Upstream keeps a server's tools out of the request with `on-demand`; the fork re
 | `search` | fork, retired | discovery tool declared query matches into the agent's scope | changes per search | same invalidation and re-billing as `on-demand` |
 | `listed` | fork | each tool declared by name and description, no parameters | fixed | prefix stays cached; portable on every provider |
 | `dispatch` | fork, current | one always-declared `call` tool lists, explains, runs | fixed | prefix stays cached at the cache-read price, every provider |
+| `shell` | fork | shell-only mode uses per-tool launcher call form; no model-facing tools | fixed | no tool schema in model requests |
 
 > [!NOTE]
 > **Why the fixed tool list matters.** The tool list precedes the system prompt in assembled requests, so any change invalidates the provider's cached prefix and the next request re-bills the whole conversation — a 500K-token context — as fresh input at the raw input price instead of the cache-read rate. Upstream's `on-demand` and the fork's retired `search` mode both paid that on every change; `listed` and `dispatch` never do.
