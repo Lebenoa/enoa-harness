@@ -35,7 +35,7 @@ provider 按当前界面语言生成引导和恢复文案，不支持的语言�
 
 首次调用 `getAccessibilityTree({ showDiff: true })` 返回带编号的应用或窗口树。按顺序应用后续差分即可复原当前可见树。`~ID` 更新行内容，`+ID` 插入节点，`>ID` 移动整棵子树并保留编号。位置紧跟节点编号，例如 `7^3` 将 7 放到父节点 3 的首位，`7>4` 将 7 放到兄弟节点 4 之后，`^root` 表示放到所有根节点的首位。连续插入共用一个起点。没有位置标记的 `+ID` 依缩进放到刚新增父节点的首位，或紧跟本段同一深度最近新增的兄弟节点。末尾的编号区间列全删除项。焦点或选中文本以本次摘要为准，没有摘要时清除上一次摘要。操作控件使用当前快照中的可操作编号。省略参数或传 `false` 返回完整树，并对已开始的编号序列重新编号。读取不完整、失败、读取选项不一致或树的附注改变时，需要重新建立基准。
 
-本包是仅限 macOS 的可选依赖。在源码仓库中，[构建产物](../../../docs/development.zh.md#cua-helper-build)时通过 Apple Command Line Tools 生成已签名的应用。在仓库根目录运行 `pnpm run build:native-cua` 可单独重建辅助程序。除非指定了 `helperPath`，否则激活时读取 `native/.build/prepared/<arch>/selection.json`。安装版保留分发时的签名，从 `native/bin` 读取应用；Electron 中该目录位于 `app.asar.unpacked` 下。安装版缺失应用时激活失败，并提示预期目录。打包和公证参见[原生构建与服务](native/README.zh.md#build-and-service)。
+本包是仅限 macOS 的可选依赖。在源码仓库中，[构建产物](../../../docs/development.md#cua-helper-build)时通过 Apple Command Line Tools 生成已签名的应用。在仓库根目录运行 `pnpm run build:native-cua` 可单独重建辅助程序。除非指定了 `helperPath`，否则激活时读取 `native/.build/prepared/<arch>/selection.json`。安装版保留分发时的签名，从 `native/bin` 读取应用；Electron 中该目录位于 `app.asar.unpacked` 下。安装版缺失应用时激活失败，并提示预期目录。打包和公证参见[原生构建与服务](native/README.zh.md#build-and-service)。
 
 在 macOS 14 及以上版本中，可在 Web 插件页开关 [Computer Use](../cua/README.zh.md)。该开关不会触发辅助程序的构建或签名。也可显式检查源码组合：
 

@@ -41,7 +41,6 @@
     "packages/*/*/tests/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.ts",
     "packages/extensions/ui-cordis/src/css-modules.d.ts",
-    "packages/client/tsdown.client.ts",
     "scripts/client-build-environment.ts",
     "scripts/bundle-input-isolation.ts",
     "scripts/experimental-package-policy.ts",
@@ -201,7 +200,6 @@
     { "path": "./packages/client/web/tsconfig.client.json" },
     // Shared grammar/types only; the Host file-reference service stays in its Host leaf.
     { "path": "./packages/context/file-reference/tsconfig.client.json" },
-    { "path": "./packages/test-support/tool-testkit" },
     { "path": "./apps/web" }
   ]
 }

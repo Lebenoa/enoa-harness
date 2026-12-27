@@ -147,7 +147,7 @@ PTC 消费方按 [dsh-tool-registry-ptc](../../core/tool-registry-ptc/README.zh.
 
 Host 负责策略、截止时间、绑定查找和进程清理。子进程负责程序求值与绑定代理；即使使用预期的控制描述符，模型编写的代码仍是不可信对端。
 
-`createExecution()` 在提供方加载时一次性确定配置对应的语法、类型擦除、模型指导和进程生命周期。提供方处理执行准入与取消。统一的执行所有者创建临时进程，或在启用状态保留时复用所有者的进程；二者都由 `ProgramWorker` 负责启动、截止时间、绑定分派和清理。子进程会丢弃运行时自身触发的实验性功能警告（`vm.USE_MAIN_CONTEXT_DEFAULT_LOADER` 和 `stripTypeScriptTypes`），它们不会进入程序输出；程序自己发出的警告照常打印，宿主擦除类型时也不打印 `stripTypeScriptTypes` 警告。共用的子进程循环根据本次执行数据选择 `createProgramEvaluator()`；异步函数、REPL、Script 和 scoped REPL 实现提供全局变量、求值与清理操作，与进程生命周期独立。运行时等待初始化求值结束，不等待或展开其完成值；随后等待 Host 确认，再执行用户程序。求值器报告完成时立即结算用户程序；随后运行的微任务不能再输出内容或调用绑定。REPL 诊断也可以结算当前运行。scoped REPL 求值器还接受三个创建参数：`strict`（默认开）、`codeGeneration`（默认关）和 `finalExpression`（默认开）。运行时总是取默认值，scoped REPL 的模型说明描述的也是默认值；其他取值是设计上为以后的配置预留的，两种状态都有测试。重复声明通知同样是预留的钩子，不输出任何内容。[`ScopedReplEvaluatorOptions`](src/evaluators/scoped-repl-evaluator.ts) 记录每个参数改变什么。
+`createExecution()` 在提供方加载时一次性确定配置对应的语法、类型擦除、模型指导和进程生命周期。提供方处理执行准入与取消。统一的执行所有者创建临时进程，或在启用状态保留时复用所有者的进程；二者都由 `ProgramWorker` 负责启动、截止时间、绑定分派和清理。子进程会丢弃运行时自身触发的实验性功能警告（`vm.USE_MAIN_CONTEXT_DEFAULT_LOADER` 和 `stripTypeScriptTypes`），它们不会进入程序输出；程序自己发出的警告照常打印，宿主擦除类型时也不打印 `stripTypeScriptTypes` 警告。共用的子进程循环根据本次执行数据选择 `createProgramEvaluator()`；异步函数、REPL、Script 和 scoped REPL 实现提供全局变量、求值与清理操作，与进程生命周期独立。运行时等待初始化求值结束，不等待或展开其完成值；随后等待 Host 确认，再执行用户程序。求值器报告完成时立即结算用户程序；随后运行的微任务不能再输出内容或调用绑定。REPL 诊断也可以结算当前运行。scoped REPL 求值器还接受三个创建参数：`strict`（默认开）、`codeGeneration`（默认关）和 `finalExpression`（默认开）。运行时总是取默认值，scoped REPL 的模型说明描述的也是默认值；其他取值是设计上为以后的配置预留的，两种状态都有测试。重复声明通知同样是预留的钩子，不输出任何内容。[`ScopedReplEvaluatorOptions`](src/evaluator/scoped-repl-evaluator.ts) 记录每个参数改变什么。
 
 ### 启动与控制
 
@@ -192,22 +192,17 @@ AsyncFunction 和 Node REPL 共用同步 `registerHooks` 和以 symbol 为键的
 |---|---|
 | [`src/index.ts`](src/index.ts) | Node 提供方：统一执行准入、取消与服务委托 |
 | [`src/config.ts`](src/config.ts) | 执行模式、限制校验与默认值 |
-| [`src/configuration.ts`](src/configuration.ts) | 供 profile 编辑器使用的持久执行设置 |
 | [`src/execution.ts`](src/execution.ts) | 模式选择、请求解析及临时或保留进程的所有权 |
 | [`src/worker.ts`](src/worker.ts) | 共用的进程启动、执行截止与绑定分派；`interruptEvaluation()` 请求协作中断，`terminate()` 终止进程 |
 | [`src/persistent-process.ts`](src/persistent-process.ts) | 默认使用 REPL 的已安装入口，委托共用子进程循环 |
-| [`src/evaluators/index.ts`](src/evaluators/index.ts) | 四种求值器的统一选择入口 |
 | [`src/imports/vm-modules.ts`](src/imports/vm-modules.ts) | Script 导入决策、递归 ESM 链接与原生加载委托 |
-| [`src/imports/module-hooks.ts`](src/imports/module-hooks.ts) | AsyncFunction 和 REPL hook、求值器归属与导出桥接对象 |
-| [`src/evaluators/async-function.ts`](src/evaluators/async-function.ts) | AsyncFunction：严格模式异步函数体 |
-| [`src/evaluators/repl.ts`](src/evaluators/repl.ts) | Node REPL：交互式声明与保留的 context |
-| [`src/evaluators/vm-script.ts`](src/evaluators/vm-script.ts) | VM Script：Node 全局变量、声明与 Promise 完成值 |
-| [`src/evaluators/vm-script-await.ts`](src/evaluators/vm-script-await.ts) | VM Script 的顶层 await 转换与声明保留 |
-| [`src/evaluators/scoped-repl-evaluator.ts`](src/evaluators/scoped-repl-evaluator.ts) | scoped REPL 求值器：执行环境选项、模块全局变量与 import、完成值和 REPL 式异步失败处理 |
-| [`src/evaluators/scoped-repl.ts`](src/evaluators/scoped-repl.ts) | scoped REPL 作用域链：程序之间拷贝绑定、声明扫描、源码生成与 Script 编译 |
+| [`src/evaluator/scoped-repl-evaluator.ts`](src/evaluator/scoped-repl-evaluator.ts) | scoped REPL 求值器：执行环境选项、模块全局变量与 import、完成值和 REPL 式异步失败处理 |
+| [`src/evaluator/scoped-repl.ts`](src/evaluator/scoped-repl.ts) | scoped REPL 作用域链：程序之间拷贝绑定、声明扫描、源码生成与 Script 编译 |
+| [`src/evaluator/types.ts`](src/evaluator/types.ts) | 求值器与 runner 导入处理类型 |
 | [`src/output-stream.ts`](src/output-stream.ts) | 有界流捕获与进程输出排空 |
 | [`src/launch.ts`](src/launch.ts) | 可执行文件／bootstrap 参数与执行世界资源映射 |
 | [`src/process.ts`](src/process.ts) | 共用的子进程握手、求值器生命周期与绑定 RPC |
+| [`src/bootstrap.ts`](src/bootstrap.ts) | 绑定代理、JSON 校验、跨 realm 异常格式化与输出捕获 |
 | [`src/bootstrap.ts`](src/bootstrap.ts) | 绑定代理、JSON 校验、跨 realm 异常格式化与输出捕获 |
 | [`src/rpc.ts`](src/rpc.ts) | 类型化 birpc 传输、消息限制与连接生命周期 |
 | [`src/protocol.ts`](src/protocol.ts) | Host 与程序方法，以及不可信程序结果的校验 |

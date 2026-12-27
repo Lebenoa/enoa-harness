@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-web-search-auto",
   "description": "Fallback-chain search provider for the Enoa Harness web capability seam (ctx.web)",
-  "version": "0.4.0-alpha.1",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
