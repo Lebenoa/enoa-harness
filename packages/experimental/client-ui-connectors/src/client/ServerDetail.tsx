@@ -10,23 +10,13 @@ import type { Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { ProbeState } from './custom-servers-store.ts'
 import type { ConnectorsLocaleKey } from './locales.ts'
-import { validateDraft, type AuthKind, type DraftRow, type ServerDraft, type ToolLoading, type Transport } from '../server-form.ts'
+import {
+  draftFromEntry, entryFromDraft, validateDraft, type AuthKind, type DraftRow, type ServerDraft, type Transport,
+} from '../server-form.ts'
 import type { CustomServerStatus } from '../types.ts'
 import css from './CustomServers.module.css'
 
 type T = Translate<ConnectorsLocaleKey>
-
-/** The dictionary key that explains one loading mode. */
-const LOADING_HINTS: Record<ToolLoading, ConnectorsLocaleKey> = {
-  eager: 'form.toolLoadingHintEager',
-  listed: 'form.toolLoadingHintListed',
-  dispatch: 'form.toolLoadingHintDispatch',
-  shell: 'form.toolLoadingHintShell',
-}
-
-function loadingHint(mode: ToolLoading): ConnectorsLocaleKey {
-  return LOADING_HINTS[mode]
-}
 
 function probeText(probe: ProbeState, t: T): string {
   switch (probe.status) {
@@ -38,7 +28,8 @@ function probeText(probe: ProbeState, t: T): string {
 
 /**
  * Keys that stay with the rows of an editable list while rows are added or removed. `add` and `remove` change the list
- * and its keys together; nothing else may change the list's length.
+ * and its keys together; the only other change of the list's length is a saved draft that reads back with fewer rows,
+ * whose rows take the first keys.
  */
 function useRowKeys<Row>(rows: readonly Row[], onChange: (rows: readonly Row[]) => void): {
   readonly keys: readonly number[]
@@ -235,10 +226,13 @@ function HttpFields({ draft, t, authId, onUrl, onAuth, onToken, onClientId, onSc
 /**
  * Edit a draft on the server's page; problems show after the first save attempt. A save starts a new server and a
  * server that is switched on, so saving a local command asks for the risk confirmation unless the server is switched
- * off. The connection test reads the saved entry, so it waits until the draft has no changes. The removal asks first.
+ * off. A successful save replaces the draft it saved with that draft as its entry reads: without the secret values
+ * entered, which the entry holds as references. The connection test reads the saved entry, so it waits until the draft
+ * has no changes. The removal asks first.
  * @param props - the initial draft, the saved server's status and entry (undefined for a new server), the other
  * servers' names, whether a save runs, the saved server's account section and latest test, and the callbacks; only a
- * server that is on has a test, and a new or inherited one has no removal.
+ * server that is on has a test, and a new or inherited one has no removal. `onSave` resolves to whether the draft was
+ * saved.
  * @returns the page and its confirmations.
  */
 export function ServerDetail({ initial, status, entry, taken, saving, t, account, probe, onProbe, onDelete, onSave,
@@ -253,7 +247,7 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
   readonly probe: ProbeState | undefined
   readonly onProbe: (() => void) | undefined
   readonly onDelete: (() => void) | undefined
-  readonly onSave: (draft: ServerDraft) => void
+  readonly onSave: (draft: ServerDraft) => Promise<boolean>
   /** Unique controls when creation overlays an existing editor. */
   readonly idPrefix?: string
   /** The enclosing dialog supplies the creation heading. */
@@ -269,6 +263,14 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
   const changed = JSON.stringify(draft) !== JSON.stringify(initial)
   const result = probe === undefined ? undefined : probeText(probe, t)
   const set = useCallback((change: Partial<ServerDraft>): void => { setDraft({ ...draft, ...change }) }, [draft])
+  const save = useCallback((): void => {
+    void onSave(draft).then((saved) => {
+      if (!saved) return
+      // The Host wrote this entry. A draft edited while the save ran keeps its edits.
+      const written = draftFromEntry(draft.name, entryFromDraft(draft, entry).entry)
+      setDraft(current => current === draft ? written : current)
+    })
+  }, [draft, entry, onSave])
   const submit = useCallback((): void => {
     setSubmitted(true)
     if (problems.length > 0) return
@@ -277,17 +279,15 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
       setConfirming(true)
       return
     }
-    onSave(draft)
-  }, [draft, onSave, problems, status])
+    save()
+  }, [draft, problems, save, status])
   const setTransport = useCallback((transport: Transport): void => { set({ transport }) }, [set])
-  const setToolLoading = useCallback((toolLoading: ToolLoading): void => { set({ toolLoading }) }, [set])
-  const setShellAccess = useCallback((shellAccess: boolean): void => { set({ shellAccess }) }, [set])
   const startRemoval = useCallback((): void => { setRemoving(true) }, [])
   const cancelConfirm = useCallback((): void => { setConfirming(false) }, [])
   const confirmSave = useCallback((): void => {
     setConfirming(false)
-    onSave(draft)
-  }, [draft, onSave])
+    save()
+  }, [save])
   const dismissRemoval = useCallback((): void => { setRemoving(false) }, [])
   const editName = useCallback((name: string): void => { set({ name }) }, [set])
   const editCommand = useCallback((command: string): void => { set({ command }) }, [set])
@@ -324,27 +324,6 @@ export function ServerDetail({ initial, status, entry, taken, saving, t, account
           : (
             <HttpFields draft={draft} t={t} authId={`${idPrefix}-auth`} onUrl={editUrl} onAuth={setAuth} onToken={editToken}
               onClientId={editClientId} onScope={editScope} onHeaders={editHeaders} />
-          )}
-        <div className={css.field}>
-          <span className={css.label}>{t('form.toolLoading')}</span>
-          <SegmentedControl<ToolLoading> id="connectors-server-tool-loading" className={css.segments} label={t('form.toolLoading')}
-            value={draft.toolLoading}
-            options={[
-              { value: 'eager', label: t('form.toolLoadingEager') },
-              { value: 'listed', label: t('form.toolLoadingListed') },
-              { value: 'dispatch', label: t('form.toolLoadingDispatch') },
-              { value: 'shell', label: t('form.toolLoadingShell') },
-            ]}
-            onChange={setToolLoading} />
-          <span className={css.hint}>{t(loadingHint(draft.toolLoading))}</span>
-        </div>
-        {draft.toolLoading === 'eager'
-          ? null
-          : (
-            <div className={css.field}>
-              <Checkbox checked={draft.shellAccess} label={t('form.shellAccess')} onChange={setShellAccess} />
-              <span className={css.hint}>{t('form.shellAccessHint')}</span>
-            </div>
           )}
         {submitted && problems.length > 0
           ? <ul className={css.problems} role="alert">{problems.map(problem => <li key={problem}>{t(`problem.${problem}`)}</li>)}</ul>
