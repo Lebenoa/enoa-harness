@@ -9330,7 +9330,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'DshEnvironment',
-    declaration: 'export type DshEnvironment = Readonly<Record<DshEnvironmentKey, string> & Partial<Record<typeof ENOA_HOME_ENV, string>>>;',
+    declaration: 'export type DshEnvironment = Readonly<Record<DshEnvironmentKey, string> & Partial<Record<typeof DSH_HOME_ENV, string>>>;',
   },
   {
     name: 'DshEnvironmentKey',

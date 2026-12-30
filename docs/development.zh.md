@@ -207,7 +207,7 @@ keyless [CI 工作流](../.github/workflows/ci.yml) 将独立门禁分组到若�
 
 如果推送到 master 后的第 1 或第 2 次尝试失败或超时，[CI master retry](../.github/workflows/ci-master-retry.yml) 会请求 GitHub 在同一次运行中重跑失败或超时的任务及依赖它们的任务。手动重跑也计入尝试次数。判断某个任务是否恢复时，比较这次运行中同一任务、同一分片在各次尝试中的结果。
 
-每次 master 推送的检查相互独立，运行器容量允许时可以并行执行。后续推送和手动运行既不会替换排队中的检查，也不会取消正在执行的检查。这一规则适用于 CI master 及其嵌套工作流、[E2E](../.github/workflows/e2e.yml)、[dsh](../.github/workflows/release.yml) 和 [vendor](../.github/workflows/release-vendor.yml) 发布演练、[Sandbox](../.github/workflows/sandbox.yml)，以及路径匹配时触发的 [Node Addon System](../.github/workflows/node-addon-system.yml)。更新拉取请求时，工作流会取消该拉取请求的旧运行。
+每次 master 推送的检查相互独立，运行器容量允许时可以并行执行。后续推送和手动运行既不会替换排队中的检查，也不会取消正在执行的检查。这一规则适用于 CI master 及其嵌套工作流、[E2E](../.github/workflows/ci-master.yml)、[dsh](../.github/workflows/release.yml) 和 [vendor](../.github/workflows/release-vendor.yml) 发布演练、[Sandbox](../.github/workflows/sandbox.yml)，以及路径匹配时触发的 [Node Addon System](../.github/workflows/node-addon-system.yml)。更新拉取请求时，工作流会取消该拉取请求的旧运行。
 
 在分支保护中，将 `windows checks passed` 设为拉取请求的必需检查。两个 `windows-coverage` 分片都必须成功，且 `windows-coverage-report` 必须确认每个文件的覆盖率都已达标。分片和报表均无需单独设置分支保护规则。Windows 观察性步骤失败不会阻止合并。
 

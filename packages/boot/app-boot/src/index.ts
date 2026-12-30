@@ -18,7 +18,7 @@ import Loader, {
 } from '@deepseek-ai/cordis-plugin-loader'
 import Include, { applyEntryPatches, parseEntryYaml, stringifyEntryYaml, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
 import Group from '@deepseek-ai/cordis-plugin-group'
-import { ENOA_HOME_ENV, dshHomePath, dshPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+import { DSH_HOME_ENV, dshHomePath, dshPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import { createLaunchEnvironmentSnapshot, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 export { readBundlePatches, readProfilePatches, resolveTelemetryPatch, type ProfileContext, type ProfilePnpmInvocation } from './profile-context.ts'
 export { sanitizeProfile } from './profile-sanitize.ts'
@@ -159,7 +159,7 @@ const BOOTSTRAP_NAMES = new Set([
   'REQUESTS_CA_BUNDLE', 'CURL_CA_BUNDLE',
   'NODE_TLS_REJECT_UNAUTHORIZED',
   // Moving the Harness home would move the exemption this file is read under.
-  ENOA_HOME_ENV,
+  DSH_HOME_ENV,
 ])
 
 /** Name prefixes no discovered file may set. */

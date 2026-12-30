@@ -48,7 +48,7 @@ git merge upstream/master
 | 表面 | 解决方式 |
 |---|---|
 | `pnpm-lock.yaml` | 取任意一侧，然后从合并工作树运行 `pnpm install --lockfile-only` 重新计算 |
-| `.i18n.yaml` 记录 | 先解决 Markdown，再运行 `pnpm run verify-translation-pairing --write <pair>`；见 [development.md](../development.zh.md#git-integrations) |
+| `.i18n.yaml` 记录 | 先解决 Markdown，再运行 `pnpm run verify-translation-pairing --write <pair>`；见 [development.md](../development.md#git-integrations) |
 | `scripts/*.baseline.json` | 这些是记录的清单；保留传入的结构，验证完成后运行对应门并加 `--prune`，把它改写的内容一并提交 |
 | `packages/client/ui-sidebar` 或其他共享组件 | 读传入提交的意图，而不只是 diff；冲突可能是对同一批行的两处修改（本分支的座位修复与一次上游重构）——合并前先判断一方是否已使另一方过时 |
 | `package.json` 版本字段 | dsh 家族共享一个版本；解决后运行 `node --import tsx/esm scripts/release/verify.ts --family dsh` |
@@ -101,7 +101,7 @@ git push --force-with-lease=master:<observed-oid> origin master
 
 ## 进一步阅读
 
-- [development.md](../development.zh.md#git-integrations) — 合并期间运行的 Git 钩子，以及 pairing 记录的冲突路径。
+- [development.md](../development.md#git-integrations) — 合并期间运行的 Git 钩子，以及 pairing 记录的冲突路径。
 - [使用 rerere 的 rebase Agent Note](../../.agents/notes/archived/process/2026-11-19-prefer-rebase-with-rerere.zh.md) — 记录解决结果的机制及其 lease 规则。
 - [工作树本地钩子 note](../../.agents/notes/archived/process/2026-07-27-worktree-local-lefthook.zh.md) — 为什么链接工作树需要自己的钩子安装。
 - [推送前检查 skill](../../.agents/skills/dsh-pre-push-checks/SKILL.md) — 如何为 diff 选择最小充分的检查集合。
