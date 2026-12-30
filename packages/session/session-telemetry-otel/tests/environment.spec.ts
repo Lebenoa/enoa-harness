@@ -26,17 +26,17 @@ vi.mock('@deepseek-ai/dsh-host-environment', async importOriginal => ({
 }))
 
 // The backend resolves the harness home's anonymous user id at construction;
-// pin DSH_HOME to a temp dir so the suite never touches the ambient ~/.dsh.
+// pin ENOA_HOME to a temp dir so the suite never touches the ambient ~/.enoa.
 let tempHome: string
 let previousDshHome: string | undefined
 beforeAll(() => {
   tempHome = mkdtempSync(join(tmpdir(), 'dsh-otel-env-home-'))
-  previousDshHome = process.env.DSH_HOME
-  process.env.DSH_HOME = tempHome
+  previousDshHome = process.env.ENOA_HOME
+  process.env.ENOA_HOME = tempHome
 })
 afterAll(() => {
-  if (previousDshHome === undefined) delete process.env.DSH_HOME
-  else process.env.DSH_HOME = previousDshHome
+  if (previousDshHome === undefined) delete process.env.ENOA_HOME
+  else process.env.ENOA_HOME = previousDshHome
   rmSync(tempHome, { recursive: true, force: true })
 })
 
@@ -83,10 +83,10 @@ async function mockCollector(): Promise<{ url: string; captures: Capture[] }> {
 
 async function boot(url: string) {
   const ctx = new Context()
-  ctx.plugin(OTel)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
-  const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
+  ctx.use(OTel)
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
+  const fiber = await ctx.use(OpenTelemetrySessionBackend, {
     mode: SessionTelemetryMode.FEEDBACK_ONLY,
     exporter: { url },
   })

@@ -1,4 +1,4 @@
-# `@deepseek-ai/dsh`
+# `@deepseek-ai/enoa`
 
 English | [中文](README.zh.md)
 
@@ -24,15 +24,15 @@ enoa --profile web --port 8080       # --port belongs to the web app
 enoa --profile tui --resume <id>     # example, assuming the tui profile is installed; --resume belongs to the terminal app
 enoa --profile headless "run the tests"
 enoa --profile web --help            # the web app's flags, not the launcher's
-dsh --help                          # the launcher's own help
+enoa --help                          # the launcher's own help
 ```
 
 <a id="profiles"></a>
 ## Profiles
 
-A profile directory holds a `package.json` (out-of-tree plugin dependencies plus the profile manifest `dsh.profile` with its ordered `bundles` list) and a `cordis.patch.yml` (the user's own patch layer). The [profile-boot reference](reference/README.md#profile-boot) owns exact layer precedence, live-reload (`dsh-hmr`) defaults, and launcher flags; [`@deepseek-ai/dsh-official-bundles`](../../packages/util/official-bundles/README.md) owns the shipped profile list and in-box bundle tuples. [Plugin Manager](../../packages/boot/plugin-manager/README.md) shares package operations and the profile write lock with `dsh plugin`; package updates retain disabled bundle selections. CLI package commands inherit authentication variables and terminal descriptors, including interactive build approval; service calls retain their scrubbed environment and captured diagnostics.
+A profile directory holds a `package.json` (out-of-tree plugin dependencies plus the profile manifest `dsh.profile` with its ordered `bundles` list) and a `cordis.patch.yml` (the user's own patch layer). The [profile-boot reference](reference/README.md#profile-boot) owns exact layer precedence, live-reload (`dsh-hmr`) defaults, and launcher flags; [`@deepseek-ai/dsh-official-bundles`](../../packages/util/official-bundles/README.md) owns the shipped profile list and in-box bundle tuples. [Plugin Manager](../../packages/boot/plugin-manager/README.md) shares package operations and the profile write lock with `enoa plugin`; package updates retain disabled bundle selections. CLI package commands inherit authentication variables and terminal descriptors, including interactive build approval; service calls retain their scrubbed environment and captured diagnostics.
 
-Installation and profile startup enforce the declared `engines.dsh` range, or DSH peer ranges when it is absent, against the same runtime version shown by `enoa --version`. Incompatible plugins require an explicitly acknowledged exact-version exemption. The [plugin manager's compatibility reference](../../packages/boot/plugin-manager/README.md#version-compatibility-and-exemptions) documents `version-exemptions`, `allow-version`, `revoke-version`, persistence, and risks.
+Installation and profile startup enforce the declared `engines.enoa` range, or DSH peer ranges when it is absent, against the same runtime version shown by `enoa --version`. Incompatible plugins require an explicitly acknowledged exact-version exemption. The [plugin manager's compatibility reference](../../packages/boot/plugin-manager/README.md#version-compatibility-and-exemptions) documents `version-exemptions`, `allow-version`, `revoke-version`, persistence, and risks.
 
 Bundles named in `dsh.profile.bundles` resolve from the enoa installation first, then from the profile's own `node_modules`, where pnpm installs out-of-tree plugins.
 
@@ -51,6 +51,8 @@ The published tarball carries the bundled runtime under `lib/`, the TypeScript u
 `docs/` holds the documentation website's pages plus every upgrade guide, with the assets those pages reference. `docs/upgrade-guide/README.md` is generated during staging: it groups the guides by the release each `v<T>` directory upgrades from and lists each guide's title, English and Chinese descriptions, and relative paths. The Desktop application carries the same `docs/` and `src/` inside its `app.asar`. The generated `persistence-changes/` records, the `i18n/` guidelines, and the `*.i18n.yaml` consistency records are not published. Its pages keep the repository's relative links, so a link into `../packages/**` or into the omitted `persistence-changes/` records resolves only in a checkout.
 
 ## Development
+
+Use the [Session upgrade catalog](tests/session-upgrades/README.md) to continue conversations recorded by published npm releases with the built CLI.
 
 Production runs require built package and frontend artifacts. From the repository root, run `pnpm run build` separately, then use `pnpm enoa <args...>` to run the TypeScript entry and forward every argument; the [source-execution reference](reference/README.md#source-execution) owns the module-resolution contract.
 

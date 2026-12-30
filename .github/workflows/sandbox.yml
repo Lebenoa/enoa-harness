@@ -14,11 +14,20 @@ name: Sandbox
 on:
   push:
     branches: [master]
+  pull_request:
+    paths: ['.github/workflows/sandbox.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 permissions:
   contents: read
 
 env:
+  # Resolved against RUNNER_TEMP by scripts/ci-results/results.mjs.
+  DSH_CI_RESULTS_DIR: ci-results
   # CI runs must never report to the production telemetry endpoint baked
   # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
   DSH_TELEMETRY_DISABLED: '1'
@@ -66,6 +75,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v5.0.0
 
@@ -133,4 +144,3 @@ jobs:
           echo "$out"
           [ "$status" -eq 0 ]
           echo "$out" | grep -qE 'Test Files[[:space:]]+1 passed \(1\)'
-

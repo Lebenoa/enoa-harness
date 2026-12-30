@@ -25,7 +25,7 @@ Run execution-host functions and copy files to or from a machine reachable throu
 <a id="use-this-package"></a>
 ## Use this package
 
-Install `ssh` and `ssh-keygen` locally and mount this provider beside the registry. The destination needs an SSH server, not a preinstalled Node: the provider uses a compatible Node and `rg` already on the destination's `PATH`, and installs only what is missing. Linux and macOS use a POSIX shell; native Windows uses Windows PowerShell through OpenSSH. The provider prepares the daemon on first use and defaults to `~/.cache/dsh/daemon/daemon-1.js` in the SSH user's home. Set `daemonPath` to a destination-native absolute path to override it.
+Install `ssh` and `ssh-keygen` locally and mount this provider beside the registry. The destination needs an SSH server, not a preinstalled Node: the provider uses a compatible Node and `rg` already on the destination's `PATH`, and installs only what is missing. Linux and macOS use a POSIX shell; native Windows uses Windows PowerShell through OpenSSH. The provider prepares the daemon on first use and defaults to `~/.cache/dsh/daemon/daemon-2.js` in the SSH user's home. Set `daemonPath` to a destination-native absolute path to override it.
 
 ```yaml
 - name: '@deepseek-ai/dsh-exec-host'
@@ -50,7 +50,7 @@ Install `ssh` and `ssh-keygen` locally and mount this provider beside the regist
 | `configFile` | OpenSSH search | Configuration passed with `-F` to every SSH operation |
 | `connectTimeoutMs` | 10000 | Time in milliseconds for each OpenSSH connection attempt, passed as OpenSSH's `ConnectTimeout`; rounded up to whole seconds |
 | `hostKeys` | `[]` | Verified `SHA256:` fingerprints accepted for unknown hosts |
-| `knownHostsFile` | `$DSH_HOME/state/exec-host-ssh/known_hosts` | File receiving explicitly trusted keys |
+| `knownHostsFile` | `$ENOA_HOME/state/exec-host-ssh/known_hosts` | File receiving explicitly trusted keys |
 | `ssh`, `sshKeygen` | `ssh`, `ssh-keygen` | Executable argv prefixes without options |
 | `scp` | `[]` | `scp` argv prefix without options, such as `['scp']`, which copies files with OpenSSH `scp`; when empty, copies go through the daemon |
 | `killGraceMs` | 2000 | Grace before forcibly terminating SSH processes |

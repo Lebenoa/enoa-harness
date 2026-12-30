@@ -548,7 +548,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   const workspaceCwd = await realpath(await mkdtemp(join(workspaceParent, workspacePrefix)))
   // Isolated harness home: the settings/credentials rows resolve $ENOA_HOME
   // paths at load, and an in-process boot must NEVER touch the developer's
-  // real ~/.dsh document or credential file.
+  // real ~/.enoa document or credential file.
   const harnessHome = options.harnessHome ?? join(workspaceCwd, '.dsh-home')
   // Scaffolds sharing a harness home each watch their own process overlay file.
   const overlayPath = join(harnessHome, 'profiles', 'scaffold', `${basename(workspaceCwd)}.overlay.patch.yml`)
@@ -557,7 +557,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   // roster mounts it directly per session rather than as a row of the booted
   // tree. The row's documented fallback is the environment, so pin that: the
   // whole scaffold lifetime, not just the boot, since presets mount when a
-  // session is created. Without this a developer's real ~/.dsh/skills silently
+  // session is created. Without this a developer's real ~/.enoa/skills silently
   // enters replay requests and goldens while CI sees none. `ENOA_HOME` follows
   // the resolved harness home so a scaffold sharing another's home — the
   // cross-port persistence scenario — pins the same roots the settings and
@@ -636,7 +636,8 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       ? []
       : [{ id: 'agent-default-model', config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' } }],
     ...extraOverlayPatches,
-    { id: 'agent-preset-registry', config: { default: 'standard' } },
+    // Native-tool recordings use Legacy explicitly. Mode-selection cases supply their own roster defaults.
+    { id: 'agent-preset-registry', config: { default: 'standard', legacyEnabled: true } },
     { id: 'session-persistence-jsonl', config: { root: persistenceRoot } },
     // Seeded Sessions are written outside the Host, so the search index lists stored Sessions at the
     // first query instead of at startup. Keep the usual refresh interval: zero starts another listing
@@ -659,7 +660,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // First-use initialization must create directories only inside this scaffold's temporary world.
     { id: 'workspace-controller', config: { documentsDirectory: join(workspaceCwd, 'Documents') } },
     // Skill discovery is model-visible input. Pin every host-level root inside
-    // the owned temp world so ~/.dsh, ~/.agents, and a bundled-root env setting
+    // the owned temp world so ~/.enoa, ~/.agents, and a bundled-root env setting
     // cannot change replay requests or conversation goldens. Project roots stay
     // enabled against the same empty temp workspace, preserving the real seam.
     {
@@ -871,10 +872,10 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     const resolution = await createRuntimeResolution({
       ...resolutionOptions, profile: { ...profile, layers: [...profile.layers, ...selectedLayers] },
     })
-    await ctx.plugin(PluginPackages, {
+    await ctx.use(PluginPackages, {
       resolution,
     })
-    await ctx.plugin(Loader)
+    await ctx.use(Loader)
     await mountRootInclude(ctx, rootConfig, readProfilePatches('dsh', profileContext))
     await ctx.loader.await()
     await auditStartupEntries(ctx, 'web e2e scaffold')
@@ -1649,7 +1650,7 @@ async function persistSeedSession(
   try {
     // Same root as the booted tree with the plugin's own default compression,
     // so the host's directory-scan list() sees one consistent encoding.
-    await seeder.plugin(JsonlSessionPersistence, { root: scaffold.persistenceRoot })
+    await seeder.use(JsonlSessionPersistence, { root: scaffold.persistenceRoot })
     const handle = await seeder.sessionPersistence.create(meta)
     await handle.append(events)
     await handle.close()

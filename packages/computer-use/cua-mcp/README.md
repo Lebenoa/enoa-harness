@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This bundle composes the standalone `cua-mcp` profile, an MCP stdio server for Computer Use. Every DSH installation ships the profile as a template, so `dsh --profile cua-mcp` serves `cua_get_api_reference`, `cua_run_code`, and `cua_reset` to one MCP client without a setup step. The profile is this bundle alone: no model adapter, prompt-side tool, or telemetry row loads. One connection owns one Agent whose programs keep application and window objects in memory between calls. By default, the client handles requests for app access and system mouse and keyboard control. The connected harness owns the model.
+This bundle composes the standalone `cua-mcp` profile, an MCP stdio server for Computer Use. Every DSH installation ships the profile as a template, so `enoa --profile cua-mcp` serves `cua_get_api_reference`, `cua_run_code`, and `cua_reset` to one MCP client without a setup step. The profile is this bundle alone: no model adapter, prompt-side tool, or telemetry row loads. One connection owns one Agent whose programs keep application and window objects in memory between calls. By default, the client handles requests for app access and system mouse and keyboard control. The connected harness owns the model.
 
 ## Table of Contents
 
@@ -28,9 +28,9 @@ This bundle composes the standalone `cua-mcp` profile, an MCP stdio server for C
 
 ### Start the server
 
-`dsh --profile cua-mcp` is the stdio command; a source checkout runs it through `pnpm dsh` after `pnpm run build`. `cua-mcp` is a shipped profile: the first start creates it under the Harness home (`$DSH_HOME`, by default `~/.dsh`) from its template, with this bundle as the only layer. The bundle is a runtime dependency of the `dsh` installation, so no pnpm, registry, or network access is involved. A `cua-mcp` profile that already exists in the home is loaded as it is. Do not add the bundle to a profile that composes `dsh-base`: both compositions declare the same row ids, which is also why the plugin page hides this bundle.
+`enoa --profile cua-mcp` is the stdio command; a source checkout runs it through `pnpm enoa` after `pnpm run build`. `cua-mcp` is a shipped profile: the first start creates it under the Harness home (`$ENOA_HOME`, by default `~/.enoa`) from its template, with this bundle as the only layer. The bundle is a runtime dependency of the `enoa` installation, so no pnpm, registry, or network access is involved. A `cua-mcp` profile that already exists in the home is loaded as it is. Do not add the bundle to a profile that composes `dsh-base`: both compositions declare the same row ids, which is also why the plugin page hides this bundle.
 
-The Python runtime wheel ships the same installation: use its executable as the stdio command, with the home the harness passes as `DSH_HOME`:
+The Python runtime wheel ships the same installation: use its executable as the stdio command, with the home the harness passes as `ENOA_HOME`:
 
 ```python
 from deepseek_harness_runtime import resolve_bundled_launch_args
@@ -40,13 +40,13 @@ command = [*resolve_bundled_launch_args(), "--profile", "cua-mcp"]  # the MCP st
 
 ### Connect a client
 
-`dsh --profile cua-mcp` is the stdio command, and `--help` prints its own help. A client entry names the installation's `dsh` executable by absolute path, passes `--profile cua-mcp`, sets `DSH_HOME` when the server should use a Harness home other than the default, `DSH_CUA_CONSENT` for the consent mode, and `DSH_CUA_WORKSPACE` when programs should work in a directory other than the default workspace; from a source checkout the command is `node` with `<checkout>/apps/cli/lib/bin.js` as its first argument, after `pnpm run build`. For Codex, add to `~/.codex/config.toml`:
+`enoa --profile cua-mcp` is the stdio command, and `--help` prints its own help. A client entry names the installation's `enoa` executable by absolute path, passes `--profile cua-mcp`, sets `ENOA_HOME` when the server should use a Harness home other than the default, `DSH_CUA_CONSENT` for the consent mode, and `DSH_CUA_WORKSPACE` when programs should work in a directory other than the default workspace; from a source checkout the command is `node` with `<checkout>/apps/cli/lib/bin.js` as its first argument, after `pnpm run build`. For Codex, add to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.dsh_cua]
-command = "/absolute/path/to/dsh"
+command = "/absolute/path/to/enoa"
 args = ["--profile", "cua-mcp"]
-env = { DSH_HOME = "/absolute/path/to/dsh-home", DSH_CUA_CONSENT = "elicit" }
+env = { ENOA_HOME = "/absolute/path/to/dsh-home", DSH_CUA_CONSENT = "elicit" }
 required = true
 startup_timeout_sec = 120
 tool_timeout_sec = 600
@@ -64,7 +64,7 @@ output_token_limit = 25000
 For Claude Code, register the same entry with a ten-minute tool timeout:
 
 ```sh
-claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","args":["--profile","cua-mcp"],"env":{"DSH_HOME":"/absolute/path/to/dsh-home","DSH_CUA_CONSENT":"elicit"},"timeout":600000,"alwaysLoad":true}'
+claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/enoa","args":["--profile","cua-mcp"],"env":{"ENOA_HOME":"/absolute/path/to/dsh-home","DSH_CUA_CONSENT":"elicit"},"timeout":600000,"alwaysLoad":true}'
 ```
 
 Other clients take the same `command`, `args`, and `env` under `mcpServers`. The Claude Code, `dsh-mcp-client`, and Codex entries were exercised against a real macOS desktop, Codex through `codex exec` on codex-cli 0.153.2 and 0.166.0-alpha.5.1 with `DSH_CUA_CONSENT=allow`; no client has driven a Windows desktop through this profile. Codex's interactive approval prompts and its elicitation forwarding were not exercised here; per the Codex configuration reference as of 2026-11-11, Codex forwards elicitations only with `approval_policy.granular.mcp_elicitations = true`. DSH's own `dsh-mcp-client` declares no elicitation capability, and Claude Code 2.1 print mode declines elicitations, so unattended runs through those clients need `DSH_CUA_CONSENT=allow`.
@@ -78,7 +78,6 @@ On native Windows the [Windows provider](../cua-windows/README.md) uses the help
 ```yaml
 - id: cua-mcp-provider-windows
   config:
-    agentPreset: ptc
     screenshotTarget:
       longEdge: 2048
       maxBytes: 2097152
@@ -111,7 +110,7 @@ Configure the `cua-mcp` row in the profile's `cordis.patch.yml`; the bundle patc
 | `consent` | `elicit` | `elicit` forwards requests for application access and system mouse or keyboard control to the MCP client. `allow` automatically approves both for this connection. |
 | `workspace` | `cua-mcp/workspace` under the Harness home | Absolute directory the connection's Agent works in. Programs start there and it is their `workspace-write` root. Startup creates it when missing; a relative path or a directory that cannot be created is reported on stderr and ends the process with exit code 1. |
 
-The patch also mounts the Host's native provider, row `cua-mcp-provider` on macOS and row `cua-mcp-provider-windows` on native Windows, with `screenshotTarget: { longEdge: 2048, maxBytes: 2097152 }` because no model route selects a request image here, and `agentPreset: ptc` with an empty `cua-mcp` preset so the connection's Agent receives `cua_run_code` and no other model-facing rows. Both providers allow system input requests by default. To block them even in `allow` mode, set `blockSystemInput: true` on the provider row in the profile patch. A patch replaces the entire `config`, so keep `agentPreset`, `screenshotTarget` and any custom settings. The `sandbox-policy` row's `workspaceRoot` resolves the same directory as `workspace`; a program's root is its Agent's working directory, so that field covers only calls without a Session.
+The patch also mounts the Host's native provider, row `cua-mcp-provider` on macOS and row `cua-mcp-provider-windows` on native Windows, with `screenshotTarget: { longEdge: 2048, maxBytes: 2097152 }` because no model route selects a request image here, and a `cua-mcp` preset whose sole plugin [`tool-cua`](../tool-cua/README.md) exposes `cua_run_code`. Both providers allow system input requests by default. To block them even in `allow` mode, set `blockSystemInput: true` on the provider row in the profile patch. A patch replaces the entire `config`, so keep `agentPreset`, `screenshotTarget` and any custom settings. The `sandbox-policy` row's `workspaceRoot` resolves the same directory as `workspace`; a program's root is its Agent's working directory, so that field covers only calls without a Session.
 
 -----
 
@@ -121,7 +120,7 @@ The patch also mounts the Host's native provider, row `cua-mcp-provider` on macO
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The [patch](cordis.patch.yml) composes the whole profile over the empty root: sessions with JSONL persistence, persisted Session data, and projections, attachments, storage for application grants, the subprocess, sandbox, approval, and filesystem seams program processes run under, tools with the native root registry, the system prompt, user questions, the llm hub without an adapter, the Agent registry with the agent-loop factory, the preset registry with the empty default preset, the `computer-use` registry, one native provider row per Host, macOS on Darwin and Windows on native Windows, and this frontend. The shipped `cua-mcp` profile template lists this bundle alone; the launcher creates the profile from it on first use and loads the bundle from the installation. The frontend parses the invocation with `parseCmdline`, binds stdin EOF to the launcher's bounded shutdown, and after the launcher commits readiness creates the workspace and connects the official MCP server to a stdio transport. `cua-mcp` is not a required startup entry: the launcher reports an inactive row on stderr instead of stopping the profile.
+The [patch](cordis.patch.yml) composes the whole profile over the empty root: sessions with JSONL persistence, persisted Session data, and projections, attachments, storage for application grants, the subprocess, sandbox, approval, and filesystem seams program processes run under, tools with the native root registry, the system prompt, user questions, the llm hub without an adapter, the Agent registry with the agent-loop factory, the preset registry with the Computer use preset, the `computer-use` registry, one native provider row per Host, macOS on Darwin and Windows on native Windows, and this frontend. The shipped `cua-mcp` profile template lists this bundle alone; the launcher creates the profile from it on first use and loads the bundle from the installation. The frontend parses the invocation with `parseCmdline`, binds stdin EOF to the launcher's bounded shutdown, and after the launcher commits readiness creates the workspace and connects the official MCP server to a stdio transport. `cua-mcp` is not a required startup entry: the launcher reports an inactive row on stderr instead of stopping the profile.
 
 [`server.ts`](src/server.ts) serves the three tools through the protocol server's low-level `tools/list` and `tools/call` handlers: the listing projects the Agent's `cua_run_code` registration, checked against the protocol's tool type, between the two tools that file defines. The server resolves the default preset before creating the connection's Agent, records and mounts that ID, and records the workspace as its working directory, which the sandbox policy resolves as the `workspace-write` root of its programs. `cua_get_api_reference` reads the provider's prompt section for that Agent through `ctx.systemPrompt.assemble` and keeps no state. A `cua_run_code` call runs through `ctx.tools.execute` inside `ctx.agents.withInitiator` with the Agent and the request signal and no model step, so the Session log carries nested `tool/ptc-dispatch` events but no root `tool/call`; [`projection.ts`](src/projection.ts) renders the result and its deferred screenshot contexts, reading each image through `ctx.cuaPrograms.screenshotRequestTarget`. `cua_reset` cancels the Agent's running program with `agent.cancel`, calls `ctx.cuaPrograms.release`, with which the provider's program runtime releases the environment of that state owner, and answers once the Agent is idle; one release runs at a time, and program calls wait for it because the runtime rejects a program while the previous process is exiting. [`consent.ts`](src/consent.ts) is the `user-questions/request` answerer for that Agent. A `cua_run_code` call runs as the Agent's maintenance activity, so an Agent disposed while a call is in flight cancels the call and waits for it and its nested calls to settle before it releases its native connection and closes its Session.
 

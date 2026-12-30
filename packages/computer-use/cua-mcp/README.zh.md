@@ -28,9 +28,9 @@ kind: "package-bundle"
 
 ### 启动服务器
 
-`dsh --profile cua-mcp` 就是 stdio 命令，源码检出在 `pnpm run build` 之后通过 `pnpm dsh` 运行它。`cua-mcp` 是随附 profile：首次启动时按模板在 Harness home（`$DSH_HOME`，默认 `~/.dsh`）下创建它，只含本组合包这一层。组合包是 `dsh` 安装的运行时依赖，因此不涉及 pnpm、registry 或网络。home 中已有的 `cua-mcp` profile 按原样加载。不要把组合包加进组合了 `dsh-base` 的 profile：两套组合声明同样的行 id，插件页也因此隐藏本组合包。
+`dsh --profile cua-mcp` 就是 stdio 命令，源码检出在 `pnpm run build` 之后通过 `pnpm dsh` 运行它。`cua-mcp` 是随附 profile：首次启动时按模板在 Harness home（`$ENOA_HOME`，默认 `~/.enoa`）下创建它，只含本组合包这一层。组合包是 `dsh` 安装的运行时依赖，因此不涉及 pnpm、registry 或网络。home 中已有的 `cua-mcp` profile 按原样加载。不要把组合包加进组合了 `dsh-base` 的 profile：两套组合声明同样的行 id，插件页也因此隐藏本组合包。
 
-Python runtime wheel 自带同一份安装：把它的可执行程序用作 stdio 命令，并使用 harness 以 `DSH_HOME` 传入的 home：
+Python runtime wheel 自带同一份安装：把它的可执行程序用作 stdio 命令，并使用 harness 以 `ENOA_HOME` 传入的 home：
 
 ```python
 from deepseek_harness_runtime import resolve_bundled_launch_args
@@ -40,13 +40,13 @@ command = [*resolve_bundled_launch_args(), "--profile", "cua-mcp"]  # the MCP st
 
 ### 接入客户端
 
-`dsh --profile cua-mcp` 就是 stdio 命令，`--help` 打印它自己的帮助。客户端配置项以绝对路径指向安装的 `dsh` 可执行程序，传入 `--profile cua-mcp`，在服务器应使用非默认 Harness home 时设置 `DSH_HOME`，用 `DSH_CUA_CONSENT` 设置授权模式，并在程序应工作于默认工作区之外的目录时设置 `DSH_CUA_WORKSPACE`；源码检出在 `pnpm run build` 之后以 `node` 为命令、`<checkout>/apps/cli/lib/bin.js` 为首个参数。Codex 在 `~/.codex/config.toml` 中加入：
+`dsh --profile cua-mcp` 就是 stdio 命令，`--help` 打印它自己的帮助。客户端配置项以绝对路径指向安装的 `dsh` 可执行程序，传入 `--profile cua-mcp`，在服务器应使用非默认 Harness home 时设置 `ENOA_HOME`，用 `DSH_CUA_CONSENT` 设置授权模式，并在程序应工作于默认工作区之外的目录时设置 `DSH_CUA_WORKSPACE`；源码检出在 `pnpm run build` 之后以 `node` 为命令、`<checkout>/apps/cli/lib/bin.js` 为首个参数。Codex 在 `~/.codex/config.toml` 中加入：
 
 ```toml
 [mcp_servers.dsh_cua]
 command = "/absolute/path/to/dsh"
 args = ["--profile", "cua-mcp"]
-env = { DSH_HOME = "/absolute/path/to/dsh-home", DSH_CUA_CONSENT = "elicit" }
+env = { ENOA_HOME = "/absolute/path/to/dsh-home", DSH_CUA_CONSENT = "elicit" }
 required = true
 startup_timeout_sec = 120
 tool_timeout_sec = 600
@@ -64,7 +64,7 @@ output_token_limit = 25000
 Claude Code 以十分钟工具超时注册同一配置项：
 
 ```sh
-claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","args":["--profile","cua-mcp"],"env":{"DSH_HOME":"/absolute/path/to/dsh-home","DSH_CUA_CONSENT":"elicit"},"timeout":600000,"alwaysLoad":true}'
+claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","args":["--profile","cua-mcp"],"env":{"ENOA_HOME":"/absolute/path/to/dsh-home","DSH_CUA_CONSENT":"elicit"},"timeout":600000,"alwaysLoad":true}'
 ```
 
 其他客户端在 `mcpServers` 下使用同样的 `command`、`args` 与 `env`。Claude Code、`dsh-mcp-client` 与 Codex 三条配置都经真实 macOS 桌面验证，其中 Codex 是在 codex-cli 0.153.2 与 0.166.0-alpha.5.1 上通过 `codex exec` 并以 `DSH_CUA_CONSENT=allow` 验证的；没有客户端经本 profile 操作过 Windows 桌面。Codex 的交互式审批提示及其 elicitation 转发未在此实测；按 Codex 配置参考，截至 2026-11-11，Codex 只有在 `approval_policy.granular.mcp_elicitations = true` 时才转发 elicitation。DSH 自己的 `dsh-mcp-client` 未声明 elicitation 能力，Claude Code 2.1 的 print 模式会拒绝 elicitation，因此经这两类客户端的无人值守运行需要 `DSH_CUA_CONSENT=allow`。
@@ -78,7 +78,6 @@ claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","
 ```yaml
 - id: cua-mcp-provider-windows
   config:
-    agentPreset: ptc
     screenshotTarget:
       longEdge: 2048
       maxBytes: 2097152
@@ -111,7 +110,7 @@ claude mcp add-json dsh_cua '{"type":"stdio","command":"/absolute/path/to/dsh","
 | `consent` | `elicit` | `elicit` 将应用访问和系统鼠标、键盘控制请求转交 MCP 客户端确认。`allow` 自动批准本次连接中的这两类请求。 |
 | `workspace` | Harness home 下的 `cua-mcp/workspace` | 连接的 Agent 工作所在的绝对目录。程序在其中启动，它也是程序的 `workspace-write` 根。启动时在目录不存在时创建它；路径为相对路径或目录无法创建时，在 stderr 报告并以退出码 1 结束。 |
 
-patch 还以 `screenshotTarget: { longEdge: 2048, maxBytes: 2097152 }` 挂载该 Host 的原生提供方（macOS 上是 `cua-mcp-provider` 行，原生 Windows 上是 `cua-mcp-provider-windows` 行），因为这里没有模型路由来选择请求图片；并以 `agentPreset: ptc` 搭配空的 `cua-mcp` preset，使连接的 Agent 只获得 `cua_run_code` 而没有其他面向模型的行。两个提供方都默认允许请求系统输入。要在 `allow` 模式下也禁止这类请求，请在 profile 的补丁中为对应的提供方设置 `blockSystemInput: true`。补丁会替换整个 `config`，请保留 `agentPreset`、`screenshotTarget` 和已有的自定义设置。`sandbox-policy` 行的 `workspaceRoot` 与 `workspace` 解析为同一目录；程序的根是其 Agent 的工作目录，因此该字段只作用于没有 Session 的调用。
+patch 还以 `screenshotTarget: { longEdge: 2048, maxBytes: 2097152 }` 挂载该 Host 的原生提供方（macOS 上是 `cua-mcp-provider` 行，原生 Windows 上是 `cua-mcp-provider-windows` 行），因为这里没有模型路由来选择请求图片。`cua-mcp` 预设只加载 [`tool-cua`](../tool-cua/README.zh.md)，为连接的 Agent 提供 `cua_run_code`。两个提供方都默认允许请求系统输入。要在 `allow` 模式下也禁止这类请求，请在 profile 的补丁中为对应的提供方设置 `blockSystemInput: true`。补丁会替换整个 `config`，请保留 `agentPreset`、`screenshotTarget` 和已有的自定义设置。`sandbox-policy` 行的 `workspaceRoot` 与 `workspace` 解析为同一目录；程序的根是其 Agent 的工作目录，因此该字段只作用于没有 Session 的调用。
 
 -----
 
@@ -121,7 +120,7 @@ patch 还以 `screenshotTarget: { longEdge: 2048, maxBytes: 2097152 }` 挂载该
 <details>
 <summary>实现细节 — 点击展开</summary>
 
-[patch](cordis.patch.yml) 在空根上组成整个 profile：带 JSONL 持久化、persisted Session 数据与投影的会话、附件、保存应用授权的存储、程序进程所依赖的子进程、沙箱、审批与文件系统 seam、带原生根注册表的工具、系统提示、用户提问、不挂适配器的 llm hub、带 agent-loop 工厂的 Agent 注册表、带空默认 preset 的 preset 注册表、`computer-use` 注册表、每种 Host 一行的原生提供方（Darwin 上是 macOS，原生 Windows 上是 Windows），以及本前端。随附的 `cua-mcp` profile 模板只列出本组合包；启动器首次使用时按模板创建 profile，并从安装中加载组合包。前端用 `parseCmdline` 解析调用，把 stdin EOF 绑定到启动器的有界关闭，并在启动器提交就绪后创建工作区、把官方 MCP 服务器连接到 stdio 传输。`cua-mcp` 不是启动必需条目：行无法激活时启动器在 stderr 上报告，而不是停止 profile。
+[patch](cordis.patch.yml) 在空根上组成整个 profile：带 JSONL 持久化、persisted Session 数据与投影的会话、附件、保存应用授权的存储、程序进程所依赖的子进程、沙箱、审批与文件系统 seam、带原生根注册表的工具、系统提示、用户提问、不挂适配器的 llm hub、带 agent-loop 工厂的 Agent 注册表、带电脑操作预设的预设注册表、`computer-use` 注册表、每种 Host 一行的原生提供方（Darwin 上是 macOS，原生 Windows 上是 Windows），以及本前端。随附的 `cua-mcp` profile 模板只列出本组合包；启动器首次使用时按模板创建 profile，并从安装中加载组合包。前端用 `parseCmdline` 解析调用，把 stdin EOF 绑定到启动器的有界关闭，并在启动器提交就绪后创建工作区、把官方 MCP 服务器连接到 stdio 传输。`cua-mcp` 不是启动必需条目：行无法激活时启动器在 stderr 上报告，而不是停止 profile。
 
 [`server.ts`](src/server.ts) 通过协议服务器的低层 `tools/list` 与 `tools/call` handler 提供三个工具：列表把该 Agent 的 `cua_run_code` 注册项按协议的工具类型校验后投影出来，排在该文件定义的两个工具之间。服务器在创建连接的 Agent 前解析默认 preset，记录并挂载同一个 ID，再把工作区记录为 Agent 的工作目录，沙箱策略据此解析其程序的 `workspace-write` 根。`cua_get_api_reference` 通过 `ctx.systemPrompt.assemble` 读取提供方为该 Agent 注册的提示段，不保存任何状态。`cua_run_code` 调用在 `ctx.agents.withInitiator` 内带着 Agent 和请求 signal、不经模型步骤地通过 `ctx.tools.execute` 运行，因此 Session 日志只有嵌套的 `tool/ptc-dispatch` 事件而没有根 `tool/call`；[`projection.ts`](src/projection.ts) 渲染结果及其延后的截图上下文，并通过 `ctx.cuaPrograms.screenshotRequestTarget` 读取每张图片。`cua_reset` 用 `agent.cancel` 取消该 Agent 正在运行的程序，调用 `ctx.cuaPrograms.release`，由提供方的程序运行时释放该 state owner 的环境，并在 Agent 空闲后返回；同一时刻只进行一次释放，程序调用会等待它，因为前一个进程尚在退出时运行时会拒绝程序。[`consent.ts`](src/consent.ts) 是该 Agent 的 `user-questions/request` 应答者。`cua_run_code` 调用作为该 Agent 的维护活动运行，因此 Agent 在调用进行中被销毁时会取消该调用，等它及其嵌套调用结算之后才释放本机连接并关闭 Session。
 

@@ -1,6 +1,8 @@
 /** Models section registration: slot declaration injection, the locale-following label thunk, and HMR recovery. */
-import { Context } from '@deepseek-ai/cordis'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
+import Schema from '@deepseek-ai/schemastery'
+import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ModelCatalogState, ModelDirectoryResolver } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import { resolveSlotLabel, type PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -11,31 +13,16 @@ import { remoteDefaultResponses } from '@deepseek-ai/dsh-client-test-runtime/src
 import { ok, RemoteMock } from '@deepseek-ai/dsh-remote-mock'
 import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
 import { apply, inject, refreshIfLoaded } from '@deepseek-ai/dsh-client-ui-settings-models/client'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import {
+  WELCOME_NOTICE_ACK_FIELD, WELCOME_NOTICE_SETTINGS_NAMESPACE, WELCOME_NOTICE_VERSION,
+} from '../src/onboarding-copy.ts'
 import { ModelsSection } from '../src/client/ModelsSection.tsx'
 import { zh } from '../src/client/locales.ts'
-
-interface ModelsSectionRegistration {
-  readonly controller: import('../src/client/store.ts').ModelsSettingsStore
-  readonly operations: import('../src/client/operations.ts').ModelsOperations
-  readonly hooks: { readonly snapshot: import('../src/client/store.ts').ModelsSettingsStore['store'] }
-  readonly t: (key: import('../src/client/locales.ts').ModelsKey) => string
-}
-
-function modelsSectionFace(value: Record<string, unknown>): ModelsSectionRegistration {
-  if (
-    typeof value['controller'] !== 'object' || value['controller'] === null
-    || typeof value['operations'] !== 'object' || value['operations'] === null
-    || typeof value['hooks'] !== 'object' || value['hooks'] === null
-    || typeof value['t'] !== 'function'
-    || typeof (value['hooks'] as Record<string, unknown>)['snapshot'] !== 'object'
-  ) throw new Error('Models section registration has incomplete injected properties')
-  const controller = value['controller'] as import('../src/client/store.ts').ModelsSettingsStore
-  const operations = value['operations'] as import('../src/client/operations.ts').ModelsOperations
-  const hooks = value['hooks'] as ModelsSectionRegistration['hooks']
-  const t = value['t'] as ModelsSectionRegistration['t']
-  return { controller, operations, hooks, t }
-}
+import { DeepSeekOnboardingDialog } from '../src/client/DeepSeekOnboardingDialog.tsx'
+import { WelcomeNotice } from '../src/client/WelcomeNotice.tsx'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import * as hostPlugin from '../src/index.ts'
 
 afterEach(() => { vi.unstubAllGlobals() })
 
@@ -46,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 async function bench(mock = RemoteMock.create().load(remoteDefaultResponses), services: object = {}) {
   onTestFinished(() => { mock.assertNoUnmatched() })
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -65,7 +52,7 @@ async function bench(mock = RemoteMock.create().load(remoteDefaultResponses), se
     settings: mock.remote.settings,
     models: { initializeDefaultModel: vi.fn(async () => ({ ok: true, value: undefined })) },
   })
-  await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
   return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, remote }
 }
 
@@ -82,7 +69,70 @@ function declare(slots: SlotRegistry): () => void {
   )
 }
 
+/** The official-DeepSeek step's injected automatic-onboarding source. */
+function automaticSource(slots: SlotRegistry): ObservableSnapshot<boolean> {
+  const entry = slots.entries('settings.onboarding').find(candidate => candidate.options.id === 'deepseek-official')!
+  return (entry.inject as () => { hooks: { automatic: ObservableSnapshot<boolean> } })().hooks.automatic
+}
+
 describe('ui-settings-models apply', () => {
+  it('declares a live credential-onboarding switch without Host behavior', () => {
+    expect(hostPlugin.Config({}).credentialOnboarding.get()).toBe(true)
+    expect(hostPlugin.Config({ credentialOnboarding: false }).credentialOnboarding.get()).toBe(false)
+    expect(hostPlugin.Config['~standard'].validate({ credentialOnboarding: 'false' })).toHaveProperty('issues')
+    hostPlugin.apply(new Context(), hostPlugin.Config({}))
+  })
+
+  it('keeps manual credential onboarding available when automatic onboarding is off', async () => {
+    const { ctx, slots } = await bench()
+    declare(slots)
+    try {
+      const plugin = ctx.use({ inject: [...inject], apply }, syncedConfig({ credentialOnboarding: false }))
+      await plugin.await()
+      expect(slots.entries('settings.onboarding').map(entry => entry.options.id)).toEqual(['welcome-notice', 'deepseek-official'])
+      expect(automaticSource(slots).getSnapshot()).toBe(false)
+      expect(slots.entries('settings.section').map(entry => entry.options.id)).toEqual(['models'])
+      await plugin.dispose()
+      expect(slots.entries('settings.onboarding')).toEqual([])
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('follows Host edits of the credential-onboarding switch and defaults it when absent', async () => {
+    const { ctx, slots } = await bench()
+    declare(slots)
+    try {
+      const value = createSnapshotStore<boolean | undefined>(undefined)
+      const read = (): boolean | undefined => value.getSnapshot()
+      const ref = { get: read, getSnapshot: read, subscribe: (fn: () => void) => value.subscribe(fn) }
+      await ctx.use({ inject: [...inject], apply }, { credentialOnboarding: ref }).await()
+      const source = automaticSource(slots)
+      expect(source.getSnapshot()).toBe(true)
+      const listener = vi.fn()
+      const unsubscribe = source.subscribe(listener)
+      value.set(false)
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(source.getSnapshot()).toBe(false)
+      unsubscribe()
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('leaves automatic onboarding and the welcome notice to the native shell', async () => {
+    vi.stubGlobal('dshDesktop', {})
+    const { ctx, slots } = await bench()
+    declare(slots)
+    try {
+      await ctx.use({ inject: [...inject], apply }, syncedConfig({ credentialOnboarding: true })).await()
+      expect(slots.entries('settings.onboarding').map(entry => entry.options.id)).toEqual(['deepseek-official'])
+      expect(automaticSource(slots).getSnapshot()).toBe(false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
   it('declares the services it uses', () => {
     expect(inject).toEqual([
       'slots', 'locale', 'remote', 'remote:credentials', 'remote:llm', 'remote:settings', 'remote:models',
@@ -93,7 +143,7 @@ describe('ui-settings-models apply', () => {
   it('registers the models nav entry for declarations before or after apply', async () => {
     const before = await bench()
     declare(before.slots)
-    await before.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
+    await before.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
     const entry = before.slots.entries('settings.section')[0]!
     expect(entry.component).toBe(ModelsSection)
     expect(entry.options).toMatchObject({ id: 'models', order: 10 })
@@ -102,19 +152,41 @@ describe('ui-settings-models apply', () => {
     expect(before.slots.spec('settings.models.footer')).toMatchObject({ kind: 'list', scope: 'root' })
     // The nav label is a locale-following thunk; owners resolve at read time.
     expect(resolveSlotLabel(entry.options.label)).toBe('模型')
-    const injected = modelsSectionFace((entry.inject as () => Record<string, unknown>)())
+    const injected = (entry.inject as unknown as () => import('../src/client/ModelsSection.tsx').ModelsSectionInjected)()
     expect(injected.t('nav')).toBe('模型')
     expect(injected.t('deleteTitle')).toBe('删除 {provider}？')
     expect(typeof injected.controller.load).toBe('function')
     expect(injected.hooks.snapshot).toBe(injected.controller.store)
     expect(typeof injected.operations.writeSettings).toBe('function')
+    const onboarding = before.slots.entries('settings.onboarding')
+    expect(onboarding).toHaveLength(2)
+    expect(onboarding.find(entry => entry.options.id === 'welcome-notice')).toMatchObject({
+      component: WelcomeNotice,
+      options: { id: 'welcome-notice', order: -100 },
+    })
+    const deepSeek = onboarding.find(entry => entry.options.id === 'deepseek-official')!
+    expect(deepSeek.component).toBe(DeepSeekOnboardingDialog)
+    const analytics = (deepSeek.inject!() as object) as import('../src/client/DeepSeekOnboardingDialog.tsx').DeepSeekOnboardingInjected
+    analytics.track?.('api_key_save_click', {})
+    const track = vi.fn()
+    before.ctx.provide('productAnalytics', { track } as never)
+    analytics.track?.('api_key_save_click', {})
+    expect(track).toHaveBeenCalledWith('api_key_save_click', {})
+    expect(deepSeek.options).toMatchObject({ id: 'deepseek-official', order: 0 })
+    const deepSeekInjected = (
+      deepSeek.inject as unknown as () => import('../src/client/DeepSeekOnboardingDialog.tsx').DeepSeekOnboardingInjected
+    )()
+    expect(deepSeekInjected.hooks.models).toBe(injected.controller.store)
+    expect(typeof deepSeekInjected.operations.storeCredential).toBe('function')
 
     const after = await bench()
-    await after.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
+    await after.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
     expect(after.slots.entries('settings.section')).toHaveLength(0)
+    expect(after.slots.entries('settings.onboarding')).toHaveLength(0)
     declare(after.slots)
     await Promise.resolve()
     expect(after.slots.entries('settings.section')[0]!.component).toBe(ModelsSection)
+    expect(after.slots.entries('settings.onboarding')).toHaveLength(2)
     // The self-inflicted ledger notifications hit the duplicate guard.
     expect(after.slots.entries('settings.section')).toHaveLength(1)
   })
@@ -122,19 +194,19 @@ describe('ui-settings-models apply', () => {
   it('the label thunk follows the active locale without re-registration', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
+    await b.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
     b.locale.setLocale('en')
     expect(resolveSlotLabel(b.slots.entries('settings.section')[0]!.options.label)).toBe('Models')
-    const injected = modelsSectionFace((b.slots.entries('settings.section')[0]!.inject as () => Record<string, unknown>)())
-    expect(injected.t('deleteTitle')).toBe('Delete {provider}?')
+    const injected = b.slots.entries('settings.section')[0]!.inject as unknown as () => import('../src/client/ModelsSection.tsx').ModelsSectionInjected
+    expect(injected().t('deleteTitle')).toBe('Delete {provider}?')
     b.locale.setLocale('zh')
     expect(resolveSlotLabel(b.slots.entries('settings.section')[0]!.options.label)).toBe('模型')
-    expect(injected.t('deleteTitle')).toBe('删除 {provider}？')
+    expect(injected().t('deleteTitle')).toBe('删除 {provider}？')
   })
 
   it('locale change while the slot is undeclared stays a no-op', async () => {
     const b = await bench()
-    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
+    await b.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
     b.locale.setLocale('en')
     expect(b.slots.entries('settings.section')).toHaveLength(0)
     b.locale.setLocale('zh')
@@ -143,15 +215,17 @@ describe('ui-settings-models apply', () => {
   it('re-registers after an HMR collapse re-declares the slot (stale disposer must not block)', async () => {
     const b = await bench()
     const redeclare = declare(b.slots)
-    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
+    await b.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
     expect(b.slots.entries('settings.section')).toHaveLength(1)
     // Declarer unload: the cascade removes our entry while our local
     // disposer variable goes stale.
     redeclare()
     expect(b.slots.entries('settings.section')).toHaveLength(0)
+    expect(b.slots.entries('settings.onboarding')).toHaveLength(0)
     declare(b.slots)
     await Promise.resolve()
     expect(b.slots.entries('settings.section')[0]!.component).toBe(ModelsSection)
+    expect(b.slots.entries('settings.onboarding')).toHaveLength(2)
     // The locale path also recovers through the same ledger re-check.
     b.locale.setLocale('en')
     expect(resolveSlotLabel(b.slots.entries('settings.section')[0]!.options.label)).toBe('Models')
@@ -161,7 +235,7 @@ describe('ui-settings-models apply', () => {
   it('accepts extension entries under the declared seats and cascades them with the declarer', async () => {
     const b = await bench()
     declare(b.slots)
-    const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({}))
+    const fiber = b.ctx.use({ inject: [...inject], apply }, syncedConfig({}))
     await fiber.await()
     // A keyed card extension and a footer entry register through the ordinary
     // ledger once the section's registration declared the seats.
@@ -212,7 +286,7 @@ describe('ui-settings-models apply', () => {
       for (const id of ready.occupied) slots.register({ name: 'plugins.item', id }, () => null)
       source.set({ status: 'ready', error: null, value: ready.value })
     }
-    const fiber = ctx.plugin({ inject: [...inject], apply }, syncedConfig({}))
+    const fiber = ctx.use({ inject: [...inject], apply }, syncedConfig({}))
     await fiber.await()
     await ctx.fiber.await()
     const bundle = slots.entries('plugins.bundle.settings')[0]!
@@ -344,11 +418,12 @@ describe('ui-settings-models apply', () => {
   it('registers the zh/en nav dictionaries and disposes everything with the fiber', async () => {
     const b = await bench()
     declare(b.slots)
-    const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({}))
+    const fiber = b.ctx.use({ inject: [...inject], apply }, syncedConfig({}))
     await fiber.await()
     expect(b.locale.bind('settings.models')('nav')).toBe('模型')
     await fiber.dispose()
     expect(b.slots.entries('settings.section')).toHaveLength(0)
+    expect(b.slots.entries('settings.onboarding')).toHaveLength(0)
     // The (ns, locale) seats are free again — the dictionary disposers ran.
     expect(() => b.locale.register('settings.models', 'zh', {})).not.toThrow()
     expect(() => b.locale.register('settings.models', 'en', {})).not.toThrow()
@@ -359,7 +434,7 @@ describe('pushed invalidations', () => {
   it('ignores invalidations before the page ever loaded', async () => {
     const b = await bench()
     declare(b.slots)
-    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
+    await b.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
     // The fake wire face has no methods: a fetch attempt would throw.
     b.remote.emit('settings/document-updated', ['llm-pi-ai', 1])
     b.remote.emit('credentials/reference-updated', ['OPENAI_API_KEY'])
@@ -383,6 +458,60 @@ describe('pushed invalidations', () => {
     expect(loads).toHaveLength(1)
   })
 
+  it('routes pushed credential invalidation into the shared onboarding join', async () => {
+    const b = await bench()
+    declare(b.slots)
+    await b.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
+    const entry = b.slots.entries('settings.onboarding')
+      .find(candidate => candidate.options.id === 'deepseek-official')!
+    const injected = (
+      entry.inject as unknown as
+      () => import('../src/client/DeepSeekOnboardingDialog.tsx').DeepSeekOnboardingInjected
+    )()
+    injected.controller.store.update((state) => { state.status = 'ready' })
+    const load = vi.spyOn(injected.controller, 'load').mockResolvedValue()
+    b.remote.emit('credentials/reference-updated', ['DEEPSEEK_API_KEY'])
+    b.remote.emit('llm/models-updated', ['deepseek-account'])
+    b.remote.emit('auxiliary-model/changed', [])
+    expect(load).toHaveBeenCalledTimes(3)
+  })
+
+  it('welcome state follows the shared mirror across document commits', async () => {
+    // The welcome notice derives from its settings scope: a document commit
+    // reaches it through the mirror's one refresh, with no routing here.
+    const mock = RemoteMock.create().load(remoteDefaultResponses)
+    const namespace = {
+      ns: WELCOME_NOTICE_SETTINGS_NAMESPACE,
+      schema: JSON.parse(JSON.stringify(Schema.object({ [WELCOME_NOTICE_ACK_FIELD]: Schema.string() }).toJSON())) as JsonValue,
+      value: {},
+      autoGenerate: true, applies: 'live' as const,
+      secrets: [],
+      revision: 0,
+    }
+    const document = { writable: true, hasDocument: false, namespaces: [namespace] }
+    mock.remote.settings.describe.mockResolvedValue(ok(document))
+    const b = await bench(mock)
+    declare(b.slots)
+    await b.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
+    const entry = b.slots.entries('settings.onboarding')
+      .find(candidate => candidate.options.id === 'welcome-notice')!
+    const injected = (
+      entry.inject as unknown as
+      () => import('../src/client/WelcomeNotice.tsx').WelcomeNoticeInjected
+    )()
+    await injected.controller.load()
+    await vi.waitFor(() => {
+      expect(injected.hooks.welcome.getSnapshot()).toMatchObject({ status: 'ready', acknowledged: false })
+    })
+    mock.remote.settings.describe.mockResolvedValue(ok({
+      ...document,
+      namespaces: [{ ...namespace, value: { [WELCOME_NOTICE_ACK_FIELD]: WELCOME_NOTICE_VERSION }, revision: 1 }],
+    }))
+    b.remote.emit('settings/document-updated', ['ui-settings-general', 1])
+    await vi.waitFor(() => {
+      expect(injected.hooks.welcome.getSnapshot()).toMatchObject({ status: 'ready', acknowledged: true })
+    })
+  })
 
   it('joins the refreshed mirror view on a settings invalidation', async () => {
     const mock = RemoteMock.create().load(remoteDefaultResponses)
@@ -393,10 +522,13 @@ describe('pushed invalidations', () => {
     const listProviders = vi.fn(() => Promise.resolve({ ok: true as const, value: [] }))
     const b = await bench(mock, { listProviders })
     declare(b.slots)
-    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
+    await b.ctx.use({ inject: [...inject], apply }, syncedConfig({})).await()
     const entry = b.slots.entries('settings.section')
       .find(candidate => candidate.options.id === 'models')!
-    const injected = modelsSectionFace((entry.inject as () => Record<string, unknown>)())
+    const injected = (
+      entry.inject as unknown as
+      () => import('../src/client/ModelsSection.tsx').ModelsSectionInjected
+    )()
     await injected.controller.load()
     expect(injected.hooks.snapshot.getSnapshot().namespaces.get('llm-test')?.revision).toBe(1)
 

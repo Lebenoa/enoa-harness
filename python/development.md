@@ -6,14 +6,17 @@ Follow the workflow for the contributor outcome you need: build runtime artifact
 
 ## Build runtime artifacts
 
-Platform executables are build artifacts and are not checked into git. Run the build from the repository root:
+Platform executables are build artifacts and are not checked into git. Run `pnpm install` from the repository root.
+
+On Linux, make sure `musl-gcc` is available (`musl-tools` on Debian and Ubuntu). Run `pnpm --dir native/system run build:native` to compile the static Landlock launcher before building the runtime.
+
+Build the runtime from the repository root.
 
 ```sh
-pnpm install
 pnpm exec tsx scripts/build-exe-for-python-sdk.ts
 ```
 
-Use `--skip-build` when the required `lib/` artifacts already exist, or `--targets=node24-linux-x64,node24-linux-arm64,node24-macos-arm64,node24-macos-x64,node24-win-x64` to select platforms. Build each target on its native architecture. Products land in `dist-exe/` and the script syncs the selected carriers into `python/sdk-runtime/`. Windows emits `.exe` and `-rg.exe`; macOS also syncs the matching spawn helper required by `node-pty`.
+Use `--skip-build` when the required `lib/` artifacts already exist, or `--targets=node24-linux-x64,node24-linux-arm64,node24-macos-arm64,node24-macos-x64,node24-win-x64` to select platforms. Build each target on its native architecture. Products land in `dist-exe/` and the script syncs the selected carriers into `python/sdk-runtime/`. Linux includes the `-landlock-run` launcher alongside the executable. Windows emits `.exe` and `-rg.exe`. macOS also syncs the matching spawn helper required by `node-pty`.
 
 Pass `--serial-build` to run one workspace build check or compilation at a time.
 
@@ -105,7 +108,7 @@ Manually run the GitHub `Release (Python)` workflow with `publish=false` to buil
 
 Public publication runs from the private automation repository. Package metadata points to the separate read-only public source mirror, which does not run release Actions. The private repository defines the repository variable `PYPI_PUBLISHER_REPOSITORY` as its own `owner/name` and keeps `PUBLIC_PYPI_RELEASE_ENABLED=false` except during an intentional release.
 
-Run [Release publish (dsh)](../.github/workflows/release-publish.yml) from a `dsh-v<repository-version>` tag to release npm. Both `publish-python` and `deploy-docs` default to false. Select either or both to start independent runs from the same tag. The dispatch jobs link to the separate runs in their summaries. To publish a skipped item later, run [Release (Python)](../.github/workflows/python-release.yml) with `publish=true` or [Deploy documentation](../.github/workflows/docs-pages.yml) directly from the same tag.
+Run [Release publish (enoa)](../.github/workflows/release-publish.yml) from a `dsh-v<repository-version>` tag to release npm. Both `publish-python` and `deploy-docs` default to false. Select either or both to start independent runs from the same tag. The dispatch jobs link to the separate runs in their summaries. To publish a skipped item later, run [Release (Python)](../.github/workflows/python-release.yml) with `publish=true` or [Deploy documentation](../.github/workflows/docs-pages.yml) directly from the same tag.
 
 Separate runtime and SDK jobs let an SDK upload failure resume without resending immutable runtime files. Public PyPI publication requires the configured publisher repository, a `dsh-v*` tag matching the root version, and approval from the `pypi-runtime` and `pypi` environments, respectively. Both environments must allow `dsh-v*` tags. PyPI Trusted Publishing supplies short-lived OIDC credentials. Public attestations would disclose the private publisher identity, so the workflow disables them.
 

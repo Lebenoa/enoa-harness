@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createRenderReport, createThreadChat, h, type Fragment, type MembersPage } from '@deepseek-ai/cordis-plugin-im-core'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { FsError } from '@deepseek-ai/dsh-fs'
+import { FsError, type FsWriteOptions } from '@deepseek-ai/dsh-fs'
 import { SandboxedFileSystem } from '@deepseek-ai/dsh-fs-sandbox'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
@@ -280,7 +280,7 @@ function fakeFs(
     remote?: boolean
   } = {},
 ) {
-  const writes: { key: string; data: Uint8Array }[] = []
+  const writes: { key: string; data: Uint8Array; options: FsWriteOptions }[] = []
   return {
     writes,
     resolve: async (path: string, opts?: { cwd?: string }) => ({
@@ -298,8 +298,8 @@ function fakeFs(
         : { type: options.kind ?? 'file', ...options.omitSize === true ? {} : { size: 4 }, version: 'v1' }
       : (() => { throw options.failure })()),
     readBytes: async () => new Uint8Array(options.bytes ?? 4).fill(0x41),
-    writeBytes: async (target: { targetKey: string }, data: Uint8Array) => {
-      writes.push({ key: target.targetKey, data })
+    writeBytes: async (target: { targetKey: string }, data: Uint8Array, writeOptions: FsWriteOptions) => {
+      writes.push({ key: target.targetKey, data, options: writeOptions })
       return { operation: 'create' as const, version: 'v1' }
     },
   }
@@ -309,11 +309,11 @@ function fakeFs(
 async function mount(options: { config?: Partial<ImConfig>; fs?: ReturnType<typeof fakeFs> } = {}): Promise<Mounted> {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(PersistedSessionDataService)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolRegistry)
+  await ctx.use(PersistedSessionDataService)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(NativeToolRegistry)
   const fs = options.fs ?? fakeFs()
   ctx.provide('fs', fs as never)
   ctx.provide('workingDirectory', { get: () => '/work', ensure: async () => '/work' } as never)
@@ -369,7 +369,7 @@ describe('im tool registration', () => {
     const mounted = await mount({
       config: {
         tools: {
-          readOnly: true, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.enoa/im',
+          readOnly: true, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.dsh/im',
         },
       },
     })
@@ -430,7 +430,7 @@ describe('im tool registration', () => {
     const mounted = await mount({
       config: {
         tools: {
-          readOnly: true, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.enoa/im',
+          readOnly: true, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.dsh/im',
         },
       },
     })
@@ -528,7 +528,7 @@ describe('im_read and im_history', () => {
     const custom = await mount({
       config: {
         tools: {
-          readOnly: false, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 3, fileDir: '.enoa/im',
+          readOnly: false, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 3, fileDir: '.dsh/im',
         },
       },
     })
@@ -545,7 +545,7 @@ describe('im_read and im_history', () => {
     const large = await mount({
       config: {
         tools: {
-          readOnly: false, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 600, maxMemberPages: 10, fileDir: '.enoa/im',
+          readOnly: false, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 600, maxMemberPages: 10, fileDir: '.dsh/im',
         },
       },
     })
@@ -564,7 +564,7 @@ describe('im_read and im_history', () => {
     const small = await mount({
       config: {
         tools: {
-          readOnly: false, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 2, maxMemberPages: 10, fileDir: '.enoa/im',
+          readOnly: false, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 2, maxMemberPages: 10, fileDir: '.dsh/im',
         },
       },
     })
@@ -634,7 +634,7 @@ describe('im_read and im_history', () => {
     const mounted = await mount({
       config: {
         tools: {
-          readOnly: false, maxReadBytes: 80, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.enoa/im',
+          readOnly: false, maxReadBytes: 80, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.dsh/im',
         },
       },
     })
@@ -858,8 +858,8 @@ describe('im_read_file', () => {
     const result = value(await mounted.call('im_read_file', { id: '1.2' }))
     expect(result).toMatchObject({ id: '1.2', chat: CHAT, file: attachment })
     const path = result.path as string
-    expect(path).toMatch(/^\/work\/\.enoa\/im\/[0-9a-f]{8}\/1\.2-report\.pdf$/)
-    expect(mounted.fs.writes).toEqual([{ key: path, data }])
+    expect(path).toMatch(/^\/work\/\.dsh\/im\/[0-9a-f]{8}\/1\.2-report\.pdf$/)
+    expect(mounted.fs.writes).toEqual([{ key: path, data, options: { createMode: 0o600 } }])
   })
 
   it('stages the same media label of two chats into separate files', async () => {
@@ -914,8 +914,8 @@ describe('im_read_file', () => {
     expect(childRes.chat).toBe(threadChat.key)
     expect(parentRes.path).not.toBe(childRes.path)
     expect(mounted.fs.writes).toEqual([
-      { key: parentRes.path, data: parentData },
-      { key: childRes.path, data: childData },
+      { key: parentRes.path, data: parentData, options: { createMode: 0o600 } },
+      { key: childRes.path, data: childData, options: { createMode: 0o600 } },
     ])
   })
 
@@ -963,14 +963,14 @@ describe('im_read_file', () => {
       await mkdir(workspace)
       const ctx = new Context()
       contexts.push(ctx)
-      await ctx.plugin(PersistedSessionDataService)
-      await ctx.plugin(SessionProjectionRegistry)
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: workspace })
-      await ctx.plugin(SandboxedFileSystem, { cwd: workspace })
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(NativeToolRegistry)
+      await ctx.use(PersistedSessionDataService)
+      await ctx.use(SessionProjectionRegistry)
+      await ctx.use(SessionStore)
+      await ctx.use(SandboxPolicyService, { mode: 'danger-full-access', workspaceRoot: workspace })
+      await ctx.use(SandboxedFileSystem, { cwd: workspace })
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(NativeToolRegistry)
       ctx.provide('workingDirectory', { get: () => workspace, ensure: async () => workspace } as never)
       const im = new FakeIm(ctx)
       const config = Config({})
@@ -993,7 +993,7 @@ describe('im_read_file', () => {
       })
       expect(denied.isError).toBe(true)
       expect(textOf(denied)).toContain('read-only')
-      expect(existsSync(join(workspace, '.enoa'))).toBe(false)
+      expect(existsSync(join(workspace, '.dsh'))).toBe(false)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -1010,14 +1010,14 @@ describe('im_read_file', () => {
 
       const ctx = new Context()
       contexts.push(ctx)
-      await ctx.plugin(PersistedSessionDataService)
-      await ctx.plugin(SessionProjectionRegistry)
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: fallbackDir })
-      await ctx.plugin(SandboxedFileSystem, { cwd: fallbackDir })
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(NativeToolRegistry)
+      await ctx.use(PersistedSessionDataService)
+      await ctx.use(SessionProjectionRegistry)
+      await ctx.use(SessionStore)
+      await ctx.use(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: fallbackDir })
+      await ctx.use(SandboxedFileSystem, { cwd: fallbackDir })
+      await ctx.use(SystemPrompt)
+      await ctx.use(ToolRuntime)
+      await ctx.use(NativeToolRegistry)
       ctx.provide('workingDirectory', { get: () => sessionDir, ensure: async () => sessionDir } as never)
       const im = new FakeIm(ctx)
       const config = Config({})
@@ -1044,7 +1044,7 @@ describe('im_read_file', () => {
       expect(new Uint8Array(await readFile(stagedPath))).toEqual(data)
 
       // Staging outside the session's workspace (even under the deployment fallback) is refused by the session policy.
-      config.tools.fileDir = '../fallback/.enoa/im'
+      config.tools.fileDir = '../fallback/.dsh/im'
       const escaped = await executeToolFixture(ctx, {
         name: 'im_read_file',
         arguments: { id: '1.2' },
@@ -1053,7 +1053,7 @@ describe('im_read_file', () => {
         agent,
       })
       expect(escaped.isError).toBe(true)
-      expect(existsSync(join(fallbackDir, '.enoa'))).toBe(false)
+      expect(existsSync(join(fallbackDir, '.dsh'))).toBe(false)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
@@ -1063,11 +1063,11 @@ describe('im_read_file', () => {
     const ctx = new Context()
     contexts.push(ctx)
     const logged = vi.spyOn(ctx.logger, 'error').mockImplementation(() => {})
-    await ctx.plugin(PersistedSessionDataService)
-    await ctx.plugin(SessionProjectionRegistry)
-    await ctx.plugin(SystemPrompt)
-    await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolRegistry)
+    await ctx.use(PersistedSessionDataService)
+    await ctx.use(SessionProjectionRegistry)
+    await ctx.use(SystemPrompt)
+    await ctx.use(ToolRuntime)
+    await ctx.use(NativeToolRegistry)
     ctx.provide('fs', { ...fakeFs(), sandboxMode: 'workspace-write' } as never)
     ctx.provide('workingDirectory', { get: () => '/work', ensure: async () => '/work' } as never)
     const im = new FakeIm(ctx)
@@ -1102,7 +1102,7 @@ describe('model-visible surface', () => {
     const readOnlyMount = await mount({
       config: {
         tools: {
-          readOnly: true, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.enoa/im',
+          readOnly: true, maxReadBytes: 65536, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.dsh/im',
         },
       },
     })
@@ -1251,7 +1251,7 @@ describe('thread chat root access, resolve-chat routing, subagent idempotency, a
     const mounted = await mount({
       config: {
         tools: {
-          readOnly: false, maxReadBytes: 10, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.enoa/im',
+          readOnly: false, maxReadBytes: 10, maxHistoryItems: 50, maxMembers: 200, maxMemberPages: 10, fileDir: '.dsh/im',
         },
       },
     })

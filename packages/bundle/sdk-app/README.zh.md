@@ -41,7 +41,7 @@ Python 运行时向本 profile 提供显式下载的创作资源和 Office sidec
 
 标准 SDK profile 默认列出 `official-plugins` 和 `personalized-pages`。调用方在最终回答中收到 `action-card` 围栏代码块。训练时可传入含有 `- {id: action-cards, config: {enabled: false}}` 的 YAML patch，同时从目录移除这两个 Skill 并关闭按名加载。
 
-本 profile 以 `mcp-manager` 行挂载 [`dsh-mcp-manager`](../../mcp/mcp-manager/README.zh.md)，配置与 Desktop 相同。在 SDK profile patch、home patch `$DSH_HOME/cordis.patch.yml` 或 `patches` 文件中配置它的 `servers`；Desktop Settings 写入 Desktop profile patch，SDK 不读取它。已安装的插件（如 Linear 连接器）向同一个管理器注册自己的服务器。OAuth 服务器使用同一 DSH home 中已保存的授权连接，例如在 Desktop 中授权之后。本 profile 不挂载插件页账号行 `mcp-account`，因为 SDK 不服务浏览器。
+本 profile 以 `mcp-manager` 行挂载 [`dsh-mcp-manager`](../../mcp/mcp-manager/README.zh.md)，配置与 Desktop 相同。在 SDK profile patch、home patch `$ENOA_HOME/cordis.patch.yml` 或 `patches` 文件中配置它的 `servers`；Desktop Settings 写入 Desktop profile patch，SDK 不读取它。已安装的插件（如 Linear 连接器）向同一个管理器注册自己的服务器。OAuth 服务器使用同一 DSH home 中已保存的授权连接，例如在 Desktop 中授权之后。本 profile 不挂载插件页账号行 `mcp-account`，因为 SDK 不服务浏览器。
 
 -----
 
@@ -52,7 +52,7 @@ Python 运行时向本 profile 提供显式下载的创作资源和 Office sidec
 
 #### 模型看到什么
 
-profile 继承 base 系统提示词，包括 `You are an AI agent powered by DeepSeek Harness.` 身份说明，并添加与 Web 和 headless profile 相同、按当前模型插值的 coding persona。每个 Session 通过 [`dsh-working-directory-context`](../../context/working-directory-context/README.zh.md) 提供的必需 user-role 上下文接收当前目录。默认文件工具 schema 包含 `read`、`write` 和 `edit`，不包含 `str_replace_editor`。模型还会收到 `present`、`ask_user_question`、`plugin_manager`、`cordis_inspect`、定时任务工具、共用文件引用说明和时间上下文。`cordis_inspect` 与 Desktop 标准模式和创造模式一样读取 Host 运行时 API；SDK 不提供浏览器，因此它的目录不列出 Client provider。子 agent 不能使用定时任务工具。[`time-context`](../../context/time-context/README.zh.md) 配置项接受回退时区。每条普通 prompt 像 Web prompt 一样上报时区：传入了客户端的 `timeZone`（Python 中为 `time_zone`）时用它，否则用运行时为这条 prompt 采样的进程时区，因此模型看到 `Browser time zone for this request: <zone>. Interpret otherwise-unqualified dates and times in this zone.`。进程时区既不是 UTC 也不是 IANA Area/Location 名称时（例如 `TZ=GMT` 产生的 `+00:00`），上报 `unavailable`。技能目录总是列出 Office skills；有创作载荷时其 Python 环境说明指向 `load_workspace_dependencies`，没有时指向用户已有的 Python。技能目录还列出 `dsh-doc`，即 Desktop 标准模式、PTC 模式和创造模式列出的 DSH 文档 skill；其用途参见 [Web app](../web-app/README.zh.md#model-experience)。`mcp-manager` 行配置的服务器和已安装插件注册的服务器会添加各自的 `mcp__<server>__<tool>` 工具、说明，以及 MCP 资源服务器列表中的名称；默认 profile 未配置任何服务器。
+profile 继承 base 系统提示词，包括 `You are an AI agent powered by Enoa Harness.` 身份说明，并添加与 Web 和 headless profile 相同、按当前模型插值的 coding persona。每个 Session 通过 [`dsh-working-directory-context`](../../context/working-directory-context/README.zh.md) 提供的必需 user-role 上下文接收当前目录。默认文件工具 schema 包含 `read`、`write` 和 `edit`，不包含 `str_replace_editor`。模型还会收到 `present`、`ask_user_question`、`plugin_manager`、`cordis_inspect`、定时任务工具、共用文件引用说明和时间上下文。`cordis_inspect` 与 Desktop 智能体模式和传统模式一样读取 Host 运行时 API；SDK 不提供浏览器，因此它的目录不列出 Client provider。子 agent 不能使用定时任务工具。[`time-context`](../../context/time-context/README.zh.md) 配置项接受回退时区。每条普通 prompt 像 Web prompt 一样上报时区：传入了客户端的 `timeZone`（Python 中为 `time_zone`）时用它，否则用运行时为这条 prompt 采样的进程时区，因此模型看到 `Browser time zone for this request: <zone>. Interpret otherwise-unqualified dates and times in this zone.`。进程时区既不是 UTC 也不是 IANA Area/Location 名称时（例如 `TZ=GMT` 产生的 `+00:00`），上报 `unavailable`。技能目录总是列出 Office skills；有创作载荷时其 Python 环境说明指向 `load_workspace_dependencies`，没有时指向用户已有的 Python。技能目录还列出 `dsh-doc`，即 Desktop 智能体模式和传统模式列出的 DSH 文档 skill；其用途参见 [Web app](../web-app/README.zh.md#model-experience)。`mcp-manager` 行配置的服务器和已安装插件注册的服务器会添加各自的 `mcp__<server>__<tool>` 工具、说明，以及 MCP 资源服务器列表中的名称；默认 profile 未配置任何服务器。
 
 #### Token 影响
 
@@ -72,7 +72,7 @@ SDK profile 挂载 [progress-updates](../../context/progress-updates/README.zh.m
 - **定时任务依赖运行时生命周期**：投递需要运行中的进程及其持久化 Session 存储。
 - **profile 可能省略 SDK server**：TypeScript client 选择的自定义 profile 必须保留本组合包或另一个 `dsh-sdk-jsonrpc-server` 配置项；没有 peer 响应时，client 初始化会失败。
 - **用户插件可以破坏 stdout 纯净性**：profile 与逐次启动 patch 属于受信任应用组合。随附组合包不会向 stdout 写入非协议内容，但无法约束任意插入插件。
-- **插件变更共享 profile** — 保存的变更影响 `<DSH_HOME>/profiles/sdk`，以及使用同一 home 的其他嵌入方的下次启动；独立组合应使用不同的 `dshHome` 目录。Python 启动器使用所选下载运行时中的 Node/pnpm；没有该载荷或外部 pnpm 时，包操作会失败。
+- **插件变更共享 profile** — 保存的变更影响 `<ENOA_HOME>/profiles/sdk`，以及使用同一 home 的其他嵌入方的下次启动；独立组合应使用不同的 `dshHome` 目录。Python 启动器使用所选下载运行时中的 Node/pnpm；没有该载荷或外部 pnpm 时，包操作会失败。
 - **配置变化需要重启**：`sdk-app` 组合包在 YAML 中禁用 HMR，因此一个 stdio 连接不会观察到 server 或 agent 依赖被替换。[`sdk-preset` profile](../sdk-preset/README.zh.md) 会重新启用 HMR。
 - **MCP 服务器可能错过首次 prompt**：本 profile 把 `sdk-jsonrpc-server.startupWaitMs` 设为 5000，因此 `initialize` 最多等待 5 秒，让受管服务器完成首次连接尝试；profile patch 可以修改该值，`0` 表示不等待。超过该时间仍在连接或之后才加入的服务器，连上后才加入工具列表，因此更早的请求到达模型时没有它的工具。
 - **SDK 中无法进行 OAuth 授权**：发起授权需要 Web server；请在使用同一 DSH home 的 Desktop 中授权该服务器，或改用请求头模板。

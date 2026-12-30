@@ -46,7 +46,7 @@ Tell the agent what you want to do in plain language (configure an image-capable
 
 Before granting access, check that the app supports automated control and that its terms of use allow you to automate the task.
 
-We recommend **PTC mode** so the agent can operate apps and call other tools in the same program. Other modes provide the `cua_run_code` tool with a persistent `cua` object.
+Choose **Agent Mode** for tasks that combine authorized apps with other tools, such as collecting figures from an app and preparing a report. Legacy and Minimal modes provide the `cua_run_code` tool with a persistent `cua` object.
 
 On the **Computer use** plugin page, **Preferences** lets you adjust three switches:
 
@@ -88,7 +88,7 @@ If Smart App Control blocks the locally compiled helper, you have three options:
    ```yaml
    - id: cua-windows
      config:
-       helperPath: 'C:\DSH\resources\app.asar.unpacked\dsh\node_modules\@deepseek-ai\dsh-cua-windows\native\bin\win-x64\dsh-cua-windows.exe'
+       helperPath: 'C:\DSH\resources\app.asar.unpacked\enoa\node_modules\@deepseek-ai\dsh-cua-windows\native\bin\win-x64\dsh-cua-windows.exe'
    ```
 
 4. Restart DSH. It uses the helper at `helperPath` instead of the local build.

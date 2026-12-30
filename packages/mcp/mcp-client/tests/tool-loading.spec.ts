@@ -1,16 +1,19 @@
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import type { Agent } from '@deepseek-ai/dsh-agent'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
+import { type SessionId } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
+import ToolRuntime, { defineTool } from '@deepseek-ai/dsh-tools'
 import * as McpClient from '../src/index.ts'
 import { connectionStatusIn, McpStatusCell } from '../src/status.ts'
-import { McpToolLoader, resultText, type DeferralMode } from '../src/tool-loading.ts'
+import { McpToolLoader } from '../src/tool-loading.ts'
 import { McpToolRegistrationError, syncTools, type ToolBridgeOptions, type ToolDisposers } from '../src/tools.ts'
 import { startHttpMcpFixture } from './http-fixture.ts'
 
@@ -20,10 +23,11 @@ afterEach(async () => { await Promise.all(roots.splice(0).map(ctx => ctx.fiber.d
 async function host(): Promise<Context> {
   const ctx = new Context()
   roots.push(ctx)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolRegistry)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(NativeToolRegistry)
   return ctx
 }
 
@@ -31,7 +35,7 @@ async function host(): Promise<Context> {
 async function createAgent(ctx: Context): Promise<{ agent: Agent; scope: Scope; dispose: () => Promise<void> }> {
   const agent = {} as Agent
   let scope!: Scope
-  await ctx.plugin({ inject: ['tools'], apply(inner: Context) { scope = createScope(inner, agent) } })
+  await ctx.use({ inject: ['tools'], apply(inner: Context) { scope = createScope(inner, agent) } })
   return { agent, scope, dispose: async () => {
     await scope.dispose()
     ctx.emit('agent/disposed', { agent })
@@ -54,12 +58,12 @@ function createMockClient(tools: MockTool[]) {
 
 const object = { type: 'object' }
 
-/** One deferred server in its own plugin context: a loader plus the generation each sync publishes to it. */
-async function deferred(ctx: Context, maxLength = 160, mode: DeferralMode = 'dispatch') {
+/** One on-demand server in its own plugin context: a loader plus the generation each sync publishes to it. */
+async function onDemand(ctx: Context, maxLength = 160) {
   let owner!: Context
-  await ctx.plugin({ inject: ['tools'], apply(inner: Context) { owner = inner } })
+  await ctx.use({ inject: ['tools'], apply(inner: Context) { owner = inner } })
   const status = new McpStatusCell(() => {})
-  const loader = new McpToolLoader(owner, 'srv', maxLength, mode, status)
+  const loader = new McpToolLoader(owner, 'srv', maxLength, status)
   const opts: ToolBridgeOptions = { signal: new AbortController().signal, serverName: 'srv', toolCallTimeoutMs: 60_000, loader, registrar: status }
   let disposers: ToolDisposers = new Map()
   return {
@@ -77,300 +81,234 @@ async function deferred(ctx: Context, maxLength = 160, mode: DeferralMode = 'dis
   }
 }
 
-const CALL_TOOL = 'mcp__srv__call'
+function load(ctx: Context, agent: Agent | undefined, tools: string[]) {
+  return executeToolFixture(ctx, {
+    name: 'mcp__srv__load_tools', arguments: { tools }, callId: ToolCallId('load'), signal: new AbortController().signal,
+    ...agent === undefined ? {} : { agent },
+  })
+}
 
-it('registers every tool deferred plus one advertised call tool', async () => {
+it('registers only the loader for an on-demand generation and lists its tools in the prompt catalog', async () => {
   const ctx = await host()
-  const server = await deferred(ctx, 24)
+  const server = await onDemand(ctx, 24)
   const disposers = await server.sync([
-    { name: 'search', description: '  Search   the workspace.\nLonger details stay out of the summary.', inputSchema: object },
+    { name: 'search', description: '  Search   the workspace.\nLonger details stay out of the catalog.', inputSchema: object },
     { name: 'fetch', description: 'Fetch one page by its identifier from the workspace.', inputSchema: object },
     { name: 'ping', inputSchema: object },
   ])
 
-  // One combined withdrawal covers the search tool and every deferred tool.
-  expect([...disposers.keys()]).toEqual([CALL_TOOL])
+  expect([...disposers.keys()]).toEqual(['mcp__srv__load_tools'])
   expect(server.loader.size).toBe(3)
-  const call = ctx.tools.get(CALL_TOOL)!
-  expect(call).toBeDefined()
-  expect(call.deferLoading).toBeUndefined()
-  expect(call.description).toBe('List, explain, or run the tools of MCP server srv. Omit every argument to list them; pass a tool with no arguments (or with "--help") for its parameters; pass a tool and a JSON arguments object to run it.')
-  for (const name of ['mcp__srv__search', 'mcp__srv__fetch', 'mcp__srv__ping']) {
-    expect(ctx.tools.get(name)?.deferLoading).toBe(true)
+  expect(ctx.tools.get('mcp__srv__search')).toBeUndefined()
+  expect(ctx.tools.get('mcp__srv__load_tools')?.description)
+    .toBe('Add tools from MCP server srv to your tool list. The system prompt lists them under "On-demand tools from MCP server srv".')
+  expect(server.loader.catalog()).toBe([
+    '### On-demand tools from MCP server srv',
+    'These tools are not in your tool list. Before calling one, load it with mcp__srv__load_tools.',
+    '- fetch: Fetch one page by its...\n- ping\n- search: Search the workspace.',
+  ].join('\n\n'))
+})
+
+it('omits the catalog while no generation is published', async () => {
+  const ctx = await host()
+  const server = await onDemand(ctx)
+  expect(server.loader.catalog()).toBe('')
+  await server.sync([{ name: 'search', inputSchema: object }])
+  expect(server.loader.catalog()).not.toBe('')
+})
+
+it('shows the catalog only where the loader is callable and retires it with the generation', async () => {
+  const ctx = await host()
+  const server = await onDemand(ctx)
+  await server.sync([{ name: 'search', inputSchema: object }])
+  const catalog = server.loader.catalog()
+  const restricted = await createAgent(ctx)
+  const peer = await createAgent(ctx)
+  restricted.scope.ctx.tools.restrict({ deny: ['mcp__srv__load_tools'] })
+  const section = async (agent: Agent) => (await ctx.systemPrompt.assemble({ scope: agent })).sections
+    .find(entry => entry.name === 'mcp:srv:tools')
+  expect((await section(restricted.agent))?.text).toBe('')
+  expect((await section(peer.agent))?.text).toBe(catalog)
+
+  const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('catalog-session') })
+  const admit = async () => {
+    const assembly = await ctx.systemPrompt.assemble({ session })
+    for (const { message, intent } of assembly.systemUpdates(false)) session.append('system/message', { turn: 1, step: 1, message }, intent)
+    return assembly.sections.find(entry => entry.name === 'mcp:srv:tools')
   }
+  expect((await admit())?.text).toBe(catalog)
+  server.clear()
+  expect(await admit()).toMatchObject({ retire: true, text: 'The earlier instructions from mcp:srv:tools no longer apply.' })
+  await server.sync([{ name: 'search', inputSchema: object }])
+  expect(await admit()).toMatchObject({ text: catalog })
 })
 
-
-it('keeps deferred tools out of the model request while the step declares them callable', async () => {
+it('registers loaded tools in the calling agent\'s own scope', async () => {
   const ctx = await host()
-  const server = await deferred(ctx)
+  const server = await onDemand(ctx)
+  await server.sync([{ name: 'search', inputSchema: object }, { name: 'fetch', inputSchema: object }])
+  const first = await createAgent(ctx)
+  const second = await createAgent(ctx)
+
+  expect(await load(ctx, first.agent, ['search', 'search'])).toMatchObject({ isError: false, value: 'Loaded: mcp__srv__search.' })
+  expect(await load(ctx, first.agent, ['fetch', 'search']))
+    .toMatchObject({ isError: false, value: 'Loaded: mcp__srv__fetch.\nAlready loaded: mcp__srv__search.' })
+  expect(await load(ctx, first.agent, ['search'])).toMatchObject({ isError: false, value: 'Already loaded: mcp__srv__search.' })
+  const search = ctx.tools.get('mcp__srv__search', first.agent)!
+  expect(search).toBeDefined()
+  expect(ctx.tools.get('mcp__srv__search')).toBeUndefined()
+  expect(ctx.tools.get('mcp__srv__search', second.agent)).toBeUndefined()
+  expect(server.status.registers(ctx.tools.get('mcp__srv__load_tools')!)).toBe(true)
+  expect(server.status.registers(search)).toBe(true)
+  expect(await executeToolFixture(ctx, {
+    name: 'mcp__srv__search', arguments: {}, callId: ToolCallId('search'), signal: new AbortController().signal, agent: first.agent,
+  })).toMatchObject({ isError: false, value: { content: [{ type: 'text', text: 'called search' }] } })
+  // One definition loaded by two Agents stays recorded until both registrations end.
+  await load(ctx, second.agent, ['search'])
+  await first.dispose()
+  await vi.waitFor(() => { expect(ctx.tools.get('mcp__srv__search', first.agent)).toBeUndefined() })
+  expect(server.status.registers(search)).toBe(true)
+  await second.dispose()
+  await vi.waitFor(() => { expect(server.status.registers(search)).toBe(false) })
+})
+
+it('rejects a load that names no agent, no tool, or a tool the server does not offer', async () => {
+  const ctx = await host()
+  const server = await onDemand(ctx)
+  await server.sync([{ name: 'search', inputSchema: object }])
   const { agent } = await createAgent(ctx)
-  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
 
-  const deferredTool = ctx.tools.get('mcp__srv__fetch')!
-  expect(deferredTool.deferLoading).toBe(true)
-  // The declared step includes the deferred tool, so a direct call executes
-  // even though the adapters keep its schema out of the request.
-  await expect(executeToolFixture(ctx, {
-    name: 'mcp__srv__fetch', arguments: {}, callId: ToolCallId('fetch'), signal: new AbortController().signal, agent: agent,
-  })).resolves.toMatchObject({ isError: false, value: { content: [{ type: 'text', text: 'called fetch' }] } })
+  expect(await load(ctx, undefined, ['search'])).toMatchObject({ isError: true, error: { message: 'mcp__srv__load_tools requires an agent' } })
+  expect(await load(ctx, agent, [])).toMatchObject({ isError: true, error: { message: 'mcp__srv__load_tools requires at least one tool name' } })
+  expect(await load(ctx, agent, ['search', 'mcp__srv__search', 'gone'])).toMatchObject({
+    isError: true,
+    error: { message: 'MCP server srv does not offer "mcp__srv__search", "gone"; use names from its on-demand tool list' },
+  })
+  expect(ctx.tools.get('mcp__srv__search', agent)).toBeUndefined()
 })
 
-it('teaches the deferred flow through a system prompt section that follows the generation', async () => {
+it('re-registers loaded tools from each new generation and drops the ones it no longer offers', async () => {
   const ctx = await host()
-  const server = await deferred(ctx)
-  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
-
-  // The section renders while the generation is published and counts its tools.
-  const prompt = await ctx.systemPrompt.assemble({})
-  const guidance = prompt.sections.find(section => section.text.includes('### Tools from MCP server srv'))
-  expect(guidance).toBeDefined()
-  expect(guidance?.text).toContain('This server exposes 1 tools')
-  expect(guidance?.text).toContain('their names, descriptions, and schemas are not in your tool list')
-  expect(guidance?.text).toContain(`${CALL_TOOL} with no arguments to list them`)
-
-  // Withdrawing the generation withdraws the section: no stale instructions remain.
-  server.clear()
-  const after = await ctx.systemPrompt.assemble({})
-  expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
-})
-
-it('a shell server registers no call tool and teaches the launcher surface', async () => {
-  const ctx = await host()
-  const server = await deferred(ctx, 160, 'shell')
-  await server.sync([
-    { name: 'fetch', description: 'Fetch one page.', inputSchema: object },
-    { name: 'ping', description: 'Ping the server.', inputSchema: object },
-  ])
-
-  // No model-facing tool at all: no call tool, and every server entry is deferred
-  // (the adapters keep `deferLoading` schemas out of each model request).
-  expect(ctx.tools.get(CALL_TOOL)).toBeUndefined()
-  const assembled = await ctx.systemPrompt.assemble({})
-  const srv = assembled.tools.filter(tool => tool.name.startsWith('mcp__srv__'))
-  expect(srv.length).toBe(2)
-  expect(srv.every(tool => tool.deferLoading === true)).toBe(true)
-
-  // The tools stay registered as deferred entries — the launchers' catalog.
-  expect(ctx.tools.get('mcp__srv__fetch')?.deferLoading).toBe(true)
-  expect(ctx.tools.get('mcp__srv__ping')?.deferLoading).toBe(true)
-
-  // The section names the tools and teaches the launcher command form.
-  const prompt = await ctx.systemPrompt.assemble({})
-  const guidance = prompt.sections.find(section => section.text.includes('### Tools from MCP server srv'))
-  expect(guidance).toBeDefined()
-  expect(guidance?.text).toContain('only as shell commands')
-  expect(guidance?.text).toContain('mcp__srv__call <tool> [JSON arguments]')
-  expect(guidance?.text).toContain('- fetch — Fetch one page.')
-
-  // Withdrawing the generation withdraws the section and the deferred entries.
-  server.clear()
-  const after = await ctx.systemPrompt.assemble({})
-  expect(after.sections.find(section => section.name.includes('mcp:srv:tools'))).toBeUndefined()
-  expect(ctx.tools.get('mcp__srv__fetch')).toBeUndefined()
-})
-
-it('runs a deferred tool without changing the request\'s tool list', async () => {
-  const ctx = await host()
-  const server = await deferred(ctx)
+  const server = await onDemand(ctx)
+  await server.sync([{ name: 'search', description: 'Old.', inputSchema: object }, { name: 'fetch', inputSchema: object }])
   const { agent } = await createAgent(ctx)
-  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
+  await load(ctx, agent, ['search', 'fetch'])
 
-  // The assembly carries it only as a deferred declaration, which the adapters
-  // keep out of the request.
-  const before = await ctx.systemPrompt.assemble({ scope: agent })
-  expect(before.tools.find(tool => tool.name === 'mcp__srv__fetch')?.deferLoading).toBe(true)
+  await server.sync([{ name: 'search', description: 'New.', inputSchema: object }])
+  expect(ctx.tools.get('mcp__srv__search', agent)?.description).toBe('New.')
+  expect(ctx.tools.get('mcp__srv__fetch', agent)).toBeUndefined()
 
-  const result = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: { tool: 'fetch', args: '{}' }, callId: ToolCallId('call'), signal: new AbortController().signal, agent,
-  })
-  expect(JSON.stringify(result)).toContain('called fetch')
-
-  // Dispatching leaves the tool list untouched: declaring it here would rewrite
-  // the cached prefix and bill the whole conversation again.
-  const after = await ctx.systemPrompt.assemble({ scope: agent })
-  expect(after.tools.find(tool => tool.name === 'mcp__srv__fetch')?.deferLoading).toBe(true)
+  await server.sync([{ name: 'search', inputSchema: object }, { name: 'fetch', inputSchema: object }])
+  expect(ctx.tools.get('mcp__srv__fetch', agent)).toBeUndefined()
 })
-it('teaches the listed flow: names in the tool list, parameters through the search', async () => {
+
+it('withdraws the loader and loaded tools with the generation and restores loaded tools from the next one', async () => {
   const ctx = await host()
-  const server = await deferred(ctx, 160, 'listed')
-  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
+  const server = await onDemand(ctx)
+  await server.sync([{ name: 'search', inputSchema: object }])
+  const { agent } = await createAgent(ctx)
+  await load(ctx, agent, ['search'])
 
-  // The mode marks declarations for elided parameters, not for withholding.
-  expect(ctx.tools.get('mcp__srv__fetch')?.elidedDeclaration).toBe(true)
-  expect(ctx.tools.get('mcp__srv__fetch')?.deferLoading).toBeUndefined()
-
-  const prompt = await ctx.systemPrompt.assemble({})
-  const guidance = prompt.sections.find(section => section.text.includes('### Tools from MCP server srv'))
-  expect(guidance?.text).toContain('each is declared with its name and description but without its parameters')
-})
-
-it('lists the offered tools and explains one on request', async () => {
-  const ctx = await host()
-  const server = await deferred(ctx, 40)
-  await server.sync([
-    { name: 'create_issue', description: 'Create a GitHub issue.', inputSchema: { type: 'object', properties: { title: { type: 'string' } }, required: ['title'] } },
-    { name: 'list_issues', description: 'List repository issues.', inputSchema: object },
-    { name: 'fetch_page', description: 'Fetch one web page.', inputSchema: object },
-    { name: 'create_pr', description: 'Create a pull request.', inputSchema: object },
-  ])
-
-  const listing = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: {}, callId: ToolCallId('list'),
-    signal: new AbortController().signal,
-  }) as { content: { text: string }[] }
-  const text = listing.content[0]!.text
-  expect(text).toContain('4 tools.')
-  for (const name of ['create_issue', 'list_issues', 'fetch_page', 'create_pr']) expect(text).toContain(name)
-  expect(text).toContain('Create a GitHub issue.')
-
-  // A name with no arguments, or an explicit help request, answers with parameters.
-  const help = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: { tool: 'create_issue', args: '--help' }, callId: ToolCallId('help'),
-    signal: new AbortController().signal,
-  }) as { content: { text: string }[] }
-  expect(help.content[0]!.text).toContain('### mcp__srv__create_issue')
-  expect(help.content[0]!.text).toContain('"title"')
-
-  const miss = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: { tool: 'zzz' }, callId: ToolCallId('miss'),
-    signal: new AbortController().signal,
-  }) as { content: { text: string }[] }
-  expect(miss.content[0]!.text).toContain('No tool named "zzz"')
-})
-
-it('summarizes a listing longer than it names', async () => {
-  const ctx = await host()
-  const server = await deferred(ctx)
-  await server.sync(Array.from({ length: 62 }, (_, index) => ({ name: `tool_${String(index)}`, inputSchema: object })))
-
-  const listing = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: {}, callId: ToolCallId('long-list'),
-    signal: new AbortController().signal,
-  }) as { content: { text: string }[] }
-  const text = listing.content[0]!.text
-  expect(text).toContain('62 tools.')
-  expect(text).toContain('- tool_59 —')
-  expect(text).not.toContain('- tool_60 —')
-  expect(text).toContain('… 2 more tools; call this tool with a name to read one.')
-})
-
-it('dispatches outside an agent, where the root resolves the tool', async () => {
-  const ctx = await host()
-  const server = await deferred(ctx)
-  await server.sync([{ name: 'fetch', description: 'Fetch one page.', inputSchema: object }])
-
-  // No Agent means no scope: the nested call resolves the registry's current
-  // entries, which is how a standalone service invocation reaches a tool.
-  const result = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: { tool: 'fetch', args: '{}' }, callId: ToolCallId('no-agent'),
-    signal: new AbortController().signal,
-  })
-  expect(JSON.stringify(result)).toContain('called fetch')
-})
-
-it('takes the arguments as a plain object, and still takes a JSON string', async () => {
-  const ctx = await host()
-  const server = await deferred(ctx)
-  await server.sync([
-    {
-      name: 'query',
-      description: 'Query one database.',
-      inputSchema: { type: 'object', properties: { statement: { type: 'string' } }, required: ['statement'] },
-    },
-  ])
-
-  // The object form needs no escaping, which is the whole point: a nested command
-  // with quotes survives as-is instead of being encoded a second time.
-  const statement = "select name from sqlite_master where type = 'table'"
-  const plain = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: { tool: 'query', args: { statement } }, callId: ToolCallId('plain'),
-    signal: new AbortController().signal,
-  })
-  expect(JSON.stringify(plain)).toContain('called query')
-  expect(JSON.stringify(plain)).not.toContain('isError":true')
-
-  // A caller that can only send strings still works.
-  const encoded = await executeToolFixture(ctx, {
-    name: CALL_TOOL, arguments: { tool: 'query', args: JSON.stringify({ statement }) }, callId: ToolCallId('encoded'),
-    signal: new AbortController().signal,
-  })
-  expect(JSON.stringify(encoded)).toContain('called query')
-})
-
-it('renders a nested result as text and names what it cannot carry', () => {
-  expect(resultText([{ type: 'text', text: 'first' }, { type: 'text', text: 'second' }], false)).toBe('first\nsecond')
-  expect(resultText([{ type: 'text', text: 'boom' }], true)).toBe('Error: boom')
-  // Blocks other than text cannot cross this text-only result.
-  expect(resultText([{ type: 'reasoning', text: 'why' }], false)).toBe('[reasoning result omitted]')
-})
-
-it('withdraws every deferred tool and the call tool with the generation and restores them from the next one', async () => {
-  const ctx = await host()
-  const server = await deferred(ctx)
-  await server.sync([{ name: 'fetch', inputSchema: object }])
-  const call = ctx.tools.get(CALL_TOOL)!
-  const fetchTool = ctx.tools.get('mcp__srv__fetch')!
-  expect(server.status.registers(call)).toBe(true)
-  expect(server.status.registers(fetchTool)).toBe(true)
-
+  const loaderTool = ctx.tools.get('mcp__srv__load_tools')!
+  const search = ctx.tools.get('mcp__srv__search', agent)!
   server.clear()
-  expect(server.status.registers(call)).toBe(false)
-  expect(server.status.registers(fetchTool)).toBe(false)
-  expect(ctx.tools.get(CALL_TOOL)).toBeUndefined()
-  expect(ctx.tools.get('mcp__srv__fetch')).toBeUndefined()
+  expect(server.status.registers(loaderTool)).toBe(false)
+  expect(server.status.registers(search)).toBe(false)
+  expect(ctx.tools.get('mcp__srv__load_tools')).toBeUndefined()
+  expect(ctx.tools.get('mcp__srv__search', agent)).toBeUndefined()
   expect(server.loader.size).toBe(0)
 
-  await server.sync([{ name: 'fetch', description: 'New.', inputSchema: object }])
-  expect(ctx.tools.get('mcp__srv__fetch')?.description).toBe('New.')
+  await server.sync([{ name: 'search', inputSchema: object }])
+  expect(ctx.tools.get('mcp__srv__search', agent)).toBeDefined()
 })
 
-it('leaves a server tool named like the call tool out of the generation', async () => {
+it('releases an agent\'s loaded tools when the agent is disposed', async () => {
   const ctx = await host()
-  const server = await deferred(ctx)
+  const server = await onDemand(ctx)
+  await server.sync([{ name: 'search', inputSchema: object }])
+  const subject = await createAgent(ctx)
+  await load(ctx, subject.agent, ['search'])
+
+  await subject.dispose()
+  await vi.waitFor(() => { expect(ctx.tools.get('mcp__srv__search', subject.agent)).toBeUndefined() })
+  await server.sync([{ name: 'search', inputSchema: object }])
+  expect(ctx.tools.get('mcp__srv__search', subject.agent)).toBeUndefined()
+})
+
+it('keeps a failed restore to its own agent', async () => {
+  const ctx = await host()
+  const server = await onDemand(ctx)
+  await server.sync([{ name: 'search', inputSchema: object }])
+  const blocked = await createAgent(ctx)
+  const other = await createAgent(ctx)
+  await load(ctx, blocked.agent, ['search'])
+  await load(ctx, other.agent, ['search'])
+  server.clear()
+  const squatter = defineTool({
+    name: 'mcp__srv__search', description: 'Squats.', parameters: {},
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+    execute: async () => 'squat',
+  })
+  createScope(server.owner, blocked.agent).ctx.tools.register(squatter)
+  const error = vi.spyOn(server.owner.logger, 'error')
+
+  await server.sync([{ name: 'search', inputSchema: object }])
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('mcp-client(srv): could not restore loaded tool "search" for an agent'))
+  expect(ctx.tools.get('mcp__srv__search', blocked.agent)).toBe(squatter)
+  expect(ctx.tools.get('mcp__srv__search', other.agent)).toBeDefined()
+  expect(ctx.tools.get('mcp__srv__load_tools')).toBeDefined()
+})
+
+it('leaves a server tool named like the loader out of the catalog', async () => {
+  const ctx = await host()
+  const server = await onDemand(ctx)
   const warn = vi.spyOn(server.owner.logger, 'warn')
 
-  await server.sync([{ name: 'call', inputSchema: object }, { name: 'fetch', inputSchema: object }])
+  await server.sync([{ name: 'load_tools', inputSchema: object }, { name: 'search', inputSchema: object }])
   expect(server.loader.size).toBe(1)
-  expect(warn).toHaveBeenCalledWith("mcp-client(srv): server tool \"call\" is not offered because its name is the call tool's")
+  expect(warn).toHaveBeenCalledWith('mcp-client(srv): server tool "load_tools" is not offered because its name is the on-demand loader\'s')
 })
 
-it('fails the generation when another registration holds the call tool name', async () => {
+it('fails the generation when another registration holds the loader name', async () => {
   const ctx = await host()
-  const { defineTool } = await import('@deepseek-ai/dsh-tools')
   ctx.tools.register(defineTool({
-    name: CALL_TOOL, description: 'Foreign.', parameters: {},
+    name: 'mcp__srv__load_tools', description: 'Foreign.', parameters: {},
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     execute: async () => 'foreign',
   }))
-  const server = await deferred(ctx)
+  const server = await onDemand(ctx)
   const error = vi.spyOn(server.owner.logger, 'error').mockImplementation(() => {})
 
   await expect(server.sync([{ name: 'search', inputSchema: object }])).rejects.toBeInstanceOf(McpToolRegistrationError)
   expect(error).toHaveBeenCalledWith(expect.stringContaining('mcp-client(srv): tool registration failed, no tools registered'))
 })
 
-it('registers a deferred server through the plugin and calls its tools directly', async () => {
+it('loads and calls an on-demand server\'s tool through the plugin and withdraws it on unload', async () => {
   const ctx = await host()
   const { agent } = await createAgent(ctx)
   const fixture = await startHttpMcpFixture()
   onTestFinished(fixture.close)
-  const fiber = await ctx.plugin(McpClient, McpClient.Config({
+  const fiber = await ctx.use(McpClient, McpClient.Config({
     transport: 'streamable-http', serverName: 'demo', url: fixture.url,
-    toolLoading: 'search', failOnStartupError: true, reconnect: { enabled: false },
+    toolLoading: 'on-demand', failOnStartupError: true, reconnect: { enabled: false },
   }))
 
   expect(connectionStatusIn(fiber)!.current()).toMatchObject({ state: 'connected', toolCount: 1 })
-  // The deferred tool keeps its schema out of the request but stays callable.
-  expect(ctx.tools.get('mcp__demo__ping')?.deferLoading).toBe(true)
+  expect(ctx.tools.get('mcp__demo__ping', agent)).toBeUndefined()
+  const prompt = await ctx.systemPrompt.assemble({ scope: agent })
+  expect(prompt.sections.map(section => section.text)).toContain([
+    '### On-demand tools from MCP server demo',
+    'These tools are not in your tool list. Before calling one, load it with mcp__demo__load_tools.',
+    '- ping: Replies pong.',
+  ].join('\n\n'))
+  expect(await executeToolFixture(ctx, {
+    name: 'mcp__demo__load_tools', arguments: { tools: ['ping'] }, callId: ToolCallId('load'), signal: new AbortController().signal, agent,
+  })).toMatchObject({ isError: false, value: 'Loaded: mcp__demo__ping.' })
   expect(await executeToolFixture(ctx, {
     name: 'mcp__demo__ping', arguments: {}, callId: ToolCallId('ping'), signal: new AbortController().signal, agent,
   })).toMatchObject({ isError: false })
-  expect(await executeToolFixture(ctx, {
-    name: 'mcp__demo__call', arguments: { tool: 'ping', args: '{}' }, callId: ToolCallId('call'), signal: new AbortController().signal, agent,
-  })).toMatchObject({ isError: false })
 
   await fiber.dispose()
-  expect(ctx.tools.get('mcp__demo__call')).toBeUndefined()
-  expect(ctx.tools.get('mcp__demo__ping')).toBeUndefined()
+  expect(ctx.tools.get('mcp__demo__load_tools')).toBeUndefined()
+  expect(ctx.tools.get('mcp__demo__ping', agent)).toBeUndefined()
 })

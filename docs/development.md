@@ -160,7 +160,7 @@ DEEPSEEK_API_KEY=sk-...
 DEEPSEEK_BASE_URL=https://... # optional
 ```
 
-`DEEPSEEK_BASE_URL` is optional and defaults to the public API. The e2e and Web Vitest configurations, and the snapshot configuration when `DSH_SNAPSHOT=record`, load the root `.env` themselves; `pnpm dsh` and `pnpm run demo:ptc` launched from the repository root read it as a project `.env`, which may not set `DEEPSEEK_BASE_URL`, so export that variable or put it in `/.env` for those launches. Never commit real credentials. The real-API e2e suites self-skip when `DEEPSEEK_API_KEY` is not set.
+`DEEPSEEK_BASE_URL` is optional and defaults to the public API. The e2e and Web Vitest configurations, and the snapshot configuration when `DSH_SNAPSHOT=record`, load the root `.env` themselves; `pnpm enoa` and `pnpm run demo:ptc` launched from the repository root read it as a project `.env`, which may not set `DEEPSEEK_BASE_URL`, so export that variable or put it in `/.env` for those launches. Never commit real credentials. The real-API e2e suites self-skip when `DEEPSEEK_API_KEY` is not set.
 
 ### Git integrations
 
@@ -188,11 +188,21 @@ Outside CI (`CI` other than `true`), default worker counts follow the [local wor
 
 The keyless [CI workflow](../.github/workflows/ci.yml) groups independent gates into broad lanes and runs a smaller compatibility signal across supported Node versions. Artifact consumers wait for one build within their lane. Coverage partitions reuse file timings scoped to their platform and runner pool to balance work within the configured worker limit. On pull requests, [CI Windows](../.github/workflows/ci-windows.yml) and [CI Python](../.github/workflows/ci-python.yml) run as separate workflows so you can re-run each independently. Required benchmarks run separately on standard GitHub-hosted Linux; the [benchmark runner reference](../benchmarks/AGENTS.md) owns routing and the job timeout. The separate real-API workflow runs `pnpm run test:e2e` with its configured worker bound. See [scripts/run-gates.ts](../scripts/run-gates.ts) and the workflow files for the current gate and job inventory.
 
+Opening, updating or reopening a draft pull request defers Linux and Windows coverage, web snapshots and Windows observational checks on the first attempt of each run. Builds, benchmarks and Python checks still run. Select **Re-run all jobs** on the latest **CI** or **CI Windows** run to check that platform early. A partial retry can run deferred work downstream of a retried job and leave other jobs skipped.
+
+Drafts report `draft Linux checks` and `draft Windows checks`. Marking a pull request ready for review triggers both full workflows without a new push. Resolve merge conflicts first so GitHub can start the workflows. Only full checks on a ready pull request can supply the required Linux and Windows verdicts.
+
+Hosted Linux web snapshot jobs reuse Chromium and WebKit binaries for the Playwright version installed in `apps/web`. Only the first shard on a master push fills a missing cache. Playwright still installs system dependencies and any missing browsers.
+
 On each master push, [CI master](../.github/workflows/ci-master.yml) runs Wine and calls the same Linux, Windows, and Python workflows as pull requests. [Python runtime CI](../.github/workflows/build-exe-for-python-sdk.yml) checks only Linux x64 and Windows x64 on pull requests, using `build:artifacts`. Master pushes use the same build for those two targets and full builds for the other three: Linux ARM64 and both macOS architectures.
+
+[Sandbox](../.github/workflows/sandbox.yml) runs the full unit suite and Seatbelt tests in separate jobs on Apple silicon and Intel Macs. On Linux it checks bubblewrap and Landlock confinement. Both Landlock jobs also test installation from packed tarballs.
+
+Sandbox runs on every master push and on pull requests that change the workflow file. You can also run it manually. A new manual run supersedes earlier manual runs on the same ref.
 
 If attempt 1 or 2 of a master push fails or times out, [CI master retry](../.github/workflows/ci-master-retry.yml) asks GitHub to rerun failed or timed-out jobs and their dependents in the same run. Manual reruns count toward this limit. To check whether a job recovered, compare the same job and shard across attempts of that run.
 
-Each master push runs independently, so checks for different pushes can run in parallel as capacity permits. Later pushes and manual runs neither replace queued checks nor cancel running ones. This applies to CI master and its nested workflows, the [dsh](../.github/workflows/release.yml) and [vendor](../.github/workflows/release-vendor.yml) release rehearsals, [Sandbox](../.github/workflows/sandbox.yml), and [Node Addon System](../.github/workflows/node-addon-system.yml) when its path filters match. Updating a pull request cancels its superseded runs.
+Each master push runs independently, so checks for different pushes can run in parallel as capacity permits. Later pushes and manual runs neither replace queued checks nor cancel running ones. This applies to CI master and its nested workflows, the [enoa](../.github/workflows/release.yml) and [vendor](../.github/workflows/release-vendor.yml) release rehearsals, [Sandbox](../.github/workflows/sandbox.yml), and [Node Addon System](../.github/workflows/node-addon-system.yml) when its path filters match. Updating a pull request cancels its superseded runs.
 
 For pull requests, require `windows checks passed` in branch protection. Both `windows-coverage` shards must succeed, and `windows-coverage-report` must confirm that every file meets its threshold. Neither the shards nor the report need separate branch protection rules. Failures in Windows observational steps do not block the pull request.
 
@@ -213,10 +223,10 @@ pnpm run build
 The one-shot Headless coding agent needs `DEEPSEEK_API_KEY` in the environment or repo-root `.env`:
 
 ```sh
-pnpm dsh --profile headless "summarize this workspace"
+pnpm enoa --profile headless "summarize this workspace"
 ```
 
-The PTC mode demo runs the same headless profile with code presentation enabled:
+The PTC demo uses the default Headless `run_code` interface. For direct tool calls, pass [the native overlay](user/develop/basic/tool.md#headless) to `enoa headless`.
 
 ```sh
 pnpm run demo:ptc -- "summarize this workspace"
@@ -227,15 +237,15 @@ pnpm run demo:ptc -- "summarize this workspace"
 Web and Desktop share one command pair. `start:*` launches the artifacts of a prior `pnpm run build` or `build:artifacts`; `dev:*` runs `build:artifacts` first and then launches. Web additionally keeps client bundles rebuilt on source edits, because its Host runs from source while the browser loads built bundles:
 
 ```sh
-pnpm run start:web       # serve built Web artifacts through the source launcher (the same launch as pnpm dsh web)
+pnpm run start:web       # serve built Web artifacts through the source launcher (the same launch as pnpm enoa web)
 pnpm run dev:web         # build, serve, and rebuild Web client bundles on source edits
 pnpm run start:desktop   # launch built Desktop artifacts
 pnpm run dev:desktop     # build, then launch Desktop
 ```
 
-Arguments after a Web command reach `dsh web`, for example `pnpm run dev:web --no-open --port 3081`; `dev:web` also accepts `--skip-build` to reuse the existing artifact tree and `--no-serve` to run only the rebuild watchers beside a server started elsewhere. `--poll[=ms]`, which the `dev:web` script passes, switches the tsdown and vite watchers to polling, and the compiler's watcher only with `typescript6`: on a mount that delivers no file events, a native compiler emits `lib/types` once and not again, so set `DSH_LEGACY_TYPESCRIPT_COMPILER=1` there. If `typescript7` in watch mode leaves untracked `.js`, `.d.ts`, or map files in a package's `src` directory, delete them. To test [Client package isolation](../packages/client/modules/README.md#script-isolated-packages), pass `--isolate <entry-id>[:mode]` once per Loader entry. A bare entry id selects `script`; use `--isolate=ui-schedule:style` for scoped styles only, or `scriptandstyle` for both. Its temporary overlay is the last `--patch`; a missing entry logs `patch: entry "<id>" not found` and remains unpatched. The Web and Desktop commands use the normal Harness home; the [Desktop README](../apps/desktop/README.md) describes when Desktop keeps a local development home instead. The root `Makefile` names the same commands as `make web`, `make dev-web`, `make desktop`, `make dev-desktop`, and `make build`; `ARGS='--no-open'` forwards options.
+Arguments after a Web command reach `enoa web`, for example `pnpm run dev:web --no-open --port 3081`; `dev:web` also accepts `--skip-build` to reuse the existing artifact tree and `--no-serve` to run only the rebuild watchers beside a server started elsewhere. `--poll[=ms]`, which the `dev:web` script passes, switches the tsdown and vite watchers to polling, and the compiler's watcher only with `typescript6`: on a mount that delivers no file events, a native compiler emits `lib/types` once and not again, so set `DSH_LEGACY_TYPESCRIPT_COMPILER=1` there. If `typescript7` in watch mode leaves untracked `.js`, `.d.ts`, or map files in a package's `src` directory, delete them. To test [Client package isolation](../packages/client/modules/README.md#script-isolated-packages), pass `--isolate <entry-id>[:mode]` once per Loader entry. A bare entry id selects `script`; use `--isolate=ui-schedule:style` for scoped styles only, or `scriptandstyle` for both. Its temporary overlay is the last `--patch`; a missing entry logs `patch: entry "<id>" not found` and remains unpatched. The Web and Desktop commands use the normal Harness home; the [Desktop README](../apps/desktop/README.md) describes when Desktop keeps a local development home instead. The root `Makefile` names the same commands as `make web`, `make dev-web`, `make desktop`, `make dev-desktop`, and `make build`; `ARGS='--no-open'` forwards options.
 
-`pnpm dsh`, `start:web`, and `dev:web` start the source launcher with `--heapsnapshot-near-heap-limit=1` and `--report-on-fatalerror`. A process that exhausts its V8 heap writes one `Heap.*.heapsnapshot` as the heap approaches its limit and a `report.*.json` diagnostic report when it aborts, both in the repository root, which Git ignores. Writing a snapshot of a multi-gigabyte heap blocks the process for tens of seconds, needs free memory beyond the heap, and occupies about as much disk as the heap; open it in Chrome DevTools under Memory. Both files contain process memory, including credentials such as `DEEPSEEK_API_KEY` and Session content, so keep them on trusted machines and do not attach them to Issues or chats.
+`pnpm enoa`, `start:web`, and `dev:web` start the source launcher with `--heapsnapshot-near-heap-limit=1` and `--report-on-fatalerror`. A process that exhausts its V8 heap writes one `Heap.*.heapsnapshot` as the heap approaches its limit and a `report.*.json` diagnostic report when it aborts, both in the repository root, which Git ignores. Writing a snapshot of a multi-gigabyte heap blocks the process for tens of seconds, needs free memory beyond the heap, and occupies about as much disk as the heap; open it in Chrome DevTools under Memory. Both files contain process memory, including credentials such as `DEEPSEEK_API_KEY` and Session content, so keep them on trusted machines and do not attach them to Issues or chats.
 
 ### TODO markers
 

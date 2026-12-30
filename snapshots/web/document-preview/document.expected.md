@@ -12,7 +12,7 @@
 - Heading: Markdown smoke
 - Tail loaded by scrolling: Markdown tail
 - Loaded images: relative image | absolute image | reference image
-- Viewers: Markdown -> Code -> Plain text
+- Viewers: Markdown -> Code
 - Same tab: true
 
 ## Basic HTML
@@ -79,7 +79,7 @@
 
 ## Code paging
 
-- Viewer: Code
+- Viewer: Code (only viewer)
 - Initial reading indicator: true
 - Loading feedback: centered 28px spinner with "Rendering document..."
 - Lines: 64 -> 65
@@ -89,7 +89,7 @@
 ## Office unavailable
 
 - DOC, DOCX, PPT, PPTX viewer menus: 0 | 0 | 0 | 0
-- Guidance: Read failed: Office previews are unavailable. Enable the document preview service on the computer running DeepSeek Harness.
+- Guidance: Read failed: Office previews are unavailable. Enable the document preview service on the computer running Enoa Harness.
 - Binary text shown: false
 - Plain-text option and viewer picker: hidden
 
@@ -109,9 +109,9 @@
 
 ## Delimited spreadsheets
 
-- CSV and TSV default to Spreadsheet; Plain text remains selectable
+- CSV and TSV default to Spreadsheet; Code remains selectable
 - Copied ID: 00123; copied literal formula: =SUM(1,2)
-- Plain-text round trip retains complete source lines
+- Switching to Code retains complete source lines
 - Reload replaces parsed cells: 00123 -> 00999
 
 ## Unknown suffix

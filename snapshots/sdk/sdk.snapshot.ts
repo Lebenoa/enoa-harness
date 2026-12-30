@@ -189,7 +189,7 @@ const SDK_ASSERTIONS: Readonly<Record<string, SdkAssertions>> = {
     expectedFinalResponse: 'SDK snapshot OK',
     runtimeContext: {
       includes: ['Current working directory:'],
-      excludes: ['Current DeepSeek Harness implementation checkout:', 'Current DeepSeek Harness Web GUI URL:'],
+      excludes: ['Current Enoa Harness implementation checkout:', 'Current Enoa Harness Web GUI URL:'],
     },
   },
   'desktop-ptc-context': { expectedFinalResponse: 'SDK snapshot OK' },
@@ -1578,7 +1578,7 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
         expect(summaryMessages.slice(0, -2)).toEqual(initialMessages)
         expect(summaryMessages.at(-2)).toMatchObject({ role: 'assistant', content: [{ type: 'text', text: 'SDK_COMPACT_READY' }] })
         expect(summaryMessages.at(-1)).toMatchObject({ role: 'user', content: [{
-          type: 'text', text: expect.stringContaining('CONTEXT CHECKPOINT COMPACTION'),
+          type: 'text', text: expect.stringMatching(/CONTEXT CHECKPOINT COMPACTION.*seamlessly continue the work\.\n$/su),
         }] })
         const continuationBlocks = continuationMessages.flatMap(message => message.content as JsonObject[])
         expect(continuationBlocks).toEqual(expect.arrayContaining(summary.data.summary))

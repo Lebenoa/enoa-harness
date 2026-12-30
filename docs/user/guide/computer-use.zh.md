@@ -2,7 +2,7 @@
 
 [English](computer-use.md) | 中文
 
-自动电脑操作让智能体能够按照你的指令，在 macOS 和 Windows 的桌面应用中完成任务。模型会根据应用窗口中显示的内容，判断在哪里点击、输入什么文字或何时滚动页面；DeepSeek Harness（DSH）在你的电脑上执行这些操作，并将结果返回给模型，以便它决定下一步。
+自动电脑操作让智能体能够按照你的指令，在 macOS 和 Windows 的桌面应用中完成任务。模型会根据应用窗口中显示的内容，判断在哪里点击、输入什么文字或何时滚动页面；Enoa Harness（DSH）在你的电脑上执行这些操作，并将结果返回给模型，以便它决定下一步。
 
 如果想把这项能力通过 MCP 接入 Claude Code、Cursor 或 VS Code 等其他应用，请参阅[自动电脑操作 MCP](./computer-use-mcp.zh.md)。
 
@@ -46,7 +46,7 @@
 
 授权前，请确认应用支持自动化操作，且其使用条款允许你以自动化方式执行该任务。
 
-建议使用 **PTC 模式**，让智能体可以在同一段代码里操作应用并调用其他工具。其他模式会提供 `cua_run_code` 工具以及持久保留的 `cua` 对象。
+需要配合其他工具操作已授权的应用时，例如从应用里收集数据并整理成报告，建议使用**智能体模式**。传统模式和极简模式会提供 `cua_run_code` 工具以及持久保留的 `cua` 对象。
 
 在**自动电脑操作**插件详情页的**偏好设置**中，可以按需调整三个开关：
 
@@ -82,7 +82,7 @@
 #### 使用桌面端的辅助程序
 
 1. 安装 Windows x64 版 DSH 桌面端，在安装目录的 `resources\app.asar.unpacked` 下找到 `dsh-cua-windows.exe`。请将它保留在原目录中，以便加载配套的运行时文件。
-2. 打开 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`（DSH 主目录默认为 `~/.dsh`）。请将 `<profile>` 替换为开启自动电脑操作的配置名称，例如 `desktop` 或 `web`。
+2. 打开 `$ENOA_HOME/profiles/<profile>/cordis.patch.yml`（DSH 主目录默认为 `~/.enoa`）。请将 `<profile>` 替换为开启自动电脑操作的配置名称，例如 `desktop` 或 `web`。
 3. 将 `helperPath` 设为辅助程序的绝对路径。如果已有 `cua-windows` 条目，只需在其 `config` 中添加 `helperPath`，保留其他设置。否则，请添加以下条目，并将示例路径替换为实际路径：
 
    ```yaml

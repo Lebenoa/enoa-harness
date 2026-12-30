@@ -18,7 +18,7 @@ A plugin index is one JSON file that lists installable DSH bundles with their ti
 <a id="turn-on"></a>
 ## Turn on Discover
 
-Open **Plugins**, find **Custom plugin indexes** under **Experimental plugins**, and switch it on. A **Discover** tab appears next to **Installed**, and Creator mode gains the read-only `plugin_market` tool. Switching the bundle off removes both again.
+Open **Plugins**, find **Custom plugin indexes** under **Experimental plugins**, and switch it on. A **Discover** tab appears next to **Installed**, and Agent Mode gains the read-only `plugin_market` tool. Switching the bundle off removes both again.
 
 DSH ships no index source. Select **Discover**, choose **Add index source**, and enter the URL of an index file. A URL must use `http:` or `https:` and must not contain a user name, password, or `#` fragment. Anyone on the network path can change an `http:` index, including the install specs it lists, so use `https:` for an index reached over a network you do not control. Each source belongs to the current profile.
 
@@ -134,9 +134,9 @@ A plugin may omit `metadata`, any of its fields, or individual sort values, or u
 | `version` | yes | Exact SemVer version, unique within the plugin. |
 | `publishTimestamp` | yes | Publish time in Unix seconds. |
 | `source` | yes | `{ "type": "npm", "registry"?: url }`, or `{ "type": "git", "url": https-url, "commit": 40-hex-sha, "path"?: directory }`. |
-| `engines.dsh` | no | SemVer range of DSH versions this version runs on; absent means any. |
+| `engines.enoa` | no | SemVer range of DSH versions this version runs on; absent means any. |
 
-DSH installs an npm version as `name@version`, asking `registry` first when present, and a Git version as `git+<url>.git#<commit>` with `&path:/<path>` for a package in a subdirectory. `engines.dsh` should match the package's own `engines.dsh`, which DSH checks again at installation; a package without one is checked against its `@deepseek-ai/dsh*` peer dependencies instead.
+DSH installs an npm version as `name@version`, asking `registry` first when present, and a Git version as `git+<url>.git#<commit>` with `&path:/<path>` for a package in a subdirectory. `engines.enoa` should match the package's own `engines.enoa`, which DSH checks again at installation; a package without one is checked against its `@deepseek-ai/enoa*` peer dependencies instead.
 
 <a id="further-exploration"></a>
 ## Further Exploration

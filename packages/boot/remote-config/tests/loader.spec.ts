@@ -28,7 +28,7 @@ async function boot(root: string, endpoint = 'https://example.test/config', with
   ctx.on('domain/changed', changed)
   ctx.baseUrl = pathToFileURL(root).href + '/'
   if (withAccount) ctx.provide('deepseekAccount', { getDeviceIdentity: async () => ({ userId: 'abc' }) })
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   Object.assign(ctx.loader.builtins, { include: Include, storage: Storage, json: StorageJson, domain: StorageDomain, config: RemoteConfig })
   const shipped = load(await readFile(new URL('../../../../apps/desktop-host/cordis.patch.yml', import.meta.url), 'utf8')) as {
     insert: { id: string; disabled: boolean }[]
@@ -102,7 +102,7 @@ it.each([
 it.each([false, true])('delivers home identity at the fixed endpoint with account provider: %s', async (withAccount) => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-remote-config-'))
   roots.push(root)
-  vi.stubEnv('DSH_HOME', root)
+  vi.stubEnv('ENOA_HOME', root)
   const fetcher = vi.fn(async (_url: string, _init: RequestInit) => new Response('schema_version: 1\nrevision: identity\nfeatures: {}'))
   vi.stubGlobal('fetch', fetcher)
   try {

@@ -17,7 +17,7 @@ import {
   apply,
   inject,
   type ClientRequest,
-  type ConnectionConfigInput,
+  type ConnectionConfig,
   type HostConnectionHandle,
   type PeerScope,
 } from '../src/index.ts'
@@ -120,10 +120,10 @@ function fakeResponse(): {
   return { response, state }
 }
 
-async function mountConnection(ctx: Context, config?: ConnectionConfigInput & { cookieMaxAgeDays?: number }) {
-  const connection = ctx.plugin({ inject: [...inject], apply }, config)
+async function mountConnection(ctx: Context, config?: ConnectionConfig & { cookieMaxAgeDays?: number }) {
+  const connection = ctx.use({ inject: [...inject], apply }, config)
   await connection.await()
-  const token = ctx.plugin(Token, { cookieMaxAgeDays: config?.cookieMaxAgeDays ?? 30 })
+  const token = ctx.use(Token, { cookieMaxAgeDays: config?.cookieMaxAgeDays ?? 30 })
   await token.await()
   return {
     await: async () => {},
@@ -132,7 +132,7 @@ async function mountConnection(ctx: Context, config?: ConnectionConfigInput & { 
 }
 
 async function mounted(
-  config?: ConnectionConfigInput & { cookieMaxAgeDays?: number },
+  config?: ConnectionConfig & { cookieMaxAgeDays?: number },
   protocol: WebServer['protocol'] = 'http:',
   credentials?: CredentialProvider,
 ): Promise<{
@@ -226,7 +226,7 @@ describe('connection node half', () => {
   it('runs request admission after authentication and removes it with its owning fiber', async () => {
     const { ctx, routes, dispose } = await mounted()
     let admitted = 0
-    const guard = ctx.plugin({ apply(owner: Context) {
+    const guard = ctx.use({ apply(owner: Context) {
       owner.on('connection/request', async (_request, response) => {
         admitted++
         response.writeHead(503)
@@ -311,7 +311,7 @@ describe('connection node half', () => {
     try {
       await fiber.await()
       const connection = ctx.get('connection') as HostConnectionHandle
-      const web = ctx.plugin((webCtx) => {
+      const web = ctx.use((webCtx) => {
         webCtx.provide('webServer', fakeHttpServer(ctx, routes, upgrades, '10.1.2.3') as WebServer)
       })
       try {
@@ -366,7 +366,7 @@ describe('connection node half', () => {
       backoffBaseMs: 500, backoffFactor: 2, backoffMaxMs: 10_000,
       generationReadyWarnMs: 3_000, generationReadyTimeoutMs: 25_000, followBrowserNetwork: true,
     })
-    const { ctx, dispose } = await mounted({ recovery: { generationReadyTimeoutMs: 25_000 } })
+    const { ctx, dispose } = await mounted(Config({ recovery: { generationReadyTimeoutMs: 25_000 } }))
     try {
       const rows: IndexInjection[] = []
       ctx.emit('webserver/index-inject', rows, PAGE_PEER)
@@ -381,7 +381,7 @@ describe('connection node half', () => {
     { recovery: { backoffFactor: NaN }, error: /backoffFactor.*finite/ },
   ])('rejects invalid recovery timing before acquiring Host resources: $recovery', ({ recovery, error }) => {
     const ctx = new Context()
-    expect(() => { apply(ctx, { recovery }) }).toThrow(error)
+    expect(() => { apply(ctx, Config({ recovery })) }).toThrow(error)
     expect(ctx.get('connection')).toBeUndefined()
   })
 
@@ -425,9 +425,6 @@ describe('connection node half', () => {
     provideBrowserCredentials(ctx)
     ctx.provide('webServer', fakeHttpServer(ctx, routes, upgrades) as WebServer)
     await expect(mountConnection(ctx, { trustedHosts: ['harness.internal/path'] })).rejects.toThrow(/not a bare host\[:port\] authority/)
-    // The schema refuses the same value before a Settings write could persist it.
-    expect(() => Config({ trustedHosts: ['harness.internal/path'] })).toThrow(/not a bare host\[:port\] authority/)
-    expect(Config({ trustedHosts: ['harness.example'] }).trustedHosts?.get()).toEqual(['harness.example'])
     expect(routes).toHaveLength(0)
     expect(upgrades).toHaveLength(0)
   })

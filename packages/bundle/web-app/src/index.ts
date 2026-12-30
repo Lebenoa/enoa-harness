@@ -239,7 +239,7 @@ export function apply(ctx: Context, config: WebAppConfig): void {
   /** The advertised root: the live `publicUrl`, or the listener's own origin. */
   const appRootUrl = (): string => readPublicUrl() ?? ctx.webServer.getOrigin()
   ctx.provide('webApp', { getAdvertisedUrl: appRootUrl } satisfies WebApp)
-  ctx.plugin(FrontendStatic, { distIndex: internals.resolveDistIndex() })
+  ctx.use(FrontendStatic, { distIndex: internals.resolveDistIndex() })
   if (config.surfaceContext) {
     ctx.inject(['shellEnv'], (runtimeCtx) => {
       runtimeCtx.shellEnv.register({
